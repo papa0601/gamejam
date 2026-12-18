@@ -59,10 +59,20 @@ const ROUTE = [
   { name: 'raftA', radius: 1100, after: 38, width: 4.5, weight: 'light' },
   { name: 'raftB', radius: 1140, after: 17, width: 4.5, weight: 'light' },
 
-  // 4. 중력파. 배우기: 아래에 그물 발판이 있어 떨어져도 다시 올라온다
-  { name: 'blockC', radius: 1170, after: 13, width: 17.4, weight: 'heavy' },
+  // 4. 조각 합치기. 배우기: 작은 조각 하나로는 힘이 모자라고, 둘을 합쳐야 다음 발판에 오른다
+  { name: 'blockC', radius: 1170, after: 13, width: 17.4, weight: 'heavy', cell: [[-110, 60]] },
+  { name: 'chipA', radius: 1150, gap: 110, long: 75, weight: 'light', aside: true, step: true },
+  { name: 'chipB', radius: 1175, gap: 250, long: 75, weight: 'light', aside: true, step: true },
+  { name: 'blockM', radius: 1265, gap: 345, long: 290, cell: [[-100, 60]] },
+  //    시험: 흩어진 조각이 셋. 둘이면 건너고, 셋을 다 합치면 더 높은 곳에 닿는다
+  { name: 'chipC', radius: 1215, gap: 90, long: 75, weight: 'light', aside: true, step: true },
+  { name: 'chipD', radius: 1270, gap: 150, long: 75, weight: 'light', aside: true, step: true },
+  { name: 'chipE', radius: 1195, gap: 215, long: 75, weight: 'light', aside: true, step: true },
+  { name: 'blockN', radius: 1350, gap: 350, long: 280 },
+
+  // 5. 중력파. 배우기: 아래에 그물 발판이 있어 떨어져도 다시 올라온다
   { name: 'waveA', radius: 1190, gap: 170, long: 170, wave: true, step: true },
-  { name: 'netA', radius: 1060, gap: -440, long: 730, aside: true, step: true },
+  { name: 'netA', radius: 1080, gap: -195, long: 490, aside: true, step: true },
   { name: 'blockW', radius: 1205, gap: 330, long: 260 },
   //    시험: 그물이 없고, 떨어지면 blockW부터 다시 건넌다
   { name: 'waveB', radius: 1225, gap: 175, long: 130, wave: true, step: true },
@@ -76,7 +86,7 @@ const ROUTE = [
   { name: 'stepF2', radius: 1300, gap: 335, long: 80, step: true },
   { name: 'waveF', radius: 1290, gap: 190, long: 130, wave: true, step: true },
 
-  // 5. 추격. 배우기: 경고 뒤에 블랙홀이 부풀고, 천천히 쫓아온다. 뛰어서 달아난다(chase/tuning.js의 STAGES)
+  // 6. 추격. 배우기: 경고 뒤에 블랙홀이 부풀고, 천천히 쫓아온다. 뛰어서 달아난다(chase/tuning.js의 STAGES)
   { name: 'blockD', radius: 1290, gap: 335, long: 330 },
   { name: 'stepG1', radius: 1345, gap: 160, long: 110, step: true },
   { name: 'orbitG', radius: 1410, gap: 80, long: 100, orbit: { cars: 3, every: 290, rush: 1.9 } },
@@ -98,7 +108,7 @@ const ROUTE = [
   { name: 'shelterD', radius: 1905, gap: 70, long: 420, shelter: { sink: 0, dive: true } },
   { name: 'blockJ', radius: 2035, after: 28, width: 11, part: [-22, -375] },
 
-  // 6. 갈림길: blockJ에서 세 출구로 갈라진다
+  // 7. 갈림길: blockJ에서 세 출구로 갈라진다
   { name: 'exitBehind', radius: 2215, after: -46, width: 6.5, weight: 'heavy', aside: true, fork: 'blockJ' }, // 왼쪽으로 다이빙
   { name: 'exitHome', radius: 2475, after: 12, width: 5, weight: 'heavy', aside: true, fork: 'blockJ' }, // 위. 깊이 떨어져 높이 솟아야 닿는다
   { name: 'exitAhead', radius: 2215, after: 27, width: 6.5, weight: 'heavy', fork: 'blockJ' }, // 오른쪽으로 다이빙

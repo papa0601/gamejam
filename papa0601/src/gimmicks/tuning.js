@@ -1,5 +1,12 @@
 // 구간 기믹의 조절값
 
+// 가벼운 조각: 부딪치면 합쳐져 무거워진다. 배열은 무게 1, 2, 3(이상)의 값
+export const CHIP_THRUST = [0.66, 1, 1.22]; // 점프 힘의 배율
+export const CHIP_KICK = [130, 45, 22]; // 뛸 때 아래로 밀리는 세기(px/s)
+export const MERGE_GAP = 20; // 옆으로 이만큼 가까우면 합쳐진다(px). 중력건의 DOCK_GAP보다 커야 한다
+export const MERGE_RISE = 36; // 높이 차이가 이만큼 안이어야 합쳐진다(px)
+export const MERGE_HINT = 320; // 겨눈 조각에서 이만큼 안의 짝을 점선으로 잇는다(px)
+
 // 에너지 셀: 지나가면 중력건 에너지가 찬다
 export const CELL_GAIN = 0.5; // 차는 양(가득 = 1)
 export const CELL_BACK = 5; // 다시 나타나는 데 걸리는 시간(초)

@@ -248,7 +248,7 @@ export class GravityGun {
     const { target } = this;
     if (player.grounded) {
       const { around, out } = between(target, this.dock(player, target));
-      this.drive(dt, around, out, PLATFORM_SPEED[target.weight], PLATFORM_ACCEL[target.weight]);
+      this.drive(dt, around, out, PLATFORM_SPEED[target.weight] / Math.sqrt(target.mass), PLATFORM_ACCEL[target.weight]);
     } else if (target.weight === 'light') {
       this.callUnder(dt, player);
     } else {
@@ -328,7 +328,7 @@ export class GravityGun {
     const body = { angle: player.angleAround, radius: player.centerRadius };
     const { around, out, distance } = between(body, player.grounded ? target : nearestOn(target, body));
     const away = { around: around / (distance || 1), out: out / (distance || 1) };
-    const speed = PLATFORM_SPEED[target.weight];
+    const speed = PLATFORM_SPEED[target.weight] / Math.sqrt(target.mass); // 합쳐진 조각은 더 느리다
     this.heading = away;
     const goal = limit({ around: away.around * speed, out: away.out * speed }, this.limits);
     this.steer(target, goal, PLATFORM_ACCEL[target.weight] * dt);

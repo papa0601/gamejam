@@ -11,6 +11,7 @@ import { ReactionToggle } from '../ReactionToggle.js';
 import { Title } from '../Title.js';
 import { GravityWave } from '../gimmicks/GravityWave.js';
 import { Cells } from '../gimmicks/Cells.js';
+import { Chips } from '../gimmicks/Chips.js';
 import { Orbits } from '../gimmicks/Orbit.js';
 import { Shelters } from '../gimmicks/Shelter.js';
 import { speedToReach } from '../gravity.js';
@@ -90,6 +91,7 @@ export class GameScene extends Phaser.Scene {
     this.boostFx = new BoostFx(this, this.front, this.world);
     this.wave = new GravityWave(this, PLATFORMS.filter((platform) => platform.wave));
     this.shelters = new Shelters(this);
+    this.chips = new Chips(this, PLATFORMS);
     this.warning = new Warning(this);
     this.captions = new Captions(this);
     this.player = new Player(this);
@@ -127,6 +129,7 @@ export class GameScene extends Phaser.Scene {
     this.cells.draw(this.clock, this.view.zoom);
     this.wave.draw(this.player, this.view, this.hole.size, project);
     this.shelters.draw(delta / 1000, this.player, this.view.zoom, project);
+    this.chips.draw(this.player, this.view.zoom, project, this.gun);
     this.warning.draw(this.hole, this.player, this.view, project);
     this.captions.draw(delta / 1000);
     this.opening.draw(delta / 1000, this.player, this.booster, this.view.zoom, project);
@@ -209,6 +212,7 @@ export class GameScene extends Phaser.Scene {
       platform.step(dt, platform === landing);
       if (platform.radius < this.hole.size - 40) platform.vanish(); // 부풀어 오른 블랙홀에 삼켜진다
     }
+    this.chips.step(dt, player, this.gun);
   }
 
   createBooster() {
@@ -343,6 +347,7 @@ export class GameScene extends Phaser.Scene {
     this.wave.reset();
     this.orbits.reset();
     this.cells.reset();
+    this.chips.reset();
     this.shelters.reset();
     this.opening.restart(this.player);
     this.view.angle = start.angle;
@@ -403,20 +408,30 @@ export class GameScene extends Phaser.Scene {
   }
 
   // 조각 그림을 호를 따라 이어 붙인다. 돌려주는 함수를 부르면 발판의 지금 위치로 그림을 옮긴다.
+  // 합쳐져서 길이가 달라진 발판은 그림을 다시 잇는다.
   createPlatform(platform) {
     const { weight } = platform;
     const order = PLATFORMS.filter((other) => other.weight === weight).indexOf(platform);
-    const { pieces, scale } = choosePieces(platform.length, weight, order);
-    let left = -platform.length / 2;
-    const placed = pieces.map(({ sheet, frame, width, origin }) => {
-      const image = this.add.image(0, 0, sheet, frame).setOrigin(origin.x, origin.y).setScale(scale);
-      this.world.add(image);
-      const offset = left + (width * scale) / 2; // 발판 가운데에서 조각 가운데까지(px)
-      left += width * scale;
-      return { image, offset };
-    });
+    const holder = this.add.container();
+    this.world.add(holder);
+    let placed = [];
+    let built = 0; // 지금 그림의 길이(px)
+    const build = () => {
+      built = platform.length;
+      holder.removeAll(true);
+      const { pieces, scale } = choosePieces(built, weight, order);
+      let left = -built / 2;
+      placed = pieces.map(({ sheet, frame, width, origin }) => {
+        const image = this.add.image(0, 0, sheet, frame).setOrigin(origin.x, origin.y).setScale(scale);
+        holder.add(image);
+        const offset = left + (width * scale) / 2; // 발판 가운데에서 조각 가운데까지(px)
+        left += width * scale;
+        return { image, offset };
+      });
+    };
     return () => {
       const { angle, radius } = platform;
+      if (built !== platform.length) build();
       for (const { image, offset } of placed) {
         image.setVisible(radius !== Infinity);
         if (!image.visible) continue;

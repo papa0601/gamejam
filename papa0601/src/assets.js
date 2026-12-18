@@ -47,7 +47,11 @@ const bridge = plain(5, 80);
 
 // 발판에 이어 붙일 조각들. 무게마다 그림이 다르다. 길이 차이가 가장 작은 조합을 고르고, 같으면 돌아가며 쓴다.
 const LAYOUTS = {
-  light: [[light(0, 92, 2)], [light(1, 96, 0)], [light(2, 90, 3)]],
+  light: [
+    [light(0, 92, 2)], [light(1, 96, 0)], [light(2, 90, 3)],
+    [light(0, 92, 2), light(1, 96, 0)], [light(1, 96, 0), light(2, 90, 3)], // 합쳐진 조각
+    [light(2, 90, 3), light(0, 92, 2), light(1, 96, 0)],
+  ],
   heavy: [
     [heavy(0, 82, 14), heavy(1, 96, 0), heavy(2, 82, 0)],
     [heavy(0, 82, 14), heavy(1, 96, 0), heavy(1, 96, 0), heavy(2, 82, 0)],

@@ -11,6 +11,7 @@ import { PLATFORMS, isOver } from './rings.js';
 //   glide = 기세대로 흘러가는 중이면 그동안의 중력 비율, 아니면 null(수평 속도도 줄지 않는다)
 
 //   carry = 움직이는 발판에서 물려받아 공중에서도 흘러가는 속도(px/s)
+//   thrust = 마지막으로 뛴 발판이 받쳐 준 점프 힘의 배율
 //   crouching = 웅크렸는지. 땅에서 천천히 걷는다
 
 // Celeste의 조작 수치(320×180 화면 기준)를 960×540에 맞춰 3배로 키운 값. 단위는 px, 초.
@@ -96,14 +97,15 @@ function control(body, dt, gravity, { direction, jumpHeld }) {
   body.fallSpeed = Math.min(body.fallSpeed + pull * dt, maxFall);
 
   if (body.jumpBuffer > 0 && body.coyote > 0) {
+    body.thrust = body.standingOn?.thrust ?? 1;
     if (body.grounded) body.standingOn.jumpedOff();
     body.jumpBuffer = 0;
     body.coyote = 0;
     body.jumpHold = JUMP_HOLD_TIME;
     body.speedAround += direction * JUMP_BOOST;
-    body.fallSpeed = -JUMP_SPEED;
+    body.fallSpeed = -JUMP_SPEED * body.thrust;
   } else if (body.jumpHold > 0) {
-    if (jumpHeld) body.fallSpeed = -JUMP_SPEED;
+    if (jumpHeld) body.fallSpeed = -JUMP_SPEED * body.thrust;
     else body.jumpHold = 0;
   }
 }

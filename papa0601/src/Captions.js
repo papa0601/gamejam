@@ -8,7 +8,8 @@ const CAPTIONS = {
   ledge: { name: '궤도 발판', line: '레일을 따라 돕니다. 블랙홀에 가까운 궤도일수록 빠릅니다', color: '#ffd98a' },
   blockA: { name: '에너지 셀', line: '지나가면 중력건 에너지가 찹니다. 잠시 뒤 다시 나타납니다', color: '#34e9ed' },
   shelterA: { name: '조석 쉘터', line: 'S를 누른 채 낮은 터널을 지나면, 나올 때 튀어 오릅니다', color: '#82f6f4' },
-  blockC: { name: '중력파', line: '발판이 깜빡이면 곧 움직입니다. 가까워졌을 때 뛰세요', color: '#c4b2ff' },
+  blockC: { name: '조각 합치기', line: '작은 조각은 꺼져서 높이 못 뜁니다. 밀거나 당겨 부딪쳐 합치세요', color: '#8ff3c8' },
+  blockN: { name: '중력파', line: '발판이 깜빡이면 곧 움직입니다. 가까워졌을 때 뛰세요', color: '#c4b2ff' },
   blockD: { name: '추격', line: '블랙홀이 붉은 점선까지 부풀어 오릅니다. 위로 달아나세요', color: '#ff8a7a' },
   blockJ: { name: '갈림길', line: '세 출구 가운데 하나를 고르세요', color: '#f4f8ff' },
 };
