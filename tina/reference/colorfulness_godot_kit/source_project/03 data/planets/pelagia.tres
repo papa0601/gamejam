@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="CsvPlanetData" format=3 uid="uid://cfjxf43itpe08"]
+
+[ext_resource type="Script" uid="uid://bybjbvev66el" path="res://01 script/Memory/memory_fragment_data.gd" id="1_ijbwj"]
+[ext_resource type="Script" uid="uid://b2ol3offvhm5q" path="res://01 script/Memory/csv_planet_data.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://bqgfdr1gwqwji" path="res://02 sprite/planets/terra.png" id="2_texture"]
+[ext_resource type="Resource" path="res://03 data/memory/pelagia_origin.tres" id="3_faded"]
+[ext_resource type="Resource" path="res://03 data/memory/pelagia_depth.tres" id="4_first"]
+[ext_resource type="Resource" path="res://03 data/memory/pelagia_light.tres" id="5_second"]
+[ext_resource type="PackedScene" path="res://05 components/planets/blue/pelagia.tscn" id="6_world"]
+
+[resource]
+script = ExtResource("1_script")
+planet_id = &"pelagia"
+group_id = &"blue"
+display_name = "펠라지아"
+description = "깊은 푸른 바다의 행성"
+galactic_position = Vector2(-226, -166)
+previous_galactic_positions = Array[Vector2]([Vector2(71, 97), Vector2(97, 97), Vector2(-242, -132)])
+color = Color(0.12, 0.35, 0.8, 1)
+radius = 22.0
+texture = ExtResource("2_texture")
+world_scene = ExtResource("6_world")
+planet_memory_fragment = ExtResource("3_faded")
+memory_fragment_drops = Array[ExtResource("1_ijbwj")]([ExtResource("4_first"), ExtResource("5_second")])
+exploration_target = "9000"

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://01 script/Core/essence_facility_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+unlock_planet = &"ambra"
+position = Vector2(427, -125)
+production_period = 1800.0
+parts_table = "res://03 data/tables/essence_facility_parts.csv"

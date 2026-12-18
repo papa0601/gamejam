@@ -1,0 +1,53 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://01 script/UI/memory_card.gd" id="1_card"]
+[ext_resource type="Theme" path="res://04 font/ui_theme.tres" id="2_theme"]
+
+[node name="MemoryCard" type="Button"]
+custom_minimum_size = Vector2(0, 256)
+offset_right = 312.0
+offset_bottom = 256.0
+size_flags_horizontal = 3
+texture_filter = 1
+theme = ExtResource("2_theme")
+script = ExtResource("1_card")
+
+[node name="Content" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="SpriteSlot" type="TextureRect" parent="Content"]
+custom_minimum_size = Vector2(128, 128)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Name" type="Label" parent="Content"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 20
+text = "기억 이름"
+horizontal_alignment = 1
+autowrap_mode = 3
+text_overrun_behavior = 3
+max_lines_visible = 2
+
+[node name="Status" type="Label" parent="Content"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 16
+text = "Lv.1 · 복원도\n0 / 150"
+horizontal_alignment = 1

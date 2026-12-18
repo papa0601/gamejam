@@ -1,0 +1,148 @@
+[gd_resource type="SpriteFrames" format=3 uid="uid://df8ajt0iu3tep"]
+
+[ext_resource type="Texture2D" uid="uid://chhlslis43r0g" path="res://02 sprite/spaceship/default/animations/fire_ignition.png" id="1_q6bl8"]
+[ext_resource type="Texture2D" uid="uid://bknmko6si7jkv" path="res://02 sprite/spaceship/default/animations/fire.png" id="2_sfnvc"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_1f6eo"]
+atlas = ExtResource("1_q6bl8")
+region = Rect2(0, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_r8ihh"]
+atlas = ExtResource("1_q6bl8")
+region = Rect2(64, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_62ccc"]
+atlas = ExtResource("1_q6bl8")
+region = Rect2(128, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5apmk"]
+atlas = ExtResource("1_q6bl8")
+region = Rect2(192, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_y27wf"]
+atlas = ExtResource("1_q6bl8")
+region = Rect2(256, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_xnbk6"]
+atlas = ExtResource("1_q6bl8")
+region = Rect2(320, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_tut44"]
+atlas = ExtResource("2_sfnvc")
+region = Rect2(320, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spm65"]
+atlas = ExtResource("2_sfnvc")
+region = Rect2(256, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_3nneq"]
+atlas = ExtResource("2_sfnvc")
+region = Rect2(192, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_yy0ra"]
+atlas = ExtResource("2_sfnvc")
+region = Rect2(128, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_2lprg"]
+atlas = ExtResource("2_sfnvc")
+region = Rect2(64, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_7nwwh"]
+atlas = ExtResource("2_sfnvc")
+region = Rect2(0, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_lmsqa"]
+atlas = ExtResource("1_q6bl8")
+region = Rect2(320, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ntfvr"]
+atlas = ExtResource("1_q6bl8")
+region = Rect2(256, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_khmas"]
+atlas = ExtResource("1_q6bl8")
+region = Rect2(192, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ux052"]
+atlas = ExtResource("1_q6bl8")
+region = Rect2(128, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_qjjl8"]
+atlas = ExtResource("1_q6bl8")
+region = Rect2(64, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_p7r1j"]
+atlas = ExtResource("1_q6bl8")
+region = Rect2(0, 0, 64, 64)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_1f6eo")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_r8ihh")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_62ccc")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_5apmk")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_y27wf")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_xnbk6")
+}],
+"loop": false,
+"name": &"extinguish",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_tut44")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spm65")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_3nneq")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_yy0ra")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_2lprg")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_7nwwh")
+}],
+"loop": 1,
+"name": &"fire",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_lmsqa")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ntfvr")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_khmas")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ux052")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_qjjl8")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_p7r1j")
+}],
+"loop": false,
+"name": &"ignition",
+"speed": 5.0
+}]

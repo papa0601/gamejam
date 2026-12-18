@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="MemoryFragmentData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://01 script/Memory/memory_fragment_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://icon.svg" id="2_texture"]
+
+[resource]
+script = ExtResource("1_script")
+fragment_id = &"pelagia_light"
+display_name = "등불의 기억"
+description = "어둠 속 길을 비춘 푸른 빛"
+texture = ExtResource("2_texture")
+base_level = 9
+base_restoration_requirement = 1350
+color_energy_reward = {"blue": 7, "red": 0, "yellow": 0, "green": 0, "orange": 0, "purple": 3}

@@ -1,0 +1,377 @@
+{
+  "pbtResults": {
+    "1.2 `tests/map_drag_gesture_property.gd` 프로퍼티 테스트 작성": {
+      "status": "passed",
+      "lastRunTimestamp": 1789724248033
+    },
+    "2.3 `center_on_ship()` 공식에 대한 프로퍼티 테스트 작성": {
+      "status": "not_run",
+      "lastRunTimestamp": 1789724277279
+    },
+    "4.4 Property 8 프로퍼티 테스트 작성 (같은 파일에 추가)": {
+      "status": "passed",
+      "lastRunTimestamp": 1789725561731
+    },
+    "4.5 Property 9 프로퍼티 테스트 작성 (같은 파일에 추가)": {
+      "status": "passed",
+      "lastRunTimestamp": 1789725739174
+    }
+  },
+  "executionHistory": {
+    "1.1 `01 script/Memory/map_drag_gesture.gd` 작성": [
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723466000
+      },
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723478873
+      },
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723563120
+      }
+    ],
+    "2.1 `01 script/Memory/csv_map.gd`에 원시 입력 처리 추가": [
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723466130
+      },
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723578128
+      },
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723803364
+      }
+    ],
+    "2.2 마우스 휠 무시, 스크롤바 숨김, Hint 문구 갱신": [
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723466222
+      },
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723887890
+      },
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723970746
+      }
+    ],
+    "3. Checkpoint - 드래그 팬 관련 테스트 통과 확인": [
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723466347
+      },
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789725775260
+      },
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789726011158
+      }
+    ],
+    "4.1 `01 script/Memory/planet_linear_layout.gd` 작성": [
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723466428
+      },
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723479406
+      },
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723564089
+      }
+    ],
+    "5.1 10개 행성 `galactic_position` 재산정 및 적용": [
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723466494
+      },
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723578805
+      },
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723804252
+      }
+    ],
+    "5.2 `galaxy_bounds` 확장 적용": [
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723466564
+      },
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723887073
+      },
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723971509
+      }
+    ],
+    "6. Checkpoint - 좌표 재배치 테스트 통과 확인": [
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723466664
+      },
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789725776201
+      },
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789726057074
+      }
+    ],
+    "7.1 `docs/GAME_DESIGN.md` 갱신": [
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723466729
+      },
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789726062798
+      },
+      {
+        "executionId": "ff8bdee1-3c18-4f09-a838-337bf4c8bff6",
+        "chatSessionId": "sess_55170bff-18ca-4463-a13d-a253adac952b",
+        "timestamp": 1789959383671
+      }
+    ],
+    "7.2 `docs/ARCHITECTURE.md` 갱신": [
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723466807
+      },
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789726063712
+      },
+      {
+        "executionId": "ff8bdee1-3c18-4f09-a838-337bf4c8bff6",
+        "chatSessionId": "sess_55170bff-18ca-4463-a13d-a253adac952b",
+        "timestamp": 1789959384324
+      }
+    ],
+    "9. Final checkpoint - 전체 테스트 통과 확인": [
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723466880
+      },
+      {
+        "executionId": "ff8bdee1-3c18-4f09-a838-337bf4c8bff6",
+        "chatSessionId": "sess_55170bff-18ca-4463-a13d-a253adac952b",
+        "timestamp": 1789959389653
+      },
+      {
+        "executionId": "ff8bdee1-3c18-4f09-a838-337bf4c8bff6",
+        "chatSessionId": "sess_55170bff-18ca-4463-a13d-a253adac952b",
+        "timestamp": 1789964505920
+      }
+    ],
+    "1. `MapDragGesture` 순수 상태 클래스 구현": [
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723563247
+      }
+    ],
+    "4. `PlanetLinearLayout` 순수 함수 라이브러리 구현": [
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723564166
+      }
+    ],
+    "1.2 `tests/map_drag_gesture_property.gd` 프로퍼티 테스트 작성": [
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723831078
+      },
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723992149
+      },
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789724324471
+      }
+    ],
+    "2.3 `center_on_ship()` 공식에 대한 프로퍼티 테스트 작성": [
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723832087
+      },
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723993132
+      },
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789724325394
+      }
+    ],
+    "4.2 Property 5 프로퍼티 테스트 작성 (`tests/planet_linear_layout_property.gd`)": [
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723833187
+      },
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723994038
+      },
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789724326508
+      }
+    ],
+    "4.3 Property 6 프로퍼티 테스트 작성 (같은 파일에 추가)": [
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723834286
+      },
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789724333070
+      },
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789725291816
+      }
+    ],
+    "4.4 Property 8 프로퍼티 테스트 작성 (같은 파일에 추가)": [
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723835412
+      },
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789725292485
+      },
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789725578309
+      }
+    ],
+    "4.5 Property 9 프로퍼티 테스트 작성 (같은 파일에 추가)": [
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723836427
+      },
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789725579175
+      },
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789725763418
+      }
+    ],
+    "8.1 `tests/csv_data_smoke.gd` 갱신": [
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723837171
+      },
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789726064913
+      }
+    ],
+    "8.2 아우렐리아 좌표 하드코딩 참조 갱신": [
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723838249
+      },
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789726065823
+      }
+    ],
+    "8.3 `tests/map_navigation_ui_smoke.gd` 드래그 팬 시뮬레이션으로 전환": [
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723839323
+      }
+    ],
+    "2. `CsvMap`에 드래그 팬 입력 처리 통합": [
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723970889
+      }
+    ],
+    "5. 카탈로그 좌표 재산정 및 `galaxy_bounds` 확장": [
+      {
+        "executionId": "7ec768fd-b625-46ec-a515-81f1f2c3b483",
+        "chatSessionId": "sess_dca75e1e-dfbb-4a1d-b2eb-905439507566",
+        "timestamp": 1789723971700
+      }
+    ],
+    "7. 문서 갱신": [
+      {
+        "executionId": "ff8bdee1-3c18-4f09-a838-337bf4c8bff6",
+        "chatSessionId": "sess_55170bff-18ca-4463-a13d-a253adac952b",
+        "timestamp": 1789959384470
+      }
+    ]
+  }
+}

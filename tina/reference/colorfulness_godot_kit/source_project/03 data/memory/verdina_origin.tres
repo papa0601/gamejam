@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="FadedMemoryData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://01 script/Memory/faded_memory_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://icon.svg" id="2_texture"]
+
+[resource]
+script = ExtResource("1_script")
+fragment_id = &"verdina_origin"
+display_name = "베르디나의 빛바랜 기억"
+description = "깊은 수림에서 발견된 희미한 기억"
+texture = ExtResource("2_texture")
+fixed_level = 71
+restoration_color_energy_cost = {"blue": 1, "red": 1, "yellow": 2, "green": 160, "orange": 1, "purple": 1}

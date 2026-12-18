@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="FadedMemoryData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://01 script/Memory/faded_memory_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://icon.svg" id="2_texture"]
+
+[resource]
+script = ExtResource("1_script")
+fragment_id = &"pelagia_origin"
+display_name = "펠라지아의 빛바랜 기억"
+description = "깊은 푸른 바다의 행성에서 발견된 희미한 기억"
+texture = ExtResource("2_texture")
+fixed_level = 9
+restoration_color_energy_cost = {"blue": 14, "red": 0, "yellow": 0, "green": 0, "orange": 0, "purple": 0}

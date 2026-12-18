@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="CsvPlanetData" format=3 uid="uid://bo2w62njs4eki"]
+
+[ext_resource type="Script" uid="uid://bybjbvev66el" path="res://01 script/Memory/memory_fragment_data.gd" id="1_fdmqp"]
+[ext_resource type="Script" uid="uid://b2ol3offvhm5q" path="res://01 script/Memory/csv_planet_data.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://bqgfdr1gwqwji" path="res://02 sprite/planets/terra.png" id="2_texture"]
+[ext_resource type="Resource" path="res://03 data/memory/cobaltis_origin.tres" id="3_faded"]
+[ext_resource type="Resource" path="res://03 data/memory/cobaltis_echo.tres" id="4_first"]
+[ext_resource type="Resource" path="res://03 data/memory/cobaltis_rain.tres" id="5_second"]
+[ext_resource type="PackedScene" path="res://05 components/planets/blue/cobaltis.tscn" id="6_world"]
+
+[resource]
+script = ExtResource("1_script")
+planet_id = &"cobaltis"
+group_id = &"blue"
+display_name = "코발티스"
+description = "코발트빛 협곡의 행성"
+galactic_position = Vector2(-258, -43)
+previous_galactic_positions = Array[Vector2]([Vector2(1, 120), Vector2(14, 124), Vector2(-283, -41)])
+color = Color(0.18, 0.45, 0.9, 1)
+radius = 22.0
+texture = ExtResource("2_texture")
+world_scene = ExtResource("6_world")
+planet_memory_fragment = ExtResource("3_faded")
+memory_fragment_drops = Array[ExtResource("1_fdmqp")]([ExtResource("4_first"), ExtResource("5_second")])
+exploration_target = "4500"

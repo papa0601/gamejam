@@ -1,0 +1,23 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://b1lenipdpf4sm"]
+
+[ext_resource type="Shader" uid="uid://cubb4wlg6glvy" path="res://fill_liquid.gdshader" id="1"]
+[ext_resource type="Texture2D" uid="uid://bavcclkjrdr3f" path="res://02 sprite/textures/light_gradient.tres" id="2"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/backFillColour = Color(0.88435453, 0.88286054, 0.7782411, 1)
+shader_parameter/frontFillInnerColour = Color(1, 1, 1, 1)
+shader_parameter/frontFillOuterColour = Color(0.9999997, 0.73456335, 0.2628808, 1)
+shader_parameter/ringColour = Color(0.12, 0.23, 0.32, 1)
+shader_parameter/fresnelColour = Color(1, 0.89293844, 0.3624257, 1)
+shader_parameter/fillcolour = Color(1, 1, 1, 1)
+shader_parameter/glassColour = Color(0.03529412, 0.06666667, 0.10980392, 0.3137255)
+shader_parameter/control_size = Vector2(104, 256)
+shader_parameter/ringWidth = 4.0
+shader_parameter/corner_radius = 40.0
+shader_parameter/fill_per = 0.48
+shader_parameter/animation_speed = 1.20000001788144
+shader_parameter/wave_amplitude = 8.0
+shader_parameter/light_gradient = ExtResource("2")
+shader_parameter/glow_energy = 1.0000000475
+shader_parameter/glow_range = 32.0

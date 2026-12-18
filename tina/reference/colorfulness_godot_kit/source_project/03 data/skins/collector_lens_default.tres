@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ModuleSkinDefinition" format=3 uid="uid://cgg2fboloqs5b"]
+
+[ext_resource type="Script" uid="uid://cceq3ox0hor2e" path="res://01 script/Skins/module_skin_definition.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://dd1mnlh21klol" path="res://02 sprite/spaceship/default/modules.tres" id="2"]
+[ext_resource type="Script" uid="uid://2r6h8q2r0o64" path="res://01 script/Skins/module_light_definition.gd" id="3"]
+[ext_resource type="Texture2D" uid="uid://bavcclkjrdr3f" path="res://02 sprite/textures/light_gradient.tres" id="4"]
+
+[sub_resource type="Resource" id="Light"]
+script = ExtResource("3")
+color = Color(0.05882353, 0.42352942, 1, 1)
+texture = ExtResource("4")
+
+[resource]
+script = ExtResource("1")
+skin_id = &"module.collector_lens.default"
+module_id = &"collector_lens"
+texture = ExtResource("2")
+light = SubResource("Light")

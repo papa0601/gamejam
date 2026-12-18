@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="CsvPlanetData" format=3 uid="uid://dl5qvlfehdfrq"]
+
+[ext_resource type="Script" uid="uid://b2ol3offvhm5q" path="res://01 script/Memory/csv_planet_data.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://bybjbvev66el" path="res://01 script/Memory/memory_fragment_data.gd" id="2_fragment_script"]
+[ext_resource type="Texture2D" uid="uid://bqgfdr1gwqwji" path="res://02 sprite/planets/terra.png" id="3_texture"]
+[ext_resource type="Resource" path="res://03 data/memory/pyra_origin.tres" id="4_faded"]
+[ext_resource type="Resource" path="res://03 data/memory/pyra_trace.tres" id="5_first"]
+[ext_resource type="Resource" path="res://03 data/memory/pyra_echo.tres" id="6_second"]
+[ext_resource type="PackedScene" path="res://05 components/planets/red/pyra.tscn" id="7_world"]
+
+[resource]
+script = ExtResource("1_script")
+planet_id = &"pyra"
+group_id = &"red"
+display_name = "피라"
+description = "불꽃 지대"
+galactic_position = Vector2(256, -254)
+previous_galactic_positions = Array[Vector2]([Vector2(66, -476), Vector2(253, -261)])
+color = Color(0.788235, 0.278431, 0.329412, 1)
+radius = 18.0
+texture = ExtResource("3_texture")
+world_scene = ExtResource("7_world")
+planet_memory_fragment = ExtResource("4_faded")
+memory_fragment_drops = Array[ExtResource("2_fragment_script")]([ExtResource("5_first"), ExtResource("6_second")])
+exploration_target = "24000000000"

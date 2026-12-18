@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="MemoryFragmentData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://01 script/Memory/memory_fragment_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://icon.svg" id="2_texture"]
+
+[resource]
+script = ExtResource("1_script")
+fragment_id = &"nereum_current"
+display_name = "해류의 기억"
+description = "먼 바다를 가로지른 흐름"
+texture = ExtResource("2_texture")
+base_level = 3
+base_restoration_requirement = 450
+color_energy_reward = {"blue": 4, "red": 0, "yellow": 0, "green": 0, "orange": 0, "purple": 0}

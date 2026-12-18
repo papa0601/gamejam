@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="MemoryFragmentData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://01 script/Memory/memory_fragment_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://icon.svg" id="2_texture"]
+
+[resource]
+script = ExtResource("1_script")
+fragment_id = &"sylva_trace"
+display_name = "실바의 흔적"
+description = "숲의 대지에 남은 기억 파편"
+texture = ExtResource("2_texture")
+base_level = 61
+base_restoration_requirement = 9150
+color_energy_reward = {"blue": 0, "red": 0, "yellow": 1, "green": 25, "orange": 0, "purple": 0}

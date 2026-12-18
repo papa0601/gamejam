@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SkinCatalog" load_steps=2 format=3]
+[ext_resource type="Script" path="res://01 script/Skins/skin_catalog.gd" id="1"]
+[resource]
+script = ExtResource("1")
+entries = {
+&"ship.default": "res://03 data/skins/ship_default.tres",
+&"module.collector_lens.default": "res://03 data/skins/collector_lens_default.tres",
+&"module.photo_panel.default": "res://03 data/skins/photo_panel_default.tres",
+&"module.radio_telescope.default": "res://03 data/skins/radio_telescope_default.tres",
+&"module.cohesion_module.default": "res://03 data/skins/cohesion_module_default.tres"
+}
+default_modules = {
+&"collector_lens": &"module.collector_lens.default",
+&"photo_panel": &"module.photo_panel.default",
+&"radio_telescope": &"module.radio_telescope.default",
+&"cohesion_module": &"module.cohesion_module.default"
+}

@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://ddmxqga6ps1pl"]
+
+[ext_resource type="Script" uid="uid://0sg7anf2abaw" path="res://01 script/Core/debug_playtest.gd" id="1"]
+[ext_resource type="PackedScene" uid="uid://bix4s05fc70hg" path="res://00 scene/main.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://05 components/UI/debug_playtest_panel.tscn" id="3"]
+
+[node name="DebugPlaytest" type="Node" unique_id=1438068059]
+script = ExtResource("1")
+
+[node name="Main" parent="." unique_id=1922026381 instance=ExtResource("2")]
+
+[node name="DebugPlaytestPanel" parent="." unique_id=2069298083 instance=ExtResource("3")]

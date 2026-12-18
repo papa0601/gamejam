@@ -1,0 +1,30 @@
+line_id,dialogue_id,order,speaker_id,text
+detector_intro_1,detector_intro,0,lumi,지도에서 탐지기를 켜면 주변에 떠다니는 특수 소재의 신호를 볼 수 있어요. 작동하는 동안 에테르를 소비해요.
+detector_intro_2,detector_intro,1,lumi,탐지기를 꺼도 신호 위치를 지나가면 물체가 나타나요. 물체를 클릭해서 회수하고 시설 파츠 강화에 사용해요.
+essence_facility_intro_1,essence_facility_intro,0,lumi,지도에 별빛 정수 시설이 열렸어요. 네 파츠 모두 1레벨이라 지금부터 정수를 생산해요.
+essence_facility_intro_2,essence_facility_intro,1,lumi,시설에 주박한 뒤 지도를 열면 저장된 정수를 수령할 수 있어요. 항해에서 회수한 소재 네 종류로 저장과 생산 파츠를 강화해요.
+lumi_greeting_1,lumi_greeting,0,lumi,에테르의 흐름을 관측하고 있어요. 함께 기억을 찾아봐요.
+lumi_greeting_2,lumi_greeting,1,lumi,응집도가 채워지면 별빛 정수를 얻을 수 있어요.
+lumi_arrival_1,lumi_arrival,0,lumi,행성에 도착했어요. 이곳에 남은 기억을 살펴볼까요?
+lumi_restored_1,lumi_restored,0,lumi,복원 완료! 잊혔던 기억이 다시 빛나고 있어요.
+lumi_upgrade_1,lumi_upgrade,0,lumi,알고리즘을 개선했어요. 다음 탐사도 함께할게요.
+lumi_auto_default_1,lumi_auto_default,0,lumi,흐름은 안정적이에요. 다음 기억의 흔적을 계속 관측할게요.
+lumi_auto_observation_1,lumi_auto_observation,0,lumi,관측 파장은 고요해요. 작은 변화도 놓치지 않을게요.
+lumi_auto_memory_1,lumi_auto_memory,0,lumi,기억의 잔광이 남아 있어요. 조사할 조각을 찾아봐요.
+lumi_auto_route_1,lumi_auto_route,0,lumi,다음 항로도 계산해 두었어요. 준비되면 함께 출발해요.
+trader_greeting_1,terra_trader_greeting,0,terra_trader,테라에 오신 것을 환영합니다. 교환소는 준비 중이에요.
+npc_success_1,npc_success,0,terra_trader,교환이 완료되었습니다. 다음에 또 만나요.
+npc_failure_1,npc_failure,0,terra_trader,지금은 교환할 수 없어요. 조건을 다시 확인해 주세요.
+tutorial_click_1,tutorial_click,0,lumi,화면을 눌러 에테르를 모아 볼까요? 응집도와 탐사도 함께 쌓여요.
+tutorial_lens_1,tutorial_lens,0,lumi,집광 렌즈를 직접 구매하면 클릭 한 번의 생산량이 늘어나요.
+tutorial_memory_1,tutorial_memory,0,lumi,테라의 기억을 찾으면 기억 도감에서 조사해 주세요. 시작 지원으로 파랑 에너지 3을 드렸어요.
+tutorial_route_1,tutorial_route,0,lumi,다음 항로가 열렸어요. 지도에서 네레움을 선택하고 예상 연료를 확인하세요.
+tutorial_photo_1,tutorial_photo,0,lumi,광전 패널을 구매하면 에테르를 자동으로 생산해요.
+tutorial_radio_1,tutorial_radio,0,lumi,전파 망원경은 에테르와 별도로 응집도를 생산해요.
+tutorial_cohesion_1,tutorial_cohesion,0,lumi,응집 모듈로 저장 가능한 응집도를 늘릴 수 있어요.
+tutorial_battery_1,tutorial_battery,0,lumi,축광 배터리는 보유 에테르 한도를 늘려요.
+tutorial_engine_1,tutorial_engine,0,lumi,추진 엔진을 강화하면 항해 시간이 줄어요.
+tutorial_computer_1,tutorial_computer,0,lumi,시공간 연산장치는 같은 거리에 필요한 연료를 줄여요.
+tutorial_synthesizer_1,tutorial_synthesizer,0,lumi,합성장치는 모듈과 파츠의 구매 상한을 높여요.
+tutorial_analysis_1,tutorial_analysis,0,lumi,분석 알고리즘을 강화하면 기억 조사 한 번의 복원도가 늘어요.
+tutorial_observation_1,tutorial_observation,0,lumi,관측 알고리즘은 높은 탐사 등급이 나올 확률을 높여요.

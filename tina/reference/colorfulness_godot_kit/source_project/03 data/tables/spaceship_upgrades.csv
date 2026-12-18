@@ -1,0 +1,5 @@
+upgrade_id,display_name,description,currency,base_cost,cost_growth,base_effect,effect_growth,production_base,production_bonus_interval,production_bonus_amount,production_bonus_cap,production_early_growth,production_early_growth_levels,max_level,effect_target,prerequisite_id
+collector_lens,집광 렌즈,클릭으로 모으는 에테르를 증폭합니다.,ether,80,1.1503742,1.0,1.15,0,0,0,0,0,0,12,ether_per_click,
+photo_panel,광전 패널,자동 에테르 기본 생산량 1에 10레벨마다 1을 더하고 보너스는 20에서 멈춥니다.,ether,140,1.1503098,1.0,1.15,1,10,1,20,1.148671875,200,12,ether_per_second,collector_lens
+radio_telescope,전파 망원경,자동 응집도 기본 생산량 1에 10레벨마다 1을 더하고 보너스는 20에서 멈춥니다.,ether,220,1.1502578,1.0,1.15,1,10,1,20,1.148671875,200,10,cohesion_per_second,photo_panel
+cohesion_module,응집 모듈,저장 가능한 최대 응집도를 늘립니다.,ether,320,1.1502147,1.0,1.15,0,0,0,0,0,0,10,cohesion_capacity,radio_telescope

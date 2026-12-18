@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="DialogueSpeaker" load_steps=2 format=3]
+[ext_resource type="Script" path="res://01 script/Dialogue/dialogue_speaker.gd" id="1"]
+[resource]
+script = ExtResource("1")
+speaker_id = &"terra_trader"
+display_name = "테라 교환원"
+default_dialogue = &"terra_trader_greeting"
+npc_id = &"terra_trader"

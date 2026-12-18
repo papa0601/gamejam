@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="MemoryFragmentData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://01 script/Memory/memory_fragment_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://icon.svg" id="2_texture"]
+
+[resource]
+script = ExtResource("1_script")
+fragment_id = &"radiya_trace"
+display_name = "라디아의 흔적"
+description = "빛의 첨탑에 남은 기억 파편"
+texture = ExtResource("2_texture")
+base_level = 57
+base_restoration_requirement = 8550
+color_energy_reward = {"blue": 0, "red": 0, "yellow": 29, "green": 15, "orange": 4, "purple": 0}

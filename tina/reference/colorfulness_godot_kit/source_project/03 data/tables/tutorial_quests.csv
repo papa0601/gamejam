@@ -1,0 +1,16 @@
+quest_id,step,objective_kind,target_id,reward_kind,reward_amount,dialogue_id,objective_text
+intro,1,manual_ether,,none,0,tutorial_click,화면을 눌러 에테르를 모으세요
+intro,2,module_level,collector_lens,none,0,tutorial_lens,집광 렌즈를 구매하세요
+intro,3,faded_restored,terra_origin,none,0,tutorial_memory,테라의 빛바랜 기억을 조사하세요
+intro,4,planet_arrived,nereum,none,0,tutorial_route,지도에서 네레움으로 항해하세요
+first_collection_bonus,1,essence_collected,,star_essence,2,,별빛 정수를 처음 수집하세요
+first_fragment_bonus,1,fragment_acquired,,star_essence,4,,일반 기억 파편을 처음 획득하세요
+photo_panel_tutorial,1,auto_ether,,none,0,tutorial_photo,광전 패널을 구매하고 자동 생산을 확인하세요
+radio_telescope_tutorial,1,module_level,radio_telescope,none,0,tutorial_radio,전파 망원경을 구매해 응집 생산을 시작하세요
+cohesion_module_tutorial,1,module_level,cohesion_module,none,0,tutorial_cohesion,응집 모듈을 구매해 저장 한도를 늘리세요
+storage_battery_tutorial,1,part_level,storage_battery,none,0,tutorial_battery,축광 배터리를 구매해 에테르 한도를 늘리세요
+gravity_engine_tutorial,1,part_level,gravity_engine,none,0,tutorial_engine,중력 추진 엔진을 구매하세요
+spacetime_computer_tutorial,1,part_level,spacetime_computer,none,0,tutorial_computer,시공간 연산장치를 구매하세요
+mass_synthesizer_tutorial,1,part_level,mass_synthesizer,none,0,tutorial_synthesizer,에너지-질량 합성장치를 구매하세요
+analysis_tutorial,1,lumi_level,analysis_algorithm,none,0,tutorial_analysis,루미 분석 알고리즘을 구매하세요
+observation_tutorial,1,lumi_level,observation_algorithm,none,0,tutorial_observation,루미 관측 알고리즘을 구매하세요

@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="MemorySystemConfig" format=3 uid="uid://dmk2gl3bp6i7j"]
+
+[ext_resource type="Script" uid="uid://caghmonftkvf" path="res://01 script/Memory/memory_system_config.gd" id="1_config"]
+
+[resource]
+script = ExtResource("1_config")
+exploration_grade_values = PackedFloat32Array(0.5, 1, 2, 4)
+fragment_respawn_interval_range = Vector2(180, 480)

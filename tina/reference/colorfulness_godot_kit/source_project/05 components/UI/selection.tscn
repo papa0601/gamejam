@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://cm3g1a5fae7k2"]
+
+[ext_resource type="SpriteFrames" path="res://05 components/UI/selection_anim.tres" id="1_a5pwd"]
+
+[node name="Selection" type="Control" unique_id=508382019]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1488453156]
+sprite_frames = ExtResource("1_a5pwd")

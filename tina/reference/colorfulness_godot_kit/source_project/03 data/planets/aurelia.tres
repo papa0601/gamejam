@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="CsvPlanetData" format=3 uid="uid://dq4oks15wn2k8"]
+
+[ext_resource type="Script" uid="uid://b2ol3offvhm5q" path="res://01 script/Memory/csv_planet_data.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://bybjbvev66el" path="res://01 script/Memory/memory_fragment_data.gd" id="1_u472d"]
+[ext_resource type="Texture2D" uid="uid://br8pr4ev71my4" path="res://02 sprite/planets/aurelia.png" id="2_texture"]
+[ext_resource type="Resource" path="res://03 data/memory/aurelia_origin.tres" id="3_faded"]
+[ext_resource type="Resource" path="res://03 data/memory/aurelia_dawn.tres" id="4_first"]
+[ext_resource type="Resource" path="res://03 data/memory/aurelia_song.tres" id="5_second"]
+[ext_resource type="PackedScene" path="res://05 components/planets/purple/aurelia.tscn" id="6_world"]
+
+[resource]
+script = ExtResource("1_script")
+planet_id = &"aurelia"
+group_id = &"purple"
+display_name = "아우렐리아"
+description = "금빛 모래 위로 보랏빛 황혼이 드리운 행성"
+galactic_position = Vector2(-70, -220)
+previous_galactic_positions = Array[Vector2]([Vector2(97, 71), Vector2(205, -20), Vector2(-89, -177)])
+color = Color(0.66, 0.42, 0.96, 1)
+radius = 18.0
+texture = ExtResource("2_texture")
+world_scene = ExtResource("6_world")
+planet_memory_fragment = ExtResource("3_faded")
+memory_fragment_drops = Array[ExtResource("1_u472d")]([ExtResource("4_first"), ExtResource("5_second")])
+exploration_target = "12500"

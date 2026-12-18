@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="CsvPlanetData" format=3 uid="uid://cmusgtbhr5xpi"]
+
+[ext_resource type="Script" uid="uid://b2ol3offvhm5q" path="res://01 script/Memory/csv_planet_data.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://bybjbvev66el" path="res://01 script/Memory/memory_fragment_data.gd" id="2_fragment_script"]
+[ext_resource type="Texture2D" uid="uid://br8pr4ev71my4" path="res://02 sprite/planets/aurelia.png" id="3_texture"]
+[ext_resource type="Resource" path="res://03 data/memory/auron_origin.tres" id="4_faded"]
+[ext_resource type="Resource" path="res://03 data/memory/auron_trace.tres" id="5_first"]
+[ext_resource type="Resource" path="res://03 data/memory/auron_echo.tres" id="6_second"]
+[ext_resource type="PackedScene" path="res://05 components/planets/orange/auron.tscn" id="7_world"]
+
+[resource]
+script = ExtResource("1_script")
+planet_id = &"auron"
+group_id = &"orange"
+display_name = "아우론"
+description = "황혼의 고리"
+galactic_position = Vector2(331, 39)
+previous_galactic_positions = Array[Vector2]([Vector2(-149, -935), Vector2(330, -6)])
+color = Color(0.905882, 0.545098, 0.27451, 1)
+radius = 18.0
+texture = ExtResource("3_texture")
+world_scene = ExtResource("7_world")
+planet_memory_fragment = ExtResource("4_faded")
+memory_fragment_drops = Array[ExtResource("2_fragment_script")]([ExtResource("5_first"), ExtResource("6_second")])
+exploration_target = "16000000000000"

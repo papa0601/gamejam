@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="TutorialPresentationConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://01 script/UI/tutorial_presentation_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+position = Vector2i(680, 208)
+size = Vector2i(560, 80)
+text_width = 424
+button_width = 128
+font_size = 20
+button_font_size = 16
