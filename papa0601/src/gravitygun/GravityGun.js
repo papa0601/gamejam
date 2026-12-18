@@ -183,7 +183,7 @@ export class GravityGun {
   look(dt, player, aim) {
     if (this.target) return;
     const others = this.platforms.filter(
-      (platform) => platform.radius !== Infinity && !(player.grounded && platform === player.standingOn),
+      (platform) => platform.grabbable && platform.radius !== Infinity && !(player.grounded && platform === player.standingOn),
     );
     const inRange = (platform) => this.reachTo(player, platform) <= this.rangeTo(platform);
     const toMouse = (platform) => between(aim, nearestOn(platform, aim)).distance;

@@ -22,6 +22,7 @@ const JUMP_BOOST = 120; // 달리면서 점프할 때 더해지는 수평 속도
 const JUMP_HOLD_TIME = 0.2; // 점프를 누르고 있으면 상승이 유지되는 시간
 const COYOTE_TIME = 0.1; // 발판에서 떨어진 직후에도 점프할 수 있는 시간
 const APEX_SPEED = 120; // 정점 부근에서 점프를 누르고 있으면 중력 절반
+const JUMP_PULL = 1150; // 뛰어서 건널 때의 가장 약한 중력(px/s²). 블랙홀에서 멀어져도 점프가 둥둥 뜨지 않는다
 const MAX_FALL = 480;
 // 잔해를 들고 다이빙하면 떨어진 높이만큼 최고 낙하 속도가 올라간다.
 const DIVE_GAIN = 1; // 1px 떨어질 때마다 늘어나는 속도(px/s)
@@ -36,12 +37,18 @@ export const BODY_HEIGHT = 33;
 const approach = (value, target, step) =>
   value < target ? Math.min(value + step, target) : Math.max(value - step, target);
 
+// 몸이 받는 중력. 부스터나 중력건으로 날아가는 동안은 블랙홀의 끌림 그대로다.
+const pullOn = (body, holeSize) => {
+  const pull = blackHolePull(holeSize, centerRadius(body));
+  return body.launched || body.flung || body.glide != null ? pull : Math.max(pull, JUMP_PULL);
+};
+
 export const centerRadius = (body) => body.radius + BODY_HEIGHT / 2;
 
 // input: { direction: -1 | 0 | 1, jumpHeld }
 export function stepBody(body, dt, holeSize, input) {
   ride(body);
-  control(body, dt, blackHolePull(holeSize, centerRadius(body)), input);
+  control(body, dt, pullOn(body, holeSize), input);
   move(body, dt);
 }
 
@@ -131,7 +138,7 @@ export function hasPlatformBelow(body) {
 // 지금 점프 키를 누르면 부스터가 아니라 점프가 되어야 하는지: 발판을 막 벗어났거나 곧 착지한다.
 export function jumpComesFirst(body, holeSize) {
   if (body.grounded || body.coyote > 0) return true;
-  const gravity = blackHolePull(holeSize, centerRadius(body));
+  const gravity = pullOn(body, holeSize);
   const time = JUMP_BUFFER_TIME;
   const soon = body.radius - body.fallSpeed * time - (gravity * time ** 2) / 2;
   return PLATFORMS.some(

@@ -20,10 +20,10 @@ export const reaction = { mode: 'drift' };
 export class Platform {
   // arc = [시작, 끝] 각도(rad)
   // 나머지 값의 뜻은 rings.js의 ROUTE에 있다.
-  constructor({ name, radius, arc, weight = 'fixed', passing = false, wave = false, shelter = null, fork = null }) {
+  constructor({ name, radius, arc, weight = 'fixed', step = false, wave = false, shelter = null, fork = null }) {
     this.name = name;
     this.weight = weight;
-    this.passing = passing;
+    this.stone = step; // 징검다리인지
     this.wave = wave;
     this.shelter = shelter;
     this.fork = fork;
@@ -60,6 +60,11 @@ export class Platform {
 
   get end() {
     return this.angle + this.length / 2 / this.radius;
+  }
+
+  // 중력건에 잡히는지. 뛰어서 건너는 발판은 잡히지 않는다
+  get grabbable() {
+    return this.movable || this.wave;
   }
 
   get movable() {

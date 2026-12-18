@@ -17,7 +17,7 @@ export const WEAK_RANGE = 0.6; // 옆 출력이 0에 가까울 때 사거리가 
 export const JAM_UP = 0.3; // 위 출력이 이보다 약한 곳에서(저궤도)
 export const JAM_SLOPE = 0.5; // 힘의 방향이 이만큼 위를 향하면(0 = 옆, 1 = 바로 위). 0.5면 30도보다 가파를 때
 
-export const RANGE = { fixed: 600, heavy: 600, light: 740 }; // 제 힘일 때 겨눌 수 있는 거리(px)
+export const RANGE = { fixed: 600, heavy: 600, light: 740 }; // 제 힘일 때 겨눌 수 있는 거리(px). fixed는 중력파 발판이고, 나머지 움직이지 않는 발판은 잡히지 않는다
 export const BREAK_RANGE = 1.25; // 잡은 뒤 이 배율만큼 멀어지면 끊긴다
 export const AIM_SLACK = 110; // 조준이 발판에서 이만큼 벗어나도 잡는다(px)
 export const STICKY_TIME = 0.14; // 조준이 잠깐 벗어나도 겨눈 발판을 기억하는 시간(초)

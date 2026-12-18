@@ -32,6 +32,9 @@ const ZOOM_FOLLOW = 4;
 const REACH_FOLLOW = 14; // 부스트 궤적 끝이 보이게 물러나는 빠르기
 const LOOK_DOWN_FOLLOW = 3; // 추격 경고 때 아래를 비추러 내려가는 빠르기
 const LOOK_DOWN_MARGIN = 60; // 그때 블랙홀이 부풀어 오를 자리가 화면 아래 끝에서 떨어진 거리(px)
+const LOOK_DOWN_TOP = 165; // 그때도 주인공은 화면 위에서 이만큼 아래에 있다(px). 안내 글에 가리지 않게
+const CLOSE_ZOOM = 0.74; // 뛰어서 건너는 동안은 적어도 이만큼 다가간다. 잔해를 주우면 다시 물러나 다이빙할 곳을 보여 준다
+const CLOSE_FOLLOW = 2.5;
 const TOP_MARGIN = 70; // 크게 튀어 올라도 주인공 위로 남기는 화면 여백(px)
 
 const LOUD_FALL = 700; // 이 빠르기로 내려앉으면 착지 소리가 가장 크다(px/s)
@@ -52,7 +55,7 @@ export class GameScene extends Phaser.Scene {
 
   create() {
     this.createGlowTexture();
-    this.view = { x: this.scale.width / 2, y: 0, angle: 0, sway: 0, radius: 0, reach: 0, zoom: 1, lookDown: 0 };
+    this.view = { x: this.scale.width / 2, y: 0, angle: 0, sway: 0, radius: 0, reach: 0, zoom: 1, lookDown: 0, close: 0 };
     this.holeOnScreen = new Phaser.Geom.Circle();
     this.hole = new Chase(this); // hole.size = 블랙홀 반지름. 이 원에 닿으면 낙사한다
 
@@ -160,6 +163,8 @@ export class GameScene extends Phaser.Scene {
     );
     view.reach += (reach - view.reach) * (1 - Math.exp(-REACH_FOLLOW * STEP));
     view.lookDown += (Number(this.hole.swelling) - view.lookDown) * (1 - Math.exp(-LOOK_DOWN_FOLLOW * STEP));
+    const running = !player.launched && !player.flung && !booster.held && !this.hole.active;
+    view.close += (Number(running) - view.close) * (1 - Math.exp(-CLOSE_FOLLOW * STEP));
     if (player.alive) view.radius += (player.radius - view.radius) * (1 - Math.exp(-ZOOM_FOLLOW * STEP));
   }
 
@@ -202,9 +207,12 @@ export class GameScene extends Phaser.Scene {
   // 블랙홀 기준 위치를 화면 위치로 옮긴다.
   placeWorld(dt) {
     const { view, player } = this;
-    const { zoom, holeY } = viewAt(view.radius);
+    const far = viewAt(view.radius);
+    const zoom = Phaser.Math.Linear(far.zoom, Math.max(far.zoom, CLOSE_ZOOM), view.close);
+    const holeY = far.holeY + view.radius * (zoom - far.zoom); // 다가가도 주인공은 같은 높이에 있다
     const shown = this.scale.height - LOOK_DOWN_MARGIN + (this.hole.swellTo ?? 0) * zoom; // 부풀어 오를 자리가 보이는 높이
-    view.y = holeY - Math.max(0, holeY - shown) * view.lookDown;
+    const lowest = Math.max(shown, LOOK_DOWN_TOP + player.centerRadius * zoom);
+    view.y = holeY - Math.max(0, holeY - lowest) * view.lookDown;
     view.x = this.scale.width / 2;
     view.zoom = Math.min(
       zoom,
@@ -312,6 +320,7 @@ export class GameScene extends Phaser.Scene {
     this.opening.restart(this.player);
     this.view.angle = start.angle;
     this.view.lookDown = 0;
+    this.view.close = Number(!this.hole.active);
     this.view.radius = this.player.radius;
     this.view.reach = this.player.radius;
     this.flightApex = 0; // 펜로즈로 솟는 동안 도착할 정점

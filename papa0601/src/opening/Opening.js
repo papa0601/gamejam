@@ -35,10 +35,9 @@ export class Opening {
     this.pickup.reset();
   }
 
-  // 총을 얻은 뒤로 지나온 발판들. 무너져서 되돌아갈 수 없고, 다이빙할 길도 막지 않는다.
+  // 지나온 발판들. 무너져서 되돌아갈 수 없고, 다이빙할 길도 막지 않는다.
   get passed() {
-    const reached = PLATFORMS.indexOf(this.checkpoint);
-    return reached < PLATFORMS.indexOf(this.gunPlatform) ? [] : PLATFORMS.slice(0, reached);
+    return PLATFORMS.slice(0, PLATFORMS.indexOf(this.checkpoint));
   }
 
   // 출구는 갈림길에 서야 나타난다. 그 전에 중력건으로 잡아 지름길로 쓰지 못하게 한다.
@@ -91,7 +90,7 @@ export class Opening {
 
     const platform = player.grounded && player.standingOn;
     // 다시 시작할 곳은 가장 멀리 간 발판이다. 가벼운 발판은 잔해가 없어 다시 오를 수 없으므로 뺀다.
-    if (platform && platform.weight !== 'light' && !platform.passing && PLATFORMS.indexOf(platform) > PLATFORMS.indexOf(this.checkpoint)) {
+    if (platform && platform.weight !== 'light' && !platform.stone && PLATFORMS.indexOf(platform) > PLATFORMS.indexOf(this.checkpoint)) {
       this.checkpoint = platform;
       this.learned = true;
       for (const passed of this.passed) passed.collapse();

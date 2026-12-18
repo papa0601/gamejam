@@ -9,9 +9,9 @@ export const GRACE_TIME = 1; // 죽고 다시 시작했을 때 쫓아오기 전�
 //   headStart = 부풀었을 때와 다시 시작할 때, 발판에서 블랙홀 표면까지의 거리(px)
 //   rise = 쫓아 올라오는 빠르기(px/s)
 export const STAGES = [
-  { from: 'blockD', headStart: 640, rise: 24 }, // 배우기
-  { from: 'blockF', headStart: 540, rise: 50 }, // 시험
-  { from: 'blockH', headStart: 720, rise: 32 }, // 조합: 중력파를 기다릴 시간이 있어야 한다
+  { from: 'blockD', headStart: 640, rise: 22 }, // 배우기
+  { from: 'blockF', headStart: 560, rise: 40 }, // 시험
+  { from: 'blockH', headStart: 680, rise: 26 }, // 조합: 중력파를 기다릴 시간이 있어야 한다
   { from: 'blockI', headStart: 560, rise: 50 },
   { from: 'blockJ', headStart: 540, rise: 46 }, // 갈림길
 ];

@@ -1,10 +1,10 @@
 // 구간 기믹의 조절값
 
 // 중력파: 물결이 지날 때마다 발판 사이가 좁아졌다 넓어진다
-export const WAVE_PERIOD = 6; // 한 번 좁아졌다 넓어지는 시간(초). 한 번 뛰면 2초쯤 떠 있으니 절반이 그보다 넉넉히 길어야 한다
-export const WAVE_EASE = 0.7; // 움직이는 데 걸리는 시간(초). 나머지 시간은 멈춰 있다
-export const WAVE_SHIFT = 250; // 넓어질 때 발판이 밀려나는 거리(px)
-export const WAVE_WARN = 1.1; // 움직이기 전에 미리 알려 주는 시간(초)
+export const WAVE_PERIOD = 5; // 한 번 좁아졌다 넓어지는 시간(초). 한 번 뛰면 1.2초쯤 떠 있으니 절반이 그보다 넉넉히 길어야 한다
+export const WAVE_EASE = 0.6; // 움직이는 데 걸리는 시간(초). 나머지 시간은 멈춰 있다
+export const WAVE_SHIFT = 160; // 넓어질 때 발판이 밀려나는 거리(px)
+export const WAVE_WARN = 1; // 움직이기 전에 미리 알려 주는 시간(초)
 export const WAVE_SPEED = 520; // 눈에 보이는 물결이 퍼지는 빠르기(px/s)
 
 // 조석 늘어남: 블랙홀에 가까울수록 몸이 길고 가늘어진다(보이는 모습만. 발판에 닿는 크기는 그대로다)
