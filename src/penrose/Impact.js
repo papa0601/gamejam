@@ -23,8 +23,8 @@ export class Impact {
     const hold = kind === 'penrose' && power >= HIT_STOP_POWER ? Phaser.Math.Linear(...HIT_STOP, power) : 0;
     this.freeze = hold;
 
-    stretch.x = 1 + 0.5 * power; // 납작하게 눌렸다가
-    stretch.y = 1 - 0.45 * power;
+    stretch.x = 1 + 0.3 * power; // 납작하게 눌렸다가
+    stretch.y = 1 - 0.28 * power;
     scene.tweens.add({ targets: stretch, x: 1, y: 1, delay: hold * 1000, duration: 520, ease: 'Elastic.easeOut' });
     if (kind === 'penrose') {
       playHit(scene);

@@ -1,18 +1,25 @@
 import * as Phaser from 'phaser';
-import { BODY_HEIGHT, BODY_WIDTH, centerRadius, launchBody, stepBody } from './physics.js';
+import { centerRadius, launchBody, stepBody } from './physics.js';
 
 const JUMP_BUFFER_TIME = 0.1; // 착지 직전에 누른 점프를 기억하는 시간
 
-export const PLAYER_COLOR = 0xbfeaff;
+export const PLAYER_SCALE = 0.5; // 그림 크기. 충돌 크기(physics.js의 BODY_*)와는 따로다
+const FEET = 95 / 96; // 그림에서 발바닥 높이(비율)
+const STRIDE = 20; // 걷기 그림 한 장마다 나아가는 거리(px)
+// 'jump' 시트의 프레임
+const POSE = { idle: 0, crouch: 2, pushOff: 3, rise: 4, tuck: 5, apex: 6, fall: 7 };
+const LANDING = [[0.06, 9], [0.15, 10], [0.26, 11]]; // [착지 후 이 시간까지(초), 프레임]
+const PUSH_OFF_TIME = 0.06;
 
 const KEYS = Phaser.Input.Keyboard.KeyCodes;
 
 // physics.js의 body이기도 하다. 위치는 블랙홀 기준(angleAround, radius)이고,
 // 화면에 그릴 x, y, rotation은 GameScene이 카메라에 맞춰 정한다.
-export class Player extends Phaser.GameObjects.Rectangle {
+export class Player extends Phaser.GameObjects.Sprite {
   constructor(scene) {
-    super(scene, 0, 0, BODY_WIDTH, BODY_HEIGHT, PLAYER_COLOR);
+    super(scene, 0, 0, 'jump', POSE.idle);
     scene.add.existing(this);
+    this.setOrigin(0.5, FEET);
 
     const { keyboard } = scene.input;
     this.leftKeys = [KEYS.LEFT, KEYS.A].map((code) => keyboard.addKey(code));
@@ -52,10 +59,31 @@ export class Player extends Phaser.GameObjects.Rectangle {
     this.coyote = 0;
     this.jumpBuffer = 0;
     this.jumpHold = 0;
+    this.walked = 0; // 걸은 거리(px)
+    this.inPose = 1; // 땅을 떠나거나 밟은 뒤 지난 시간(초)
+    this.setFlipX(false);
   }
 
   step(dt, holeSize) {
-    stepBody(this, dt, holeSize, this.controls);
+    const { controls, grounded } = this;
+    stepBody(this, dt, holeSize, controls);
+    if (controls.direction !== 0) this.setFlipX(controls.direction < 0);
+    this.walked += Math.abs(this.speedAround) * dt;
+    this.inPose = this.grounded === grounded ? this.inPose + dt : 0;
+  }
+
+  // 지금 움직임에 맞는 그림을 고른다. braced: 부스트 직전에 웅크린 순간
+  updatePose(braced) {
+    if (braced) this.setTexture('jump', POSE.crouch);
+    else if (!this.grounded) this.setTexture('jump', this.airPose());
+    else if (Math.abs(this.speedAround) > 20) this.setTexture('walk', Math.floor(this.walked / STRIDE) % 8);
+    else this.setTexture('jump', LANDING.find(([until]) => this.inPose < until)?.[1] ?? POSE.idle);
+  }
+
+  airPose() {
+    if (this.fallSpeed < -250) return this.inPose < PUSH_OFF_TIME ? POSE.pushOff : POSE.rise;
+    if (this.fallSpeed < -80) return POSE.tuck;
+    return this.fallSpeed < 120 ? POSE.apex : POSE.fall;
   }
 
   launch(speed) {

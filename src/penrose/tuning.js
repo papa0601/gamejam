@@ -31,6 +31,8 @@ export const DANGER_GAP = 45; // 블랙홀 표면이 이만큼 가까우면 위�
 export const HIT_STOP = [0.08, 0.12]; // 부스트 순간 잠깐 멈추는 시간(초): 약할 때, 셀 때
 export const HIT_STOP_POWER = 0.35; // 이보다 약하게 튀면 멈추지 않는다
 
+export const EFFECT_SCALE = 1; // 고리와 입자 그림의 크기
+
 // 잔해
 export const HOVER = 28; // 발판 위로 떠 있는 높이(px)
 export const PICKUP_DISTANCE = 32; // 이만큼 가까우면 저절로 집는다(px)

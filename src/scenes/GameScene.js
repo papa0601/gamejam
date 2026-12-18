@@ -1,10 +1,12 @@
 import * as Phaser from 'phaser';
+import { PIECE_TOP, choosePieces, loadAssets } from '../assets.js';
 import { speedToReach } from '../gravity.js';
 import { Booster } from '../penrose/Booster.js';
+import { BoostFx } from '../penrose/BoostFx.js';
 import { Impact } from '../penrose/Impact.js';
 import { ERGO_RADIUS } from '../penrose/tuning.js';
 import { STEP, hasPlatformBelow } from '../physics.js';
-import { PLAYER_COLOR, Player } from '../Player.js';
+import { PLAYER_SCALE, Player } from '../Player.js';
 import { DEBRIS_SPOTS, ESCAPE_RADIUS, PLATFORMS, RINGS } from '../rings.js';
 import backdropShader from '../shaders/backdrop.frag?raw';
 import blackHoleShader from '../shaders/blackhole.frag?raw';
@@ -21,15 +23,18 @@ const ZOOM_FOLLOW = 4;
 const REACH_FOLLOW = 14; // 부스트 궤적 끝이 보이게 물러나는 빠르기
 const TOP_MARGIN = 70; // 크게 튀어 올라도 주인공 위로 남기는 화면 여백(px)
 
-const PLATFORM_THICKNESS = 14;
-const SOLID_COLOR = 0x161a2e;
 const WARM_LIGHT = 0xff9a4a; // 블랙홀이 비추는 빛
 const COOL_LIGHT = 0xa9d4ff; // 탈출구가 비추는 빛
+const DANGER_TINT = 0xff7060; // 위험할 때 몸에 입히는 색
 const DANGER_LIGHT = 0xff5040; // 삼켜지기 직전
 
 export class GameScene extends Phaser.Scene {
   constructor() {
     super('GameScene');
+  }
+
+  preload() {
+    loadAssets(this);
   }
 
   create() {
@@ -39,7 +44,7 @@ export class GameScene extends Phaser.Scene {
 
     this.addShader('Backdrop', backdropShader, { uEscapeRadius: ESCAPE_RADIUS });
     this.world = this.add.container(); // 원점 = 블랙홀 중심
-    PLATFORMS.forEach((platform) => this.createPlatform(platform));
+    PLATFORMS.forEach((platform, index) => this.createPlatform(platform, index));
     this.booster = this.createBooster();
     this.impact = new Impact(this);
     this.addShader('BlackHole', blackHoleShader, { uErgoRadius: ERGO_RADIUS }); // 발판보다 앞
@@ -49,6 +54,8 @@ export class GameScene extends Phaser.Scene {
       .image(0, 0, 'glow')
       .setTint(COOL_LIGHT)
       .setBlendMode(Phaser.BlendModes.ADD);
+    this.front = this.add.container(); // world와 같은 좌표, 블랙홀보다 앞
+    this.boostFx = new BoostFx(this, this.front);
     this.player = new Player(this);
     this.children.bringToTop(this.booster.hud);
     this.leftover = 0;
@@ -62,6 +69,8 @@ export class GameScene extends Phaser.Scene {
       this.simulate();
     }
     this.placeWorld();
+    this.player.updatePose(this.impact.freeze > 0);
+    this.boostFx.draw(delta / 1000, this.booster, this.player);
   }
 
   simulate() {
@@ -71,6 +80,7 @@ export class GameScene extends Phaser.Scene {
     const boosted = booster.step(dt, player);
     if (boosted) {
       impact.play(boosted, player.stretch);
+      this.boostFx.play(boosted, player);
       this.flightApex = boosted.apex ?? 0;
     }
     if (player.alive) {
@@ -114,20 +124,22 @@ export class GameScene extends Phaser.Scene {
       (view.y - TOP_MARGIN / 2) / view.reach,
     );
 
-    for (const object of [this.world, this.dust]) {
+    for (const object of [this.world, this.dust, this.front]) {
       object.setPosition(view.x, view.y).setRotation(-view.angle).setScale(view.zoom);
     }
     this.holeOnScreen.setTo(view.x, view.y, HOLE_SIZE * view.zoom);
 
-    const spot = this.project(player.angleAround, player.centerRadius);
-    player.setPosition(spot.x, spot.y).setRotation(spot.lean);
-    player.setScale(view.zoom * player.stretch.x, view.zoom * player.stretch.y);
+    const feet = this.project(player.angleAround, player.radius);
+    const middle = this.project(player.angleAround, player.centerRadius);
+    const size = view.zoom * PLAYER_SCALE;
+    player.setPosition(feet.x, feet.y).setRotation(feet.lean);
+    player.setScale(size * player.stretch.x, size * player.stretch.y);
     const danger = this.booster.danger(player);
     const blink = danger > 0 && Math.sin(this.time.now * 0.038) > -0.2;
-    player.setFillStyle(blink ? DANGER_LIGHT : PLAYER_COLOR);
+    player.setTint(blink ? DANGER_TINT : 0xffffff);
     const glowSize = (150 + 130 * danger) * view.zoom;
     this.playerGlow
-      .setPosition(player.x, player.y)
+      .setPosition(middle.x, middle.y)
       .setTint(danger > 0 ? DANGER_LIGHT : COOL_LIGHT)
       .setDisplaySize(glowSize, glowSize)
       .setAlpha(0.45 * player.alpha);
@@ -162,6 +174,7 @@ export class GameScene extends Phaser.Scene {
     this.player.respawn(START.angle, START.radius);
     this.booster.reset();
     this.impact.reset();
+    this.boostFx.reset();
     this.view.angle = START.angle;
     this.view.radius = START.radius;
     this.view.reach = START.radius;
@@ -215,35 +228,20 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  createPlatform({ radius, start, end }) {
-    const bottom = radius - PLATFORM_THICKNESS;
-    // 블랙홀에 가까울수록 아랫면이 더 강하게 달궈진다.
-    const heat = Phaser.Math.Clamp(1.1 - (radius - HOLE_SIZE) / 400, 0.15, 1);
-
-    const glow = this.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
-    for (let i = 0; i < 10; i++) {
-      const inset = (i * 3) / radius; // 아래로 갈수록 좁혀 끝이 각지지 않게 한다
-      const alpha = heat * 0.4 * (1 - i / 10) ** 2;
-      this.fillBand(glow, bottom - 3 * (i + 1), bottom - 3 * i, start + inset, end - inset, WARM_LIGHT, alpha);
-    }
-
-    const solid = this.add.graphics();
-    this.fillBand(solid, bottom, radius, start, end, SOLID_COLOR, 1);
-    this.fillBand(solid, radius - 2, radius, start, end, COOL_LIGHT, 0.85);
-    this.fillBand(solid, bottom, bottom + 2, start, end, WARM_LIGHT, heat);
-    this.world.add([glow, solid]);
-  }
-
-  // 블랙홀을 감싼 호 모양의 띠
-  fillBand(graphics, inner, outer, start, end, color, alpha) {
-    const pieces = Math.ceil((end - start) / 0.04);
-    const at = (angle, radius) => [Math.sin(angle) * radius, -Math.cos(angle) * radius];
-    graphics.fillStyle(color, alpha);
-    for (let i = 0; i < pieces; i++) {
-      const from = start + ((end - start) * i) / pieces;
-      const to = start + ((end - start) * (i + 1)) / pieces;
-      graphics.fillTriangle(...at(from, inner), ...at(from, outer), ...at(to, outer));
-      graphics.fillTriangle(...at(from, inner), ...at(to, outer), ...at(to, inner));
+  // 조각 그림을 호를 따라 이어 붙인다. 밟는 면이 radius에 오도록 놓는다.
+  createPlatform({ radius, start, end }, index) {
+    const { pieces, scale } = choosePieces((end - start) * radius, index);
+    let angle = start;
+    for (const { frame, width } of pieces) {
+      const half = (width * scale) / radius / 2;
+      const middle = angle + half;
+      const piece = this.add
+        .image(Math.sin(middle) * radius, -Math.cos(middle) * radius, 'platforms', frame)
+        .setOrigin(0.5, PIECE_TOP)
+        .setRotation(middle)
+        .setScale(scale);
+      this.world.add(piece);
+      angle += half * 2;
     }
   }
 

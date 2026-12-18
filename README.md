@@ -37,6 +37,8 @@ http://localhost:5173 에서 열립니다.
 | `src/penrose/rules.js` | 세기, 슬로우, 위험 신호 계산. Phaser 없이도 쓸 수 있음 |
 | `src/penrose/Booster.js` | 잔해, 키 입력, 점선 궤적 |
 | `src/penrose/Impact.js`, `sound.js` | 히트스톱, 흔들림, 줌, 임시 효과음 |
+| `src/penrose/BoostFx.js` | 모으기와 터지기 고리 이펙트 |
+| `src/assets.js`, `public/assets/` | 그림 파일, 프레임 구성, 발판 조각 조합 |
 | `src/physics.js`, `gravity.js` | 이동, 점프, 중력(궤적 미리보기도 같은 코드를 씀) |
 | `src/rings.js` | 발판과 잔해 배치, 탈출선 |
 | `src/scenes/GameScene.js` | 카메라와 전체 연결 |
@@ -53,7 +55,7 @@ http://localhost:5173 에서 열립니다.
 
 ## 다른 코드로 옮기기
 
-`src/penrose/` 폴더를 통째로 복사합니다. 이 폴더는 Phaser 말고는 바깥 코드를 가져오지 않습니다.
+`src/penrose/` 폴더와 `public/assets/`의 `debris.png`, `penrose_particles.png`, `penrose_rings.png`를 복사합니다. 그림을 불러오는 방법은 `src/assets.js`에 있습니다. `src/penrose/`는 Phaser 말고는 바깥 코드를 가져오지 않습니다.
 
 **1. 위치를 블랙홀 기준으로 준비합니다.** x, y를 쓰는 코드라면 이렇게 바꿉니다.
 
@@ -84,7 +86,7 @@ centerRadius = Math.hypot(x - holeX, y - holeY);
 | `inShaft(player)` | 아래에 발판 없이 떨어지는 중인지(슬로우 조건) |
 | `predict(speed, scaleAt, steps)` | 점선 궤적 `{ points: [{ angle, radius, rising }], end, apex }`. `end`는 `'land'`, `'escape'`, `'hole'`, `'far'` 중 하나 |
 
-원점이 블랙홀 중심인 컨테이너와 `'glow'` 텍스처(둥근 빛)도 필요합니다.
+원점이 블랙홀 중심인 컨테이너와 텍스처 `'glow'`(둥근 빛, `GameScene.js`에서 만듦), `'debris'`, `'penrose-particles'`, `'penrose-rings'`도 필요합니다.
 
 **4. 1/60초 고정 스텝마다 이 순서로 부릅니다.**
 
@@ -92,12 +94,15 @@ centerRadius = Math.hypot(x - holeX, y - holeY);
 if (impact.holds(STEP)) return;            // 히트스톱
 const dt = STEP * booster.timeScale;       // 슬로우
 const boosted = booster.step(dt, player);  // 키 처리
-if (boosted) impact.play(boosted, player.stretch);
+if (boosted) {
+  impact.play(boosted, player.stretch);
+  boostFx.play(boosted, player);
+}
 // ... dt만큼 주인공 이동, 죽음과 탈출 판정 ...
 booster.afterMove(player);                 // 슬로우와 점선 갱신
 ```
 
-그릴 때는 `booster.draw(player, zoom, project)`를 부릅니다. `project(angle, radius)`는 블랙홀 기준 위치를 화면의 `{ x, y }`로 바꾸는 함수입니다.
+그릴 때는 `booster.draw(player, zoom, project)`와 `boostFx.draw(지난 시간(초), booster, player)`를 부릅니다. `project(angle, radius)`는 블랙홀 기준 위치를 화면의 `{ x, y }`로 바꾸는 함수입니다.
 
 **확인할 것**
 - 중력이나 화면 크기가 다르면 `tuning.js`의 거리 값(px)을 다시 맞춰야 합니다.

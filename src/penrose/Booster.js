@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import { DiveTime, boostHeat, boostPower, boostReach, closeness, dangerLevel } from './rules.js';
 import {
-  DOT_GAP, ERGO_RADIUS, HEAVY_WEIGHT, HOVER, LIGHT_WEIGHT, PICKUP_DISTANCE, PREVIEW_STEPS, PUSH_SPEED, RETURN_TIME,
+  DOT_GAP, EFFECT_SCALE, ERGO_RADIUS, HEAVY_WEIGHT, HOVER, LIGHT_WEIGHT, PICKUP_DISTANCE, PREVIEW_STEPS, PUSH_SPEED, RETURN_TIME,
 } from './tuning.js';
 
 // 잔해를 던져 튀어 오르는 부스터. 키는 하나이고, 있는 곳에 따라 물리가 바뀐다.
@@ -9,8 +9,8 @@ import {
 // - 에르고스피어 밖: 운동량 보존. 잔해를 아래로 민 반동으로 떠오른다. 무거울수록 멀리 간다.
 //
 // 이 폴더 밖의 코드는 가져오지 않는다. 게임에 맞춰야 하는 것은 생성자 options와 player로 받는다(README 참고).
-const LIGHT = { weight: LIGHT_WEIGHT, width: 13, height: 11, color: 0xd9ccff, glow: 64, arrows: 1 };
-const HEAVY = { weight: HEAVY_WEIGHT, width: 23, height: 20, color: 0x9c8fd0, glow: 96, arrows: 2 };
+const LIGHT = { weight: LIGHT_WEIGHT, frames: [0, 1, 2, 3], height: 18, color: 0xd9ccff, glow: 84, arrows: 1 };
+const HEAVY = { weight: HEAVY_WEIGHT, frames: [4, 5, 6, 7, 8, 9, 10, 11], height: 28, color: 0x9c8fd0, glow: 120, arrows: 2 };
 const CARRY_SIDE = 30; // 든 잔해가 몸 왼쪽으로 떨어진 거리
 const TRAIL_SPEED = 350; // 이보다 빠르게 솟는 동안 빛 꼬리를 남긴다
 
@@ -18,11 +18,17 @@ const ERGO_LIGHT = 0xa98bff;
 const PUSH_COLOR = 0xa9d4ff;
 const ESCAPE_COLOR = 0xffe08a; // 이대로 쏘면 탈출한다
 
+// 'penrose-particles' 시트: 한 줄에 점, 마름모, 십자 빛, 파편, 긴 꼬리, 부스러기. 줄은 주황, 파랑, 보라
+const SPARK_FRAMES = [0, 1, 2, 3, 5, 6, 7, 8, 12, 13, 15];
+const STREAK_FRAMES = [3, 4, 4, 9, 10];
+const STREAK_LEAN = -Math.PI / 4; // 꼬리 그림이 오른쪽 위를 보고 있어서 세워 준다
+
 const { Clamp, Linear } = Phaser.Math;
 const { KeyCodes } = Phaser.Input.Keyboard;
 
 export class Booster {
-  // world: 원점이 블랙홀 중심인 컨테이너. 'glow' 텍스처(둥근 빛)가 있어야 한다.
+  // world: 원점이 블랙홀 중심인 컨테이너. 
+  // 필요한 텍스처: 'glow'(둥근 빛), 'debris'와 'penrose-particles'(시트)
   // options:
   //   holeSize                     블랙홀 반지름(px)
   //   spots                        잔해를 둘 곳 [{ angle(rad), radius(발판 윗면, px), heavy }]
@@ -35,22 +41,34 @@ export class Booster {
     this.inShaft = inShaft;
     this.predictFlight = predict;
     this.diveTime = new DiveTime();
-    this.debris = spots.map(({ angle, radius, heavy }) => {
+    this.debris = spots.map(({ angle, radius, heavy }, index) => {
       const kind = heavy ? HEAVY : LIGHT;
       const glow = scene.add.image(0, 0, 'glow').setTint(ERGO_LIGHT).setBlendMode(Phaser.BlendModes.ADD);
-      const chunk = scene.add.rectangle(0, 0, kind.width, kind.height, kind.color);
+      const chunk = scene.add.image(0, 0, 'debris', kind.frames[index % kind.frames.length]);
       world.add([glow, chunk]);
       return { kind, home: { angle, radius: radius + HOVER }, glow, chunk };
     });
-    this.sparks = scene.add.particles(0, 0, 'glow', {
+    this.sparks = scene.add.particles(0, 0, 'penrose-particles', {
       emitting: false,
-      lifespan: { min: 250, max: 600 },
-      speed: { min: 30, max: 260 },
-      scale: { start: 0.16, end: 0 },
-      tint: [0xffffff, LIGHT.color, ERGO_LIGHT],
-      blendMode: Phaser.BlendModes.ADD,
+      frame: SPARK_FRAMES,
+      lifespan: { min: 300, max: 700 },
+      speed: { min: 40, max: 280 },
+      rotate: { min: 0, max: 360 },
+      scale: { start: EFFECT_SCALE, end: 0.2 * EFFECT_SCALE },
     });
-    world.add(this.sparks);
+    this.streakTurn = 0;
+    this.streaks = scene.add.particles(0, 0, 'penrose-particles', {
+      emitting: false,
+      frame: STREAK_FRAMES,
+      lifespan: { min: 250, max: 500 },
+      x: { min: -14, max: 14 },
+      y: { min: -14, max: 14 },
+      speed: { min: 0, max: 25 },
+      rotate: { onEmit: () => Phaser.Math.RadToDeg(this.streakTurn) },
+      scale: { start: EFFECT_SCALE, end: 0.4 * EFFECT_SCALE },
+      alpha: { start: 1, end: 0 },
+    });
+    world.add([this.sparks, this.streaks]);
     this.hud = scene.add.graphics();
 
     for (const code of [KeyCodes.X, KeyCodes.J]) {
@@ -70,7 +88,7 @@ export class Booster {
   }
 
   float(item) {
-    Object.assign(item, { state: 'floating', angle: item.home.angle, radius: item.home.radius, speed: 0 });
+    Object.assign(item, { state: 'floating', angle: item.home.angle, radius: item.home.radius, speed: 0, turn: 0 });
   }
 
   // 지금 키를 누르면 쓰게 될 모드: 'penrose', 'push', 또는 잔해가 없으면 null
@@ -109,7 +127,7 @@ export class Booster {
     player.diving = this.held !== null;
 
     this.trailing &&= player.alive && player.fallSpeed < -TRAIL_SPEED;
-    if (this.trailing) this.emitAt(player.angleAround, player.centerRadius, 1);
+    if (this.trailing) this.emitAt(this.streaks, player.angleAround, player.centerRadius, 1);
 
     const mode = this.pressed ? this.mode(player) : null;
     this.pressed = false;
@@ -117,7 +135,7 @@ export class Booster {
 
     const result = mode === 'penrose' ? this.penrose(player) : this.push(player);
     this.trailing = true;
-    this.emitAt(player.angleAround, player.radius, Math.round(6 + 28 * result.power));
+    this.emitAt(this.sparks, player.angleAround, player.radius, Math.round(6 + 28 * result.power));
     this.drop();
     return result;
   }
@@ -161,6 +179,7 @@ export class Booster {
   }
 
   stepDebris(item, dt, player) {
+    item.turn += { floating: 0.6, held: 0, falling: 9, gone: 0 }[item.state] * dt;
     if (item.state === 'floating') {
       const dx = Math.sin((player.angleAround - item.angle) / 2) * 2 * item.radius;
       const near = Math.hypot(dx, player.centerRadius - item.radius) <= PICKUP_DISTANCE;
@@ -193,8 +212,9 @@ export class Booster {
     this.held = null;
   }
 
-  emitAt(angle, radius, count) {
-    this.sparks.emitParticleAt(Math.sin(angle) * radius, -Math.cos(angle) * radius, count);
+  emitAt(emitter, angle, radius, count) {
+    this.streakTurn = angle + STREAK_LEAN;
+    emitter.emitParticleAt(Math.sin(angle) * radius, -Math.cos(angle) * radius, count);
   }
 
   // project(angle, radius): 블랙홀 기준 위치를 화면 위치 { x, y, lean }로 바꾸는 함수
@@ -206,10 +226,9 @@ export class Booster {
       const x = Math.sin(item.angle) * radius;
       const y = -Math.cos(item.angle) * radius;
       const alpha = item.state === 'gone' ? 0 : Clamp((radius - this.holeSize + 60) / 60, 0, 1);
-      const spin = { floating: 1.1, held: 0, falling: 9, gone: 0 }[item.state];
       const heat = item.state === 'held' ? playerHeat : 0; // 블랙홀에 가까울수록 달아오른다
       const size = item.kind.glow * (1 + 2 * heat);
-      item.chunk.setPosition(x, y).setRotation(item.angle + this.time * spin).setAlpha(alpha);
+      item.chunk.setPosition(x, y).setRotation(item.angle + item.turn).setAlpha(alpha);
       item.glow.setPosition(x, y).setDisplaySize(size, size).setAlpha((0.6 + 0.4 * heat) * alpha);
     }
 
