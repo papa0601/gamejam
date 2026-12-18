@@ -3,7 +3,7 @@ import { STEP } from '../physics.js';
 import { HOOK_SPOT, findPlatform } from '../rings.js';
 import { HookMoment } from './HookMoment.js';
 import { KeyPrompt } from './KeyPrompt.js';
-import { HOOK_KEY, LIE_TIME, RISE_TIME, SINK_RAMP, SINK_SPEED, WAKE_ZOOM } from './tuning.js';
+import { LIE_TIME, RISE_TIME, SINK_RAMP, SINK_SPEED, WAKE_ZOOM } from './tuning.js';
 
 const { Clamp, Linear, Easing } = Phaser.Math;
 const PROMPT_CLOSENESS = 0.6; // 첫 다이빙에서 이만큼 블랙홀에 가까워야 X 버튼을 보여 준다(0~1). 너무 일찍 누르지 않게
@@ -103,7 +103,8 @@ export class Opening {
     this.hook.draw(dt, player, zoom, project);
     const beside = project(player.angleAround, player.centerRadius);
     if (this.hook.prompting) {
-      this.prompt.draw(dt, HOOK_KEY, beside.x, beside.y + 80 * zoom, HOOK_COLOR);
+      const { x, y } = this.hook.promptSpot(project); // 조준할 발판 옆에 띄운다
+      this.prompt.draw(dt, 'mouse', x, y, HOOK_COLOR);
     } else if (!this.learned && booster.preview && booster.closeness(player) > PROMPT_CLOSENESS) {
       this.prompt.draw(dt, 'X', beside.x + 62 * zoom, beside.y - 8, PENROSE_COLOR);
     } else {
