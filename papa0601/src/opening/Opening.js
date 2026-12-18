@@ -9,6 +9,7 @@ import { LIE_TIME, RISE_TIME, SINK_RAMP, SINK_SPEED, WAKE_ZOOM } from './tuning.
 const { Clamp, Linear, Easing } = Phaser.Math;
 const PROMPT_CLOSENESS = 0.6; // 첫 다이빙에서 이만큼 블랙홀에 가까워야 Space 키를 보여 준다(0~1). 너무 일찍 누르지 않게
 const PENROSE_COLOR = 0xd9ccff;
+const AHEAD = (255 * Math.PI) / 180; // 다시 시작할 곳에서 이 각도보다 앞의 발판은 아직 나타나지 않는다(rad)
 const GUN_COLOR = 0x34e9ed;
 
 // 게임 첫 장면: 가라앉는 시설 조각에서 눈뜨기 → 첫 펜로즈 → 몇 번의 다이빙 → 중력건
@@ -40,16 +41,28 @@ export class Opening {
     return reached < PLATFORMS.indexOf(this.gunPlatform) ? [] : PLATFORMS.slice(0, reached);
   }
 
+  // 한 바퀴 가까이 앞에 있는 발판은 아직 없는 것으로 둔다. 길이 한 바퀴를 넘어서, 안 그러면 머리 위에 겹쳐 지름길이 된다.
+  reveal() {
+    const reached = PLATFORMS.indexOf(this.checkpoint);
+    for (const platform of PLATFORMS.slice(reached + 1)) {
+      const near = platform.home.angle - this.checkpoint.home.angle < AHEAD;
+      if (near && platform.radius === Infinity) platform.reset();
+      else if (!near) platform.vanish();
+    }
+  }
+
   // 다시 시작할 곳. 발판 왼쪽이라 오른쪽 다이빙까지 달릴 자리가 있다.
   get start() {
-    const { start, end, radius } = this.checkpoint;
-    return { angle: Linear(start, end, this.checkpoint === this.wreck ? 0.5 : 0.3), radius };
+    const { home, length } = this.checkpoint;
+    const along = this.checkpoint === this.wreck ? 0 : -0.2; // 가운데에서 얼마나 떨어질지(발판 길이의 비율)
+    return { angle: home.angle + (along * length) / home.radius, radius: home.radius };
   }
 
   // 주인공이 다시 나타날 때. 바로 전에 begin을 불렀으면 눈뜨는 장면부터 시작한다.
   restart(player) {
     for (const platform of PLATFORMS) platform.reset();
     for (const passed of this.passed) passed.vanish();
+    this.reveal();
     if (this.checkpoint === this.wreck) this.sinking = 0;
     else this.wreck.vanish();
     if (this.pickup.state !== 'done') this.pickup.reset();
@@ -79,6 +92,7 @@ export class Opening {
       this.checkpoint = platform;
       this.learned = true;
       for (const passed of this.passed) passed.collapse();
+      this.reveal();
     }
     return carried;
   }

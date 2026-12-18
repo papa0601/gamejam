@@ -79,6 +79,13 @@ export class Platform {
     this.speedOut -= speed;
   }
 
+  // 이번 스텝에 이 각도로 옮겨 간다(중력파). 위에 선 주인공도 함께 간다.
+  moveTo(angle) {
+    if (this.radius === Infinity || this.collapsing > 0) return;
+    this.moved.angle = angle - this.angle;
+    this.angle = angle;
+  }
+
   // ridden: 주인공이 위에 서 있는지
   step(dt, ridden) {
     if (this.radius === Infinity) return;

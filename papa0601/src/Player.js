@@ -100,8 +100,10 @@ export class Player extends Phaser.GameObjects.Sprite {
   // dtAt(i): i번째 스텝에 흐르는 게임 시간(초)
   // isGoal(angle, centerRadius, dt): 스텝마다 차례로 불러, 목표를 이루면 true
   // end: 'land'(발판) | 'goal'(목표) | 'hole'(블랙홀) | 'far'(아직 공중)
-  predictLaunch(speed, dtAt, holeSize, isGoal, maxSteps) {
-    const { angleAround, radius, speedAround, controls } = this;
+  // from: 지금이 아닌 다른 곳에서 튀어 나간다고 볼 때의 { angleAround, radius, speedAround }
+  predictLaunch(speed, dtAt, holeSize, isGoal, maxSteps, from = this) {
+    const { angleAround, radius, speedAround } = from;
+    const { controls } = this;
     const ghost = { angleAround, radius, speedAround, diving: false };
     launchBody(ghost, speed);
     const points = [];
