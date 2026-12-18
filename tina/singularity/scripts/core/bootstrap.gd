@@ -4,7 +4,7 @@ extends Node
 ## 장면 구조 (scenes/main.tscn):
 ##   Main(Node, 이 스크립트)
 ##   ├ World (CanvasLayer layer 0, scripts/core/world_display.gd)  ← 월드 광원·빔·코어 PointLight2D는 이 레이어 안에만
-##   │  └ WorldView (SubViewportContainer, stretch 끔, 정수 scale) → WorldViewport (SubViewport 240×135/480×270/960×540, Nearest, 픽셀 스냅)
+##   │  └ WorldView (SubViewportContainer, stretch 끔, 정수 scale) → WorldViewport (SubViewport = 물리 출력/k 정수 배율 사다리, Nearest, 픽셀 스냅)
 ##   │     └ WorldRoot (Node2D) ─ Background(SpaceBackground CanvasLayer −1) / Platforms / Pickups / Buoys
 ##   │                            / Player(Body 숨김 = 애니 공급원, AstronautVisual = 표시) / Effects / Camera(zoom 1 고정)
 ##   └ HUD (CanvasLayer layer 1) → HudRoot (Control, scripts/ui/hud.gd)
@@ -31,6 +31,7 @@ const SHELTER_GATE_GROUP := &"shelter_gate_visual"
 var progress: ProgressTracker
 var platform_field: PlatformField
 var gravity_gun: GravityGun
+var tutorial: TutorialFlow ## 선형 튜토리얼(GDD §9-2). 끝나면 null이 아니라 active=false로 남는다
 var ending_active := false
 var _links: Array = [] ## [Signal, Callable] 오토로드 신호 연결 목록
 var can_enter_shelter := true ## 마지막 권위 판정(physics → EventBus.shelter_clearance_changed)
@@ -58,7 +59,6 @@ func _ready() -> void:
 	_link(EventBus.ending_triggered, hud.on_ending_triggered)
 	_link(EventBus.log_buoy_read, hud.on_log_read)
 	_link(EventBus.l3_revealed, hud.on_l3_revealed)
-	_link(EventBus.beam_energy_changed, hud.on_beam_energy_changed)
 	hud.setup(data)
 	# 월드 표시(버퍼 크기·정수 배율): 고도(카메라 속도 앞당김 반영) → 요청 크기, Z → 한 단계 넓게, 실제 높이 → view_height_changed
 	_link(EventBus.altitude_changed, _on_altitude_for_view)
@@ -66,6 +66,9 @@ func _ready() -> void:
 	world_display.world_view_changed.connect(_on_world_view_changed)
 	# 쉘터 판정 → 우주인 외곽선 + 쉘터 게이트 표시 (렌더는 판정하지 않는다)
 	_link(EventBus.shelter_clearance_changed, _on_shelter_clearance_changed)
+	# 다이빙 상태 중계: PlayerBody(physics) → EventBus → AudioManager·셰이더 연출
+	if player.has_signal(&"dive_state_changed"):
+		player.connect(&"dive_state_changed", _on_player_dive_state_changed)
 	if player.has_signal(&"dimensions_changed"):
 		player.connect(&"dimensions_changed", _on_player_dimensions_changed)
 	get_tree().node_added.connect(_on_node_added)
@@ -73,8 +76,11 @@ func _ready() -> void:
 
 	_spawn_buoy_markers(data)
 	# 발판 생태계(physics). 시작 발판이 플레이어 배치보다 먼저 있어야 한다(populate_on_ready → _ready에서 r_start에 채움).
+	# 튜토리얼이 켜지면 생태계는 튜토리얼이 끝날 때 채운다(TutorialFlow.finish → 자유 시점).
+	var run_tutorial := TutorialFlow.should_run(self)
 	platform_field = PlatformField.new()
 	platform_field.name = "PlatformField"
+	platform_field.populate_on_ready = not run_tutorial
 	platform_field.setup(data, platforms_root, pickups_root)
 	add_child(platform_field)
 	if player is PlayerBody:
@@ -85,6 +91,12 @@ func _ready() -> void:
 	gravity_gun.name = "GravityGun"
 	gravity_gun.setup(player, platform_field, world_display)
 	effects_root.add_child(gravity_gun)
+	AudioManager.bind_player(player)
+	if run_tutorial:
+		tutorial = TutorialFlow.new()
+		tutorial.setup(data, platform_field, player, gravity_gun, pickups_root, hud, world_display)
+		add_child(tutorial)
+		tutorial.start()
 	_emit_view_height()
 
 func _exit_tree() -> void:
@@ -136,6 +148,14 @@ func read_log(log_id: StringName) -> void:
 		return
 	EventBus.log_buoy_read.emit(log_id)
 
+## 튜토리얼을 건너뛰고 자유 시점으로(디버그 명령). 튜토리얼이 없거나 끝났으면 아무것도 하지 않는다.
+func skip_tutorial() -> void:
+	if tutorial != null and tutorial.active:
+		tutorial.skip()
+
+func is_tutorial_active() -> bool:
+	return tutorial != null and tutorial.active
+
 ## 처음부터 다시 시작한다(체크포인트 없음). 저장된 엔딩·로그 기록은 유지된다.
 func restart_run() -> void:
 	EventBus.run_restarted.emit()
@@ -151,6 +171,8 @@ func _on_horizon_crossed() -> void:
 # ── 렌더 연결 ─────────────────────────────────────────────────────────────
 ## 버퍼 단계 판정 반경: PolarCamera가 있으면 속도 앞당김을 반영한 effective_zoom_radius(), 없으면 r.
 ## 카메라가 altitude_changed를 먼저 구독(카메라 _ready가 bootstrap _ready보다 먼저)하므로 같은 스텝의 r을 쓴다.
+## WorldDisplay가 이 반경으로 ZoomSteps.requested_step(camera_config, r, 0, tactical, physical_output_size())를 계산한다
+## (정수 배율 사다리, DEV_RULES §2). 창 크기 변경은 WorldDisplay가 size_changed에서 다시 계산한다.
 func _on_altitude_for_view(r: float, theta: float) -> void:
 	var radius := r
 	if camera.has_method(&"effective_zoom_radius"):
@@ -183,6 +205,9 @@ func _on_shelter_clearance_changed(can_enter: bool) -> void:
 	if astronaut != null and astronaut.has_method("set_clearance"):
 		astronaut.set_clearance(can_enter)
 	_apply_gate_clearance()
+
+func _on_player_dive_state_changed(dive_charge: float, skim_active: bool, skim_left: float) -> void:
+	EventBus.dive_state_changed.emit(dive_charge, skim_active, skim_left)
 
 func _on_player_dimensions_changed(_w: float, _h: float, _stretch: float, _compressed: bool) -> void:
 	_apply_gate_clearance()

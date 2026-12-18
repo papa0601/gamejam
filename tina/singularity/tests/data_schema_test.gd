@@ -8,7 +8,21 @@ func run() -> void:
 	var g := data.gravity
 	check_eq(g.r_event_horizon, 540.0, "R_EH")
 	check_eq(g.r_ergo, 1080.0, "R_ERGO")
-	check_eq(g.r_target, 2920.0, "R_TARGET")
+	# R_TARGET 값은 physics 소유(GDD §9-1 상향). 여기서는 구조만 본다: 상층부 위, R_MAX 아래, 엔딩 중심 = R_TARGET
+	check(g.r_target > g.r_middle_band_end and g.r_target < g.r_max, "R_TARGET이 중층부 끝과 R_MAX 사이(%s)" % g.r_target)
+	check_eq(g.r_target, 10000.0, "R_TARGET 10000 (GDD §9-1 개정)")
+	for row in data.endings:
+		check_eq(row.r, g.r_target, "%s 엔딩 중심 반경 = R_TARGET" % row.lagrange_id)
+	check(data.physics != null and data.physics.validate().is_empty(), "physics_tuning 로드·검사")
+	# 오디오·튜토리얼 데이터(§9-2, §9-6)
+	check(data.audio != null and data.tutorial != null, "audio_config·tutorial_tuning 로드")
+	for state in DataValidator.AUDIO_STATES_REQUIRED:
+		check(data.audio_states.has(StringName(state)), "DSP 상태 %s" % state)
+	check_eq(data.audio_states[&"l5"].get("lpf_extreme", -1.0), 1900.0, "L5 LPF 극한 1900 Hz")
+	check(not data.audio_states[&"l4"].has("lpf_strong"), "빈 칸 = 유지(L4 LPF 키 없음)")
+	check_eq(data.audio.beam_duck_db, -3.2, "빔 덕킹 −3.2 dB")
+	check_eq(data.audio.bgm_crossfade_seconds, 1.8, "BGM 크로스페이드 1.8s")
+	check(data.tutorial_course.size() >= 4, "튜토리얼 코스 행")
 	check_eq(g.r_lower_band_end, 1350.0, "하층부 끝")
 	check_eq(g.r_middle_band_end, 2250.0, "중층부 끝")
 	check_eq(data.jump.min_jump_efficiency, 0.68, "점프 하한 68%")
@@ -25,7 +39,9 @@ func run() -> void:
 	var p := data.penrose
 	check_eq(p.ergo_radius, 450.0, "ERGO_RADIUS")
 	check_eq(p.full_drop, 520.0, "FULL_DROP")
-	check_eq(p.full_reach, 1080.0, "FULL_REACH")
+	# FULL_REACH·WEAK_REACH 값은 physics 소유(2026-12-19 표면 기준 770/150으로 개정, physics_penrose_test가 값 검사). 여기서는 구조만
+	check(p.full_reach > p.weak_reach and p.weak_reach > 0.0, "FULL_REACH > WEAK_REACH > 0 (%s, %s)" % [p.full_reach, p.weak_reach])
+	check_eq(p.full_reach, 770.0, "FULL_REACH 770 (physics 2차 개정)")
 	check_eq(p.release_steps, 10, "RELEASE_STEPS")
 	check_eq(p.hit_stop_strong, 0.12, "HIT_STOP[1]")
 	# 개수

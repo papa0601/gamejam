@@ -21,6 +21,7 @@ config/icon="res://icon.svg"
 EventBus="*res://scripts/core/event_bus.gd"
 GameData="*res://scripts/data/game_data.gd"
 SaveService="*res://scripts/core/save_service.gd"
+AudioManager="*res://scripts/core/audio_manager.gd"
 
 [display]
 
@@ -40,16 +41,16 @@ theme/custom="res://assets/fonts/ui_theme.tres"
 
 texture={
 "compress/mode": 0,
+"detect_3d/compress_to": 0,
 "mipmaps/generate": false,
-"process/fix_alpha_border": false,
-"detect_3d/compress_to": 0
+"process/fix_alpha_border": false
 }
 font_data_dynamic={
 "antialiasing": 0,
 "generate_mipmaps": false,
 "hinting": 0,
-"subpixel_positioning": 0,
-"oversampling": 1.0
+"oversampling": 1.0,
+"subpixel_positioning": 0
 }
 
 [input]
@@ -92,20 +93,14 @@ restart={
 
 [physics]
 
-common/physics_ticks_per_second=60
-common/max_physics_steps_per_frame=8
 common/physics_jitter_fix=0.0
-common/physics_interpolation=false
 
 [rendering]
 
+textures/canvas_textures/default_texture_filter=0
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
-textures/canvas_textures/default_texture_filter=0
-textures/canvas_textures/default_texture_repeat=0
-2d/snap/snap_2d_transforms_to_pixel=true
-2d/snap/snap_2d_vertices_to_pixel=true
-anti_aliasing/quality/msaa_2d=0
-anti_aliasing/quality/screen_space_aa=0
 textures/default_filters/anisotropic_filtering_level=0
 environment/defaults/default_clear_color=Color(0.02, 0.02, 0.04, 1)
+2d/snap/snap_2d_transforms_to_pixel=true
+2d/snap/snap_2d_vertices_to_pixel=true

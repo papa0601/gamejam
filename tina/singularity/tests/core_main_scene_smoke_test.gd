@@ -26,14 +26,17 @@ func run() -> void:
 	var viewport := main.get_node("%WorldViewport") as SubViewport
 	check(viewport.snap_2d_transforms_to_pixel, "월드 버퍼 픽셀 스냅")
 	check_eq(viewport.canvas_item_default_texture_filter, Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST, "월드 버퍼 Nearest")
-	check(viewport.size in WorldDisplay.SUPPORTED_SIZES, "월드 버퍼 = 240×135/480×270/960×540 (실제 %s)" % viewport.size)
+	var display := world as WorldDisplay
+	check(display.requested in display.ladder(), "요청 버퍼 = 정수 배율 사다리 단계 (%s in %s)" % [display.requested, display.ladder()])
+	check_eq(viewport.size, display.physical_output_size() / display.output_scale, "월드 버퍼 = 물리 출력 / k (k=%d)" % display.output_scale)
 	check(not main.get_node("%WorldView").stretch, "월드 버퍼 수동 크기(stretch 끔, scripts/core/world_display.gd)")
 	check_eq(main.get_node("%Buoys").get_child_count(), 8, "부표 표시 8개")
 	check_eq(main.get_node("%Player").FRAME_SIZE, Vector2i(64, 64), "플레이어 프레임 64×64")
 	var gun := main.get_node("%Effects/GravityGun") as GravityGun
-	var energy_bar := main.get_node("%BeamEnergyBar") as ProgressBar
 	check(gun.player == main.get_node("%Player") and gun.field == main.platform_field, "본 씬 플레이어와 발판이 중력총에 연결됨")
-	check_eq(energy_bar.value, gun.settings.energy_max, "HUD 초기 에너지")
+	check(main.get_node_or_null("%BeamEnergyBar") == null and main.get_node_or_null("%BeamEnergyLabel") == null, "HUD 빔 게이지 없음(§9-4 커서 게이지로 이동)")
+	check(main.tutorial == null, "root에 직접 붙인 본 씬은 튜토리얼 없이 자유 시점(테스트·하네스)")
+	check(main.platform_field.platforms.size() > 10, "자유 시점 생태계 채움")
 	var first_log: Dictionary = game_data.data.logs[0]
 	check_eq(main.get_node("%Buoys").get_child(0).position,
 		PolarMath.to_world(WorldScale.to_px(first_log.r), deg_to_rad(first_log.theta_deg)).round(), "부표 가시 위치 GDD → px")
@@ -48,9 +51,7 @@ func run() -> void:
 		await tree.physics_frame
 
 	var events := root.get_node("EventBus")
-	events.beam_energy_changed.emit(20.0, gun.settings.energy_max, true)
-	check_eq(energy_bar.value, 20.0, "빔 에너지 신호 → HUD")
-	check_eq(main.get_node("%BeamEnergyLabel").text, "BEAM HOT", "HUD 과열 표시")
+	events.beam_energy_changed.emit(20.0, gun.settings.energy_max, true) # 신호는 남는다(커서 게이지). HUD는 구독하지 않는다
 	var radar = main.get_node("%Radar")
 	check_eq(radar.get_l3_label(), "???", "L3 평소 ???")
 	# 로그 부표 위치로 → 감청 판정 → 저장
@@ -62,7 +63,8 @@ func run() -> void:
 	events.altitude_changed.emit(1500.0, deg_to_rad(140.0))
 	check_eq(radar.get_l3_label(), "L3//NOMAD", "L3 해소")
 	# L5 도달 → 엔딩
-	events.altitude_changed.emit(2920.0, deg_to_rad(-60.0))
+	check(main.get_node("%AltitudeLabel").text.contains("/%d" % roundi(game_data.data.gravity.r_target)), "HUD 고도에 목표 R_TARGET(데이터) 표시")
+	events.altitude_changed.emit(game_data.data.gravity.r_target, deg_to_rad(-60.0))
 	check(save.is_ending_unlocked(&"ending_l5"), "L5 엔딩 저장")
 	check(main.get_node("%EndingPanel").visible, "엔딩 패널 표시")
 	check_eq(main.get_node("%WorldRoot").process_mode, Node.PROCESS_MODE_DISABLED, "엔딩 중 월드 정지")

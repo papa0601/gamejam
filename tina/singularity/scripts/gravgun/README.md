@@ -22,3 +22,25 @@
 - `gravgun_reticle.gd`: 커서(월드 버퍼 CanvasLayer, 정수 1px). 접지 시안 십자선 / 공중 산호 괄호(공중 빔 중 호박) + 원형 에너지 아크.
 - `gravgun_overlay.gd`: 락온·래치 고리, 고스트 호(플레이어 기준 상대 궤적), 합성 자석 링, 빔 PNG가 없을 때 1px 대체 선.
 - 테스트: `tests/gravgun_beam_test.gd`(헤드리스). 캡처: `tests/gravgun_capture.gd`(GUI, `user://test/gravgun_capture/`).
+
+## 2차 개정 (GDD §9-4·§9-6, 2026-12-19)
+
+### 커서 원형 게이지 (`gravgun_gauge_spec.gd`, 픽셀 구현 = hl-spaghetti-shader)
+HUD의 막대 게이지(%BeamEnergyBar·%BeamEnergyLabel)를 대체한다. 막대 제거는 hl-godot-architect 몫.
+- **상태 출처:** `GravityGun.gauge_state()` → `{ratio, palette, color, warn_on, flash, flash_hold}`. 셰이더는 이 값만 읽는다.
+- **크기:** HUD 논리 px(480×270 기준, 줌 등급과 무관하게 화면에서 같은 크기). 커서 픽셀 중심에서 거리 d가 10 ≤ d < 12인 링(안쪽 반경 10, 두께 2). 링 안·밖 경계에 1 논리 px 외곽선 (OUTLINE, 어두운 남색 85%). Nearest, 정수 격자 스냅, 믹셀 금지(원칙 3). 십자선(3~7 px)·괄호(최대 8 px)는 링 안쪽에 그대로 둔다.
+- **채움:** 12시에서 시계 방향. 픽셀 각도 < ratio × 360°면 켬(`is_lit`). ratio = energy / energy_max를 **보간 없이** 그대로 쓴다(게이지 = 실제 에너지).
+- **색:** 접지 시안 `#22d3ee`(빔 중에도 시안) / 공중 산호 `#fb7185` / 공중 빔 소모 중 호박 `#fbbf24` / 빈 구간 회청 35% 알파.
+- **경고:** 공중이고 ratio < 0.25면 palette = WARN `#f43f5e`. 켜진 구간을 6 Hz로 WARN ↔ 빈 구간 색 깜빡임(`warn_on`, raw 시간). 접지에서는 경고하지 않는다(즉시 회복 중).
+- **과열:** palette = OVERHEAT. 켜진 구간 산호, 빈 구간은 2×2 체커보드(빈 구간 색 / 산호 35%).
+- **착지 즉시 회복:** 에너지는 그 스텝에 가득. 표시만 0.18초: 처음 0.06초(`flash_hold`)는 링 전체 흰색 `#f8fafc`, 이후 링 바깥 1 px에 흰 고리(알파 = `flash`, 1 → 0). 이미 가득이면 생략.
+- **셰이더 uniform 제안:** `u_ratio`, `u_color`, `u_track`, `u_warn_on`, `u_overheat`, `u_flash`, `u_flash_hold`, `u_inner_radius`(10), `u_thickness`(2). 링 크기는 `GravgunGaugeSpec` 상수를 그대로 넘긴다.
+- **현재 상태:** 커서 아크는 아직 `scripts/render/gravgun_pixel_draw.gd`의 월드 버퍼 반경 9 링(모드 색)이다. 셰이더 구현이 들어오면 이 사양으로 교체한다.
+
+### 효과음 (`gravgun_audio.gd`, `GravgunAudio`)
+- 소리는 이것 하나: 단일 루프 신스(AudioStreamGenerator 22050 Hz). 톱니파 + 한 옥타브 아래 사인 → 2극 로우패스. 기준 92 Hz, 컷오프 900 Hz.
+- 밀기(LMB): 피치 1.20x, 컷오프 2400 Hz / 당기기(RMB): 피치 0.85x, 컷오프 520 Hz. 모드 전환은 0.05초 글라이드. 공중 빔은 잔량에 따라 컷오프 × 0.6~1.0.
+- 공중 잔량 < 25%: LFO 9 Hz(트레몰로 깊이 0.55, 비브라토 ±3%).
+- 상태: IDLE → PLAYING(어택 0.03초) → RELEASING(0.12초) → IDLE(stop). 빔이 끝나면(`is_beaming()` false) 감쇠, 다시 잡으면 이어서 재생.
+- GravityGun 자식 노드. raw delta(`_process`)로만 움직인다(§9-3). 버스 `Gravgun`(AudioManager가 생성, 없으면 Master). BGM 덕킹은 AudioManager가 `beam_started`/`beam_ended`를 구독해 처리한다.
+- 테스트: `tests/gravgun_feedback_test.gd`.

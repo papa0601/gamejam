@@ -1,6 +1,7 @@
 extends Control
 
 ## HUD (CanvasLayer 1). 도메인 신호만 구독하고 상태를 직접 바꾸지 않는다.
+## 빔 에너지 게이지는 HUD에 두지 않는다(GDD §9-4: 커서 둘레 원형 게이지, gravgun 소유).
 ## 논리 480×270 기준 배치. 글꼴은 프로젝트 Theme(Mona10x12, 12px) 하나만 쓴다.
 
 @onready var altitude_label: Label = %AltitudeLabel
@@ -13,12 +14,8 @@ extends Control
 @onready var ending_tag: Label = %EndingTag
 @onready var ending_title: Label = %EndingTitle
 @onready var ending_body: Label = %EndingBody
-@onready var beam_energy_bar: ProgressBar = %BeamEnergyBar
-@onready var beam_energy_label: Label = %BeamEnergyLabel
 
 const LOG_POPUP_SECONDS := 6.0
-const ENERGY_COLOR := Color("#67e8f9")
-const OVERHEATED_COLOR := Color("#fb7185")
 
 var data: GameDataSet
 var logs_read_this_run := {}
@@ -39,7 +36,9 @@ func _process(delta: float) -> void:
 
 func on_altitude_changed(r: float, theta: float) -> void:
 	var band := String(data.gravity.band_for_radius(r)) if data != null else "?"
-	altitude_label.text = "r %d  θ %d°  %s" % [roundi(r), roundi(rad_to_deg(PolarMath.wrap_angle(theta))), band]
+	# 목표 고도는 데이터(gravity_config.r_target)를 따른다. 하드코딩하지 않는다(GDD §9-1).
+	var goal := roundi(data.gravity.r_target) if data != null else 0
+	altitude_label.text = "r %d/%d  θ %d°  %s" % [roundi(r), goal, roundi(rad_to_deg(PolarMath.wrap_angle(theta))), band]
 	radar.set_player_polar(r, theta)
 
 func on_log_read(log_id: StringName) -> void:
@@ -53,12 +52,6 @@ func on_log_read(log_id: StringName) -> void:
 
 func on_l3_revealed() -> void:
 	radar.reveal_l3()
-
-func on_beam_energy_changed(energy: float, capacity: float, overheated: bool) -> void:
-	beam_energy_bar.max_value = capacity
-	beam_energy_bar.value = energy
-	beam_energy_bar.modulate = OVERHEATED_COLOR if overheated else ENERGY_COLOR
-	beam_energy_label.text = "BEAM HOT" if overheated else "BEAM %d%%" % roundi(100.0 * energy / capacity)
 
 func on_ending_triggered(ending_id: StringName, _lagrange_id: String) -> void:
 	var row := data.get_ending(ending_id)

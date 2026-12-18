@@ -4,13 +4,14 @@
 
 [resource]
 script = ExtResource("1_script")
+world_px_per_unit = 0.3125
 r_event_horizon = 540.0
 r_ergo = 1080.0
 r_start = 1150.0
 r_lower_band_end = 1350.0
 r_middle_band_end = 2250.0
-r_target = 2920.0
-r_max = 3380.0
+r_target = 10000.0
+r_max = 10460.0
 barren_theta_min_deg = 85.0
 barren_theta_max_deg = 155.0
 eclipse_theta_deg = 100.0

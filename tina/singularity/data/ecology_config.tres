@@ -4,3 +4,4 @@
 
 [resource]
 script = ExtResource("1_script")
+fill_r_max = 10200.0

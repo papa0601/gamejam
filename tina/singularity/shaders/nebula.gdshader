@@ -7,6 +7,8 @@ uniform vec2 world_x = vec2(1.0, 0.0);
 uniform vec2 world_y = vec2(0.0, 1.0);
 uniform float brightness = 1.0;
 uniform float flow_offset;
+// 보이는 버퍼 크기(논리 px). FRAGCOORD는 렌더러·뷰포트마다 원점·배율이 달라 UV × view_size로 정규화한다.
+uniform vec2 view_size = vec2(480.0, 270.0);
 float hash(vec2 p)
 {
     return fract(
@@ -50,7 +52,7 @@ float fbm(vec2 p)
 
 
 void fragment() {
-	vec2 screen = floor(FRAGCOORD.xy) + 0.5;
+	vec2 screen = floor(UV * view_size) + 0.5;
 	vec2 world = world_origin + world_x * screen.x + world_y * screen.y;
 	vec2 cell = floor(world / 4.0) * 4.0;
 	float radius = length(world);

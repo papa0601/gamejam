@@ -67,3 +67,19 @@
 - papa의 그래플링 훅은 넣지 않는다(중력총과 역할 중복).
 - 주인공 그림은 오너가 준 우주인 팩(`astronaut_v1.2`, Njuk.Wedang, 상업·잼 사용 허용)을 쓴다. papa 연구원 그림은 쓰지 않는다.
 - 중력총 빔은 pixel-beam 팩의 laser_beam을 인력(RMB)·척력(LMB) 두 팔레트로 **런타임 팔레트 스왑**해 쓴다. 이 팩은 공개 저장소 업로드·재배포 금지라서(저장소가 공개) 원본·변형 PNG 모두 git에서 제외하고 로컬 zip에서 풀어 쓴다.
+
+## 2026-12-19 2차 개정 (GDD §9) 배정
+
+오너 지시: 팀원 Godot 4.8 버전의 튜토리얼, 블랙홀 다이빙, 펜로즈 부스터·아이템 반영. R_TARGET 10000, 공전 1.5배, 밀도 45~50%, 발판 간 충돌 제거(경량 합성 유지), 커서 원형 게이지, BGM + 중력총 합성음 2종만 사용.
+
+| 봇 | 맡은 일 |
+|---|---|
+| hl-physics-engineer | 펜로즈 부스터 교체, DiveTime·Skim Grace(sim/raw 분리), 공전·밀도·충돌·R_TARGET, 튜토리얼 발판 삼키기 API |
+| hl-godot-architect | 튜토리얼 이식·자유 시점 전환, 입력 Map(E/Shift 제거), AudioManager·BGM DSP·펜로즈 암전, BGM git 제외 |
+| hl-gravgun-designer | 커서 원형 게이지 사양, 중력총 합성 효과음 2종 |
+| hl-spaghetti-shader | 게이지 픽셀 셰이더, 블랙홀 4레이어, 다이빙·임팩트 VFX |
+| hl-pixel-artist | 블랙홀 코어 8프레임 재픽셀화, 계단형 광원 텍스처, 부스터 잔해 |
+| 이후 | hl-playtester → hl-rules-guardian |
+
+- 오디오 전담 봇(hl-audio-ui)은 만들지 않았다. 사운드 범위가 BGM 1곡과 중력총 합성음 2종으로 줄어, architect와 gravgun이 나눠 맡는다.
+- BGM(`tina/assets/incoming/2026-12-19/`)은 오너 지시로 저장소에 올린다(2026-12-19).

@@ -4,7 +4,7 @@ extends RefCounted
 ## 월드 스케일 환산 한 곳(horizon-lead 결정 2026-12-19). 담당: hl-physics-engineer.
 ## 데이터(data/*.tres)의 반경·속도 수치는 GDD 단위 그대로 둔다. 런타임 물리(노드 위치·속도·충돌)는 전부 논리 px.
 ## 로드 시점에 한 번 x_px = x_gdd * k 로 바꾼다(papa 2.4 환산과 같은 방식). 스프라이트는 1:1 px 그대로.
-## k = GravityConfig.world_px_per_unit (data/gravity_config.tres, 0.625).
+## k = GravityConfig.world_px_per_unit (data/gravity_config.tres, 0.3125).
 ##
 ## 세 가지 척도
 ##   반경 척도  k: 반경·궤도 길이·속도·가속도·사거리·카메라 임계값. 1 GDD 단위 = k px.
@@ -18,9 +18,14 @@ extends RefCounted
 ##   받는 쪽(progress_tracker, hud, pixel_world_view 1290/1410, debug_playtest, 로그 trigger)이 모두 GDD 데이터와 비교하기 때문.
 ##   physics 안에서는 to_px()/to_gdd()로 바꿔 쓴다. 위치(position)·velocity·치수는 px.
 
-## 데이터를 못 읽을 때만 쓰는 기본값. 근거: 우주인 25px = 40 GDD, 기본 시야 480×270px = 768×432 GDD.
-## 점프 정점(최대 266 GDD = 166px)이 기본 시야 발 위 178px(0.66×270) 안에 들어오는 상한이 k ≈ 0.66. (보고서 stage2b)
-const DEFAULT_PX_PER_UNIT := 0.625
+## 데이터를 못 읽을 때만 쓰는 기본값. 근거: 우주인 25px = 40 GDD, 당시(stage2b) 기본 시야 480×270px = 768×432 GDD.
+## 점프 정점(최대 266 GDD = 166px)이 가장 좁은 시야 발 위 178px(0.66×270) 안에 들어오는 상한이 k ≈ 0.66. (보고서 stage2b)
+## 2026-12-19 사다리 개정 후 270은 기본이 아니라 가장 좁은 단계(1080p 270/360/540 기본/1080 전술)다.
+## 그래서 이 근거는 "가장 좁은 시야에서도 정점이 보인다"로 그대로 성립한다(기본 540이면 발 위 356px로 여유가 더 크다).
+## 2026-12-19 오너 피드백 "시야 2배": 1080p 정수 배율은 1 아래로 못 내리므로(원칙 3) 버퍼 사다리 대신 k를 0.625 → 0.3125로 절반.
+## 같은 버퍼에 월드(GDD)가 2배 들어온다. 스프라이트·캐릭터 척도 px(플레이어 16×25, 쉘터 H, 발판 그림 폭)는 그대로라
+## 월드 대비 캐릭터·발판이 2배 커 보인다(우주인 25px = 80 GDD). 점프 정점 266 GDD = 83px.
+const DEFAULT_PX_PER_UNIT := 0.3125
 
 ## 키 제한 쉘터(그림 tina/assets/shelter: 바닥·천장 14px, 진입 높이 H 13~25 검증, 폭 W 96~168).
 ## 충돌선: 바닥 윗면 = 발판 원점(y 0), 천장 아랫면 = y -H. H는 정수 px. 데이터 shelter_clearance(19)가 중심.
@@ -61,6 +66,11 @@ static func _resolve() -> void:
 	if data != null and data.gravity != null and data.gravity.world_px_per_unit > 0.0:
 		px_per_unit = data.gravity.world_px_per_unit
 	PhysicsDefaults.rescale(px_per_unit)
+
+## 캐시를 버린다(PhysicsTuning을 바꿔 끼운 테스트·튜닝용)
+static func invalidate() -> void:
+	_cache = null
+	_cache_src = null
 
 static func k() -> float:
 	_resolve()
@@ -114,7 +124,8 @@ static func px_data(src: GameDataSet) -> GameDataSet:
 	_cache = out
 	return out
 
-## 반경 경계·중력 가속도·기준 반경·발판 제거 여유 ×k. 케플러 각속도는 rad/s → k_omega × k^exp 로 같은 각속도 유지.
+## 반경 경계·중력 가속도·기준 반경·발판 제거 여유 ×k. 케플러 각속도는 rad/s → k_omega × k^exp 로 같은 각속도 유지
+## (여기에 §9-1 orbit_speed_scale만 곱한다. k 환산은 이 파일 한 곳).
 static func gravity_px(g: GravityConfig, kk: float) -> GravityConfig:
 	var o: GravityConfig = g.duplicate()
 	o.r_event_horizon = g.r_event_horizon * kk
@@ -126,7 +137,8 @@ static func gravity_px(g: GravityConfig, kk: float) -> GravityConfig:
 	o.r_max = g.r_max * kk
 	o.base_gravity = g.base_gravity * kk
 	o.gravity_reference_r = g.gravity_reference_r * kk
-	o.kepler_omega_k = g.kepler_omega_k * pow(kk, g.kepler_omega_exponent)
+	# §9-1 공전 속도 상향: 전체 각속도 × PhysicsTuning.orbit_speed_scale(차등 지수는 그대로 → 케플러 차등 유지)
+	o.kepler_omega_k = g.kepler_omega_k * pow(kk, g.kepler_omega_exponent) * PhysicsTuning.current().orbit_speed_scale
 	o.remove_below_eh = g.remove_below_eh * kk
 	return o
 
@@ -158,7 +170,7 @@ static func beam_px(b: BeamSettings, kk: float) -> BeamSettings:
 	o.aim_min_projection = b.aim_min_projection * kk
 	return o
 
-## 길이 수축 참고 시야 높이(GDD 단위로 보이는 월드 높이) ×k → px. 220/420 → 137.5/262.5 ≈ 실제 버퍼 135/270.
+## 길이 수축 참고 시야 높이(GDD 단위로 보이는 월드 높이) ×k → px. 220/420 → 137.5/262.5. 참고 신호 전용(옛 135/270 사다리 기준값, 실제 시야와 무관).
 ## 속도 줌 기준 속도와 단계 앞당김 ×k(px/s, px). shake_decay는 화면 px라 그대로.
 static func camera_px(c: CameraConfig, kk: float) -> CameraConfig:
 	var o: CameraConfig = c.duplicate()
@@ -169,10 +181,9 @@ static func camera_px(c: CameraConfig, kk: float) -> CameraConfig:
 	return o
 
 ## 스폰 반경 ×k. 주기·상한·확률·각도는 그대로.
+## 외곽 유입 반경은 여기 없다: PlatformField.outer_spawn_offset_px가 PhysicsTuning(GDD)과 카메라 최대 시야(px)로 계산한다.
 static func ecology_px(e: EcologyConfig, kk: float) -> EcologyConfig:
 	var o: EcologyConfig = e.duplicate()
-	o.outer_spawn_r_min = e.outer_spawn_r_min * kk
-	o.outer_spawn_r_span = e.outer_spawn_r_span * kk
 	o.upstream_spawn_above = e.upstream_spawn_above * kk
 	o.upstream_spawn_span = e.upstream_spawn_span * kk
 	o.fill_r_min = e.fill_r_min * kk
@@ -185,8 +196,9 @@ static func ecology_px(e: EcologyConfig, kk: float) -> EcologyConfig:
 static func platform_px(d: PlatformTypeDef, kk: float) -> PlatformTypeDef:
 	var o: PlatformTypeDef = d.duplicate()
 	o.infall_drift = d.infall_drift * kk
-	o.satellite_speed_min = d.satellite_speed_min * kk
-	o.satellite_speed_max = d.satellite_speed_max * kk
+	var orbit_scale := PhysicsTuning.current().orbit_speed_scale # 위성 자체 속도도 함께 올린다(§9-1 "모든 플랫폼")
+	o.satellite_speed_min = d.satellite_speed_min * kk * orbit_scale
+	o.satellite_speed_max = d.satellite_speed_max * kk * orbit_scale
 	if d.gimmick != PlatformTypeDef.Gimmick.SHELTER:
 		o.default_width = d.default_width * kk # 그림이 없을 때만 쓰임
 		o.height = d.height * kk

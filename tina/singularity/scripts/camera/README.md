@@ -21,3 +21,17 @@
 ## 단위(2단계 후속)
 - 카메라 안의 위치·속도·시야 높이는 px(`WorldScale.px_data`). altitude_changed의 r과 `effective_zoom_radius()`는 GDD 고도 단위다.
 - render `pixel_world_view.requested_size`의 1290/1410은 GDD 반경이므로 GDD r을 그대로 넘긴다. 속도 앞당김은 px(최대 75)로 계산해 GDD(120)로 되돌려 더한다.
+
+## 정수 배율 줌 사다리 (2026-12-19 오너 결정: 두 구간 모두 3단계)
+- 단계 = 정수 출력 배율 k, 월드 버퍼 = 창 물리 출력 / k. 기준 k_b = round(출력 높이 / `zoom_step_base_height` 270),
+  각 단계 k = round(k_b × `zoom_step_k_factors` [2, 1.5, 1, 0.75, 0.5]). 같은 k는 합친다.
+- 단계표: 1080p k 8,6,4,3,2 → 135/180/270/360/540. 1440p k 10,8,5,4,3 → 144/180/288/360/480.
+  1366×768 k 6,5,3,2 → 128/153/256/384(넓은 쪽 2단계가 k 2로 겹쳐 4단계). 2160p k 16,12,8,6,4 → 1080p와 같은 높이.
+- 고도 → 목표 비율: `zoom_contraction_r_near` 900 ~ `zoom_contraction_r_far` 1800(GDD)에서 0.5 → 1.0(`contraction_curve`),
+  Z 전술이면 × `tactical_view_multiplier`(2). 목표 높이 = 비율 × 이 창의 기준 단계 높이 → 가장 가까운 단계.
+- 히스테리시스: 인접 단계 높이 중점 ± `zoom_step_hysteresis`(0.12) × 높이 차. 창 크기·Z가 바뀌면 바로 가장 가까운 단계로.
+- 속도 앞당김(유효 반경 = r + 0~120 GDD)은 그대로 적용된다.
+- 1080p 정지 기준 경계(GDD 고도): 하강 270→180 @1428, 180→135 @1014 / 상승 135→180 @1087, 180→270 @1573. 전술은 같은 고도에서 540/360/270.
+- 코드: `ZoomSteps.requested_step(cfg, r, speed, tactical, output)`, render `pixel_world_view.gd`의 `step_ladder()`/`quantize_step()`.
+  `PolarCamera.requested_buffer_size()`가 결과. WorldDisplay도 같은 사다리를 쓴다.
+- 테스트: `tests/physics_zoom_ladder_test.gd`.

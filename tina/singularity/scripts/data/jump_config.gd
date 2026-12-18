@@ -34,10 +34,7 @@ extends Resource
 @export var inherited_tangent_share := 0.78
 @export var jump_recoil_share := 0.6 ## 발판 vr -= m/(M+m) · vBase · 이 값
 @export var landing_recoil_share := 0.16
-@export_group("질량추·잔해 보유")
-@export var mass_loaded_mult := 1.45 ## 잔해를 들면 플레이어 질량 ×
-@export var mass_light_mult := 0.65 ## 발사 뒤 일시 경량화 ×
-@export var light_buff_duration := 4.0 ## 초
+@export_group("펜로즈 부스터")
 @export var penrose_tangent_input := 265.0
 @export_group("쉘터")
 @export var shelter_compress_rate := 0.9
@@ -57,6 +54,4 @@ func validate() -> PackedStringArray:
 		errors.append("jump_config: 차징 값 오류")
 	if stretch_extra < 0.0 or min_width <= 0.0 or crouch_factor <= 0.0 or crouch_factor > 1.0:
 		errors.append("jump_config: 스파게티화 치수 값 오류(stretch_extra >= 0, min_width > 0, 0 < crouch_factor <= 1)")
-	if mass_loaded_mult <= 0.0 or mass_light_mult <= 0.0 or light_buff_duration < 0.0:
-		errors.append("jump_config: 질량 배율은 양수, light_buff_duration >= 0")
 	return errors

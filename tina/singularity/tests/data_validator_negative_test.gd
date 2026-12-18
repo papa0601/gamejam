@@ -76,6 +76,23 @@ func run() -> void:
 	var beam := BeamSettings.new()
 	beam.ground_recoil_percent = 10.0
 	check(_has(beam.validate(), "원칙 2"), "접지 반동 0% 강제(원칙 2)")
+	# 카메라 줌 사다리 스키마(2026-12-19): 기준 계수 1.0, 양수 계수, 수축 구간 순서, 히스테리시스 범위
+	check(CameraConfig.new().validate().is_empty(), "카메라 기본값 검증 통과")
+	var cam := CameraConfig.new()
+	cam.zoom_step_k_factors = PackedFloat32Array([2.0, 0.5])
+	check(_has(cam.validate(), "기준 계수 1.0"), "사다리 기준 계수 1.0 누락 감지")
+	cam = CameraConfig.new()
+	cam.zoom_step_k_factors = PackedFloat32Array([1.0, -0.5])
+	check(_has(cam.validate(), "양수"), "사다리 음수 계수 감지")
+	cam = CameraConfig.new()
+	cam.zoom_contraction_r_far = cam.zoom_contraction_r_near
+	check(_has(cam.validate(), "zoom_contraction_r_far"), "수축 구간 순서 오류 감지")
+	cam = CameraConfig.new()
+	cam.zoom_step_hysteresis = 0.5
+	check(_has(cam.validate(), "zoom_step_hysteresis"), "히스테리시스 범위 오류 감지")
+	cam = CameraConfig.new()
+	cam.zoom_step_base_height = 0.0
+	check(_has(cam.validate(), "zoom_step_base_height"), "기준 높이 0 감지")
 
 	var document := CsvReader.read_document("res://tests/fixtures/broken_columns.csv")
 	check(_has(document.errors, "열 수"), "CSV 열 수 불일치 감지")

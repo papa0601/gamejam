@@ -8,8 +8,7 @@ extends Resource
 @export_group("유입")
 @export var spawn_interval := 0.52 ## 초
 @export var platform_cap := 340
-@export var outer_spawn_r_min := 2850.0
-@export var outer_spawn_r_span := 380.0
+## 외곽 유입 반경은 PhysicsTuning.outer_spawn_*(GDD)와 카메라 최대 시야로 PlatformField.outer_spawn_offset_px가 맡는다.
 @export var upstream_spawn_above := 220.0 ## 플레이어 위 +220 ~ +220+span
 @export var upstream_spawn_span := 520.0
 @export var upstream_spawn_theta := 0.65 ## 상류 각도 폭(rad, ±절반)

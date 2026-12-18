@@ -29,11 +29,6 @@ const WALK_OFF_SLACK := 0.35 ## 발판 끝 + 몸 폭 * 0.35 넘으면 떨어짐
 const GROUNDLESS_PLATFORM_MASS := 12.0 ## 코요테 점프(발판 없음)일 때 M
 const ELASTIC_LIGHT_ONLY := true
 
-# ── 질량추/잔해 보유 (HTML PLAYER_MASS_LOADED / LIGHT, LIGHT_BUFF_DURATION) ──
-const PLAYER_MASS_LOADED_MULT := 1.45
-const PLAYER_MASS_LIGHT_MULT := 0.65
-const LIGHT_BUFF_DURATION := 4.0
-
 # ── 쉘터 (HTML) ──
 const SHELTER_COMPRESS_RATE := 0.9
 const SHELTER_SNAP_MIN := 0.2
@@ -43,7 +38,11 @@ const SHELTER_PROBE_RANGE_GDD := 400.0 ## 외곽선 색 판정용 가장 가까�
 const PLATFORM_VR_DAMP := 0.24 ## 초당 남는 비율
 const PLATFORM_VT_DAMP := 0.28
 const PLATFORM_MIN_THETA_R_GDD := 200.0
-const FUSED_MAX_WIDTH_GDD := 120.0
+const FUSED_MAX_WIDTH_PX := 75.0 ## 합성 발판 폭 상한. 발판 윗면 폭은 그림 px(캐릭터 척도)라 k와 무관(옛 120 GDD × 0.625). k 0.3125에서 37.5로 줄면 합성이 발판을 오히려 좁힌다.
+## §9-1 발판 간 충돌 제거: 발판 layer는 2, mask는 0(서로·아무것도 감지하지 않음). 플레이어 접지는 극좌표 착지 판정,
+## 경량 강착 합성은 거리 겹침 판정이라 물리 충돌 응답을 쓰지 않는다. (layer & mask) == 0 을 테스트가 확인한다.
+const PLATFORM_COLLISION_LAYER := 2
+const PLATFORM_COLLISION_MASK := 0
 
 # ── 카메라 (HTML speedZoom, 잠정 정수 단계안) ──
 const SPEED_ZOOM_REFERENCE_GDD := 1400.0
@@ -53,10 +52,7 @@ const SHAKE_DECAY := 28.0 ## 화면 px/초(환산 없음)
 
 const BEND_SPEED_REFERENCE_GDD := 120.0 ## 머리 휨: 이 접선 상대속도에서 최대
 
-# ── 펜로즈 (papa 상수 중 tuning.js 밖에 있던 것) ──
-const PENROSE_MIN_REACH_MARGIN_PAPA := 40.0 ## rules.js boostReach: distance + 40
-const DEBRIS_FALL_ACCEL_PAPA := 5000.0 ## Booster.stepDebris
-const DEBRIS_FALL_START_PAPA := 300.0
+# ── 펜로즈 연출 (papa Impact 흔들림. 여백·잔해 낙하는 PenroseTuning에서 읽는다) ──
 const SHAKE_INTENSITY_MIN := 0.003 ## Impact.js camera.shake 세기(화면 폭 비율)
 const SHAKE_INTENSITY_PER_POWER := 0.011
 const SHAKE_MS_MIN := 120.0
@@ -68,7 +64,7 @@ static var LANDING_TOLERANCE := LANDING_TOLERANCE_GDD * WorldScale.DEFAULT_PX_PE
 static var LANDING_RADIAL_BAND := LANDING_RADIAL_BAND_GDD * WorldScale.DEFAULT_PX_PER_UNIT
 static var SHELTER_PROBE_RANGE := SHELTER_PROBE_RANGE_GDD * WorldScale.DEFAULT_PX_PER_UNIT
 static var PLATFORM_MIN_THETA_R := PLATFORM_MIN_THETA_R_GDD * WorldScale.DEFAULT_PX_PER_UNIT
-static var FUSED_MAX_WIDTH := FUSED_MAX_WIDTH_GDD * WorldScale.DEFAULT_PX_PER_UNIT
+static var FUSED_MAX_WIDTH := FUSED_MAX_WIDTH_PX
 static var SPEED_ZOOM_REFERENCE := SPEED_ZOOM_REFERENCE_GDD * WorldScale.DEFAULT_PX_PER_UNIT
 static var SPEED_THRESHOLD_SHIFT := SPEED_THRESHOLD_SHIFT_GDD * WorldScale.DEFAULT_PX_PER_UNIT
 static var BEND_SPEED_REFERENCE := BEND_SPEED_REFERENCE_GDD * WorldScale.DEFAULT_PX_PER_UNIT
@@ -80,7 +76,6 @@ static func rescale(k: float) -> void:
 	LANDING_RADIAL_BAND = LANDING_RADIAL_BAND_GDD * k
 	SHELTER_PROBE_RANGE = SHELTER_PROBE_RANGE_GDD * k
 	PLATFORM_MIN_THETA_R = PLATFORM_MIN_THETA_R_GDD * k
-	FUSED_MAX_WIDTH = FUSED_MAX_WIDTH_GDD * k
 	SPEED_ZOOM_REFERENCE = SPEED_ZOOM_REFERENCE_GDD * k
 	SPEED_THRESHOLD_SHIFT = SPEED_THRESHOLD_SHIFT_GDD * k
 	BEND_SPEED_REFERENCE = BEND_SPEED_REFERENCE_GDD * k

@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/core/bootstrap.gd" id="1_boot"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_player"]
@@ -7,12 +7,7 @@
 [ext_resource type="Script" path="res://scripts/core/world_display.gd" id="5_display"]
 [ext_resource type="PackedScene" path="res://scenes/render/space_background.tscn" id="6_space"]
 [ext_resource type="Script" path="res://scripts/camera/polar_camera.gd" id="7_camera"]
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_energy_bg"]
-bg_color = Color(0.06, 0.11, 0.15, 0.95)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_energy_fill"]
-bg_color = Color(1, 1, 1, 1)
+[ext_resource type="PackedScene" path="res://scenes/render/black_hole.tscn" id="8_hole"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_boot")
@@ -46,6 +41,9 @@ unique_name_in_owner = true
 z_index = -100
 
 [node name="SpaceBackground" parent="World/WorldView/WorldViewport/WorldRoot/Background" instance=ExtResource("6_space")]
+unique_name_in_owner = true
+
+[node name="BlackHole" parent="World/WorldView/WorldViewport/WorldRoot/Background" instance=ExtResource("8_hole")]
 unique_name_in_owner = true
 
 [node name="Platforms" type="Node2D" parent="World/WorldView/WorldViewport/WorldRoot"]
@@ -119,30 +117,6 @@ offset_bottom = 68.0
 grow_horizontal = 0
 mouse_filter = 2
 script = ExtResource("4_radar")
-
-[node name="BeamEnergyLabel" type="Label" parent="HUD/HudRoot"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 4.0
-offset_top = 30.0
-offset_right = 100.0
-offset_bottom = 44.0
-mouse_filter = 2
-text = "BEAM 100%"
-
-[node name="BeamEnergyBar" type="ProgressBar" parent="HUD/HudRoot"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 4.0
-offset_top = 46.0
-offset_right = 92.0
-offset_bottom = 50.0
-mouse_filter = 2
-theme_override_styles/background = SubResource("StyleBoxFlat_energy_bg")
-theme_override_styles/fill = SubResource("StyleBoxFlat_energy_fill")
-step = 0.0
-value = 100.0
-show_percentage = false
 
 [node name="LogPopup" type="PanelContainer" parent="HUD/HudRoot"]
 unique_name_in_owner = true

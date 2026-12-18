@@ -2,7 +2,7 @@ extends "res://tests/support/test_case.gd"
 
 ## GPU: main.tscn의 월드 버퍼가 실제 창 픽셀에 정수 배율(Nearest)로 찍히는지 확인한다.
 ## 실행(창 모드): <godot_console> --path tina/singularity --resolution 960x540 --script res://tests/run_tests.gd -- --filter=ui_world_display
-## 창 960×540 기준: 240×135 → 4배, 480×270 → 2배, 960×540 → 1배. 다른 창 크기에서도 display_rect 기준으로 검사한다.
+## 정수 배율 사다리: 버퍼 = 물리 출력 / k (DEV_RULES §2). 창 960×540에서는 단계가 합쳐진다(k 4,3,2,1). display_rect 기준으로 검사한다.
 ## 검사: 버퍼 픽셀 (bx,by) = 창 픽셀 블록 [rect.pos + b*scale, +scale) 전체(HUD가 덮지 않는 중앙 띠만), HUD 화면 변환 불변.
 
 func requires_gpu() -> bool:
@@ -19,6 +19,9 @@ func run() -> void:
 	var viewport := main.get_node("%WorldViewport") as SubViewport
 	var hud := main.get_node("%HudRoot") as Control
 	var hud_before := hud.get_screen_transform()
+	# 커서 원형 게이지는 HUD 논리 px 오버레이(루트 뷰포트)라 버퍼→창 비교에서 뺀다.
+	for gun in tree.get_nodes_in_group(&"hl_gravity_gun"):
+		gun.show_reticle = false
 	var cases := [[1200.0, false], [1200.0, true], [1500.0, true]]
 	for c in cases:
 		display.set_tactical(c[1])
@@ -33,7 +36,9 @@ func run() -> void:
 		var s := display.output_scale
 		var rect := display.display_rect
 		check_eq(buffer.get_size(), display.world_size, "%s 버퍼 이미지 크기" % label)
-		check(display.world_size in WorldDisplay.SUPPORTED_SIZES or s == 1, "%s 지원 크기" % label)
+		print("      %s → 버퍼 %s k=%d 사다리 %s" % [label, display.world_size, s, display.ladder()])
+		check(display.requested in display.ladder(), "%s 요청 = 사다리 단계" % label)
+		check_eq(display.world_size, display.physical_output_size() / s, "%s 버퍼 = 출력/k (k=%d)" % [label, s])
 		check_eq(screen.get_size(), display.physical_output_size(), "%s 출력 = 루트 렌더 타깃" % label)
 		check(Rect2i(Vector2i.ZERO, screen.get_size()).encloses(rect), "%s 표시 사각형이 창 안" % label)
 		check_eq(hud.get_screen_transform(), hud_before, "%s HUD 화면 변환 불변" % label)

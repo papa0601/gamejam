@@ -5,6 +5,9 @@ extends Control
 ## 정수 사각형만 그린다(논리 1px). 글리치 애니메이션·색 연출은 추후 hl-audio-ui.
 
 const RADIUS := 26
+## 반경 표시 곡선: 레이더 반경 = RADIUS · (r / R_TARGET)^RADIAL_EXPONENT. R_TARGET은 데이터 값(§9-1, 상향 가능)이다.
+## 선형이면 R_TARGET이 커질 때 R_EH·R_ERGO가 중심 1~3px로 뭉개진다. 0.5(제곱근)면 R_TARGET 10000에서도 R_EH ≈ 6px, R_ERGO ≈ 9px.
+const RADIAL_EXPONENT := 0.5
 
 var data: GameDataSet
 var player_r := 0.0
@@ -40,15 +43,13 @@ func _draw() -> void:
 	if data == null:
 		return
 	var center := Vector2i(size / 2.0)
-	var target := data.gravity.r_target
-	var scale := float(RADIUS) / target
 	# 테두리 원(정수 점)과 R_EH 원
 	_draw_ring(center, RADIUS, Color(0.55, 0.65, 0.8, 0.8))
-	_draw_ring(center, maxi(2, roundi(data.gravity.r_event_horizon * scale)), Color(0.9, 0.3, 0.3, 0.8))
-	_draw_ring(center, roundi(data.gravity.r_ergo * scale), Color(0.6, 0.45, 1.0, 0.5))
+	_draw_ring(center, maxi(2, roundi(radar_radius(data.gravity.r_event_horizon))), Color(0.9, 0.3, 0.3, 0.8))
+	_draw_ring(center, roundi(radar_radius(data.gravity.r_ergo)), Color(0.6, 0.45, 1.0, 0.5))
 	var font := get_theme_default_font()
 	for row in data.endings:
-		var point := center + Vector2i((PolarMath.to_world(row.r, deg_to_rad(row.theta_deg)) * scale).round())
+		var point := center + radar_point(row.r, deg_to_rad(row.theta_deg))
 		var color := Color(String(row.color))
 		var label := String(row.radar_label)
 		if row.lagrange_id == "L3":
@@ -58,8 +59,16 @@ func _draw() -> void:
 		draw_rect(Rect2i(point - Vector2i(1, 1), Vector2i(3, 3)), color)
 		if font != null:
 			draw_string(font, Vector2(point + Vector2i(3, 4)), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, color)
-	var player_point := center + Vector2i((PolarMath.to_world(player_r, player_theta) * scale).round())
+	var player_point := center + radar_point(player_r, player_theta)
 	draw_rect(Rect2i(player_point, Vector2i(1, 1)), Color.WHITE)
+
+## GDD 반경 → 레이더 반경(px, 실수). R_TARGET에서 RADIUS, 그 바깥은 RADIUS로 자른다.
+func radar_radius(r: float) -> float:
+	var target := maxf(1.0, data.gravity.r_target)
+	return float(RADIUS) * pow(clampf(r / target, 0.0, 1.0), RADIAL_EXPONENT)
+
+func radar_point(r: float, theta: float) -> Vector2i:
+	return Vector2i(PolarMath.to_world(radar_radius(r), theta).round())
 
 func _draw_ring(center: Vector2i, radius: int, color: Color) -> void:
 	var steps := maxi(16, radius * 6)

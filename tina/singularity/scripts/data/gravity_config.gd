@@ -6,7 +6,7 @@ extends Resource
 ## 월드 스케일(horizon-lead 결정 2026-12-19): 1 월드 단위 = world_px_per_unit 논리 px. physics가 로드 때 환산한다.
 
 @export_group("월드 스케일")
-@export var world_px_per_unit := 0.625 ## GDD 월드 단위 → 논리 px (예: R_EH 540 → 337.5 px)
+@export var world_px_per_unit := 0.3125 ## GDD 월드 단위 → 논리 px (예: R_EH 540 → 168.75 px). 2026-12-19 시야 2배: 0.625 → 0.3125
 
 @export_group("반경 경계")
 @export var r_event_horizon := 540.0 ## R_EH, 즉사 경계

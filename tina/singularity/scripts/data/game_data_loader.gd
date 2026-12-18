@@ -6,7 +6,8 @@ extends RefCounted
 
 const NUMERIC_COLUMNS := {
 	"mass_balance": ["platform_mass", "min_jump_efficiency", "beam_range_multiplier", "platform_reaction", "player_reaction"],
-	"endings": ["r", "theta_deg", "trigger_radius"],
+	"endings": ["r_offset", "theta_deg", "trigger_radius"],
+	"tutorial_course": ["r", "theta_deg"],
 	"logs": ["r", "theta_deg", "pickup_radius"],
 	"sprite_sheets": ["frame_width", "frame_height", "columns", "rows", "frame_count", "origin_x", "origin_y"],
 	"sprite_animations": ["fps"],
@@ -20,7 +21,10 @@ static func load_from(base_dir := "res://data", check_files := true) -> GameData
 	data.penrose = _load_resource(base_dir.path_join("penrose_tuning.tres"), data.errors) as PenroseTuning
 	data.camera = _load_resource(base_dir.path_join("camera_config.tres"), data.errors) as CameraConfig
 	data.ecology = _load_resource(base_dir.path_join("ecology_config.tres"), data.errors) as EcologyConfig
-	for config in [data.gravity, data.jump, data.beam, data.penrose, data.camera, data.ecology]:
+	data.physics = _load_resource(base_dir.path_join("physics_tuning.tres"), data.errors) as PhysicsTuning
+	data.audio = _load_resource(base_dir.path_join("audio_config.tres"), data.errors) as AudioConfig
+	data.tutorial = _load_resource(base_dir.path_join("tutorial_tuning.tres"), data.errors) as TutorialTuning
+	for config in [data.gravity, data.jump, data.beam, data.penrose, data.camera, data.ecology, data.physics, data.audio, data.tutorial]:
 		if config != null:
 			data.errors.append_array(config.validate())
 
@@ -30,6 +34,9 @@ static func load_from(base_dir := "res://data", check_files := true) -> GameData
 	var sheet_rows := _read_table(base_dir.path_join("sprite_sheets.csv"), DataValidator.sprite_sheets_strategy(), data.errors)
 	var anim_rows := _read_table(base_dir.path_join("sprite_animations.csv"), DataValidator.sprite_animations_strategy(), data.errors)
 	var credit_rows := _read_table(base_dir.path_join("credits.csv"), DataValidator.credits_strategy(), data.errors)
+	var audio_state_rows := _read_table(base_dir.path_join("audio_dsp_states.csv"), DataValidator.audio_states_strategy(), data.errors)
+	var course_rows := _read_table(base_dir.path_join("tutorial_course.csv"), DataValidator.tutorial_course_strategy(), data.errors)
+	data.errors.append_array(DataValidator.check_audio_states(audio_state_rows))
 
 	data.errors.append_array(DataValidator.check_recoil_sums(mass_rows))
 	data.errors.append_array(DataValidator.check_endings_complete(ending_rows))
@@ -42,10 +49,26 @@ static func load_from(base_dir := "res://data", check_files := true) -> GameData
 	var defs := _load_platforms(base_dir.path_join("platforms"), data.errors)
 	data.errors.append_array(DataValidator.check_platforms(defs, mass_rows, sheet_rows))
 	data.errors.append_array(DataValidator.check_platform_art(defs, anim_rows))
+	var defs_by_id := {}
+	for def in defs:
+		defs_by_id[def.type_id] = true
+	data.errors.append_array(DataValidator.check_tutorial_course(course_rows, defs_by_id, data.gravity))
 
 	for row in _typed(mass_rows, "mass_balance"):
 		data.mass_classes[StringName(row.mass_class)] = row
 	data.endings = _typed(ending_rows, "endings")
+	# 엔딩 중심 반경은 R_TARGET 기준 상대값으로 둔다(GDD §9-1). 소비자는 계산된 row.r을 쓴다.
+	var r_target := data.gravity.r_target if data.gravity != null else 0.0
+	for row in data.endings:
+		row.r = r_target + float(row.r_offset)
+	for row in audio_state_rows:
+		var state := {}
+		for column in DataValidator.AUDIO_STATE_COLUMNS:
+			var text := String(row.get(column, ""))
+			if not text.is_empty():
+				state[column] = text.to_float()
+		data.audio_states[StringName(row.state_id)] = state
+	data.tutorial_course = _typed(course_rows, "tutorial_course")
 	data.logs = _typed(log_rows, "logs")
 	data.logs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.sequence) < int(b.sequence))
 	for row in _typed(sheet_rows, "sprite_sheets"):

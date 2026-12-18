@@ -5,6 +5,9 @@ extends RefCounted
 ## 표 하나씩 검사(strategy) → 표 사이 참조 검사(cross) 순서다. 오류는 문장 목록으로 돌려준다.
 
 const ENDING_IDS_REQUIRED := ["L2", "L4", "L5", "L3"]
+const AUDIO_STATES_REQUIRED := ["base", "outer", "l4", "l5", "l3", "shelter", "fall", "dive"]
+const AUDIO_STATE_COLUMNS := ["hpf_strong", "hpf_extreme", "lpf_strong", "lpf_extreme", "q_strong", "q_extreme", "duck_strong", "duck_extreme", "wet_strong", "wet_extreme", "dry_strong", "dry_extreme"]
+const TUTORIAL_ROLES := ["wake", "step", "hold_jump", "gun_item", "gun_target", "penrose", "finish"]
 
 static func mass_balance_strategy() -> TableStrategy:
 	return TableStrategy.new("mass_balance.csv", PackedStringArray(["mass_class", "display_name", "platform_mass", "min_jump_efficiency", "beam_range_multiplier", "platform_reaction", "player_reaction"]), "mass_class") \
@@ -16,13 +19,70 @@ static func mass_balance_strategy() -> TableStrategy:
 		.with_enum("mass_class", PackedStringArray(["light", "medium", "heavy"]))
 
 static func endings_strategy() -> TableStrategy:
-	return TableStrategy.new("endings.csv", PackedStringArray(["ending_id", "lagrange_id", "ending_kind", "r", "theta_deg", "trigger_radius", "radar_label", "radar_hidden_label", "color", "tag", "title", "body"]), "ending_id") \
-		.with_range("r", 0.0, 100000.0) \
+	return TableStrategy.new("endings.csv", PackedStringArray(["ending_id", "lagrange_id", "ending_kind", "r_offset", "theta_deg", "trigger_radius", "radar_label", "radar_hidden_label", "color", "tag", "title", "body"]), "ending_id") \
+		.with_range("r_offset", -5000.0, 5000.0) \
 		.with_range("theta_deg", -180.0, 180.0) \
 		.with_range("trigger_radius", 1.0, 1000.0) \
 		.with_enum("lagrange_id", PackedStringArray(ENDING_IDS_REQUIRED)) \
 		.with_enum("ending_kind", PackedStringArray(["normal", "branch_a", "branch_b", "hidden"])) \
 		.with_non_empty(PackedStringArray(["radar_label", "title", "body", "color"]))
+
+static func audio_states_strategy() -> TableStrategy:
+	var strategy := TableStrategy.new("audio_dsp_states.csv", PackedStringArray(AUDIO_STATE_COLUMNS + ["state_id", "note"]), "state_id") \
+		.with_enum("state_id", PackedStringArray(AUDIO_STATES_REQUIRED))
+	return strategy
+
+## 빈 칸 = "유지"(그 상태가 이 값을 바꾸지 않음). 숫자 칸은 범위를 본다.
+static func check_audio_states(rows: Array[Dictionary]) -> PackedStringArray:
+	var errors := PackedStringArray()
+	var ranges := {"hpf": Vector2(10.0, 20000.0), "lpf": Vector2(20.0, 24000.0), "q": Vector2(0.1, 10.0), "duck": Vector2(-60.0, 12.0), "wet": Vector2(0.0, 1.0), "dry": Vector2(0.0, 1.0)}
+	var seen := {}
+	for row in rows:
+		seen[String(row.get("state_id", ""))] = true
+		for column in AUDIO_STATE_COLUMNS:
+			var text := String(row.get(column, ""))
+			if text.is_empty():
+				continue
+			var limit: Vector2 = ranges[column.get_slice("_", 0)]
+			if not text.is_valid_float() or text.to_float() < limit.x or text.to_float() > limit.y:
+				errors.append("audio_dsp_states.csv: %s.%s 값 '%s'가 %s 밖" % [row.get("state_id", "?"), column, text, limit])
+	for required in ["base", "outer"]:
+		if not seen.has(required):
+			errors.append("audio_dsp_states.csv: %s 상태가 없습니다" % required)
+		else:
+			for row in rows:
+				if row.get("state_id") == required:
+					for column in AUDIO_STATE_COLUMNS:
+						if String(row.get(column, "")).is_empty():
+							errors.append("audio_dsp_states.csv: %s는 모든 값이 있어야 합니다(%s 비어 있음)" % [required, column])
+	return errors
+
+static func tutorial_course_strategy() -> TableStrategy:
+	return TableStrategy.new("tutorial_course.csv", PackedStringArray(["step_id", "role", "type_id", "r", "theta_deg", "debris", "prompt"]), "step_id") \
+		.with_range("r", 0.0, 100000.0) \
+		.with_range("theta_deg", -180.0, 180.0) \
+		.with_enum("role", PackedStringArray(TUTORIAL_ROLES)) \
+		.with_enum("debris", PackedStringArray(["", "light", "heavy"]))
+
+## 역할 하나씩(wake·gun_item·gun_target·finish 필수), 발판 종류 참조, 반경이 R_EH 위인지.
+static func check_tutorial_course(rows: Array[Dictionary], platform_types: Dictionary, gravity: GravityConfig) -> PackedStringArray:
+	var errors := PackedStringArray()
+	var counts := {}
+	for row in rows:
+		var role := String(row.get("role", ""))
+		counts[role] = int(counts.get(role, 0)) + 1
+		var type_id := String(row.get("type_id", ""))
+		if role == "gun_item":
+			if not type_id.is_empty():
+				errors.append("tutorial_course.csv: gun_item 행은 발판이 아니므로 type_id가 비어야 합니다")
+		elif not platform_types.has(StringName(type_id)):
+			errors.append("tutorial_course.csv: %s 발판 종류 '%s' 없음" % [row.get("step_id", "?"), type_id])
+		if gravity != null and String(row.get("r", "0")).to_float() <= gravity.r_event_horizon:
+			errors.append("tutorial_course.csv: %s 반경이 R_EH 아래" % row.get("step_id", "?"))
+	for role in ["wake", "gun_item", "gun_target", "finish"]:
+		if int(counts.get(role, 0)) != 1:
+			errors.append("tutorial_course.csv: 역할 %s는 정확히 1개여야 합니다(%d개)" % [role, int(counts.get(role, 0))])
+	return errors
 
 static func logs_strategy() -> TableStrategy:
 	return TableStrategy.new("communication_logs.csv", PackedStringArray(["log_id", "sequence", "speaker_id", "r", "theta_deg", "pickup_radius", "trigger_sector", "title", "text"]), "log_id") \
@@ -108,10 +168,11 @@ static func check_logs_against_gravity(rows: Array[Dictionary], gravity: Gravity
 		sequences[seq] = true
 	return errors
 
+## 엔딩 중심 반경 = R_TARGET + r_offset (GDD §9-1: 라그랑주 엔딩 중심은 r = R_TARGET). R_TARGET 값이 바뀌면 따라간다.
 static func check_endings_against_gravity(rows: Array[Dictionary], gravity: GravityConfig) -> PackedStringArray:
 	var errors := PackedStringArray()
 	for row in rows:
-		var r := String(row.get("r", "0")).to_float()
+		var r := gravity.r_target + String(row.get("r_offset", "0")).to_float()
 		if r <= gravity.r_middle_band_end or r > gravity.r_max:
 			errors.append("endings.csv: %s 반경 %s가 상층부~R_MAX 밖" % [row.get("ending_id", "?"), r])
 	return errors

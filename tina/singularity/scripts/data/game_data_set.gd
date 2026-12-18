@@ -10,6 +10,11 @@ var beam: BeamSettings
 var penrose: PenroseTuning
 var camera: CameraConfig
 var ecology: EcologyConfig ## 발판 생태계 스폰 상수(ecology_config.tres)
+var physics: PhysicsTuning ## 2차 개정 물리 튜닝(physics_tuning.tres, 클래스·값 = physics 소유). 런타임은 PhysicsTuning.current()
+var audio: AudioConfig ## 버스·BGM·DSP 상수(audio_config.tres)
+var audio_states: Dictionary = {} ## StringName(state_id) → {열 이름: float}. 빈 칸(유지)은 키가 없다(audio_dsp_states.csv)
+var tutorial: TutorialTuning ## 튜토리얼 상수(tutorial_tuning.tres)
+var tutorial_course: Array[Dictionary] = [] ## tutorial_course.csv 행(CSV 순서 = 진행 순서). r·theta_deg는 float
 var platform_types: Dictionary = {} ## StringName → PlatformTypeDef
 var mass_classes: Dictionary = {} ## StringName → Dictionary(행). 숫자는 float로 바뀐 상태
 var endings: Array[Dictionary] = [] ## lagrange 순서는 CSV 순서

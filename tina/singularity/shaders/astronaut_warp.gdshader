@@ -16,6 +16,10 @@ uniform float u_stretch = 1.0;
 uniform float u_bend = 0.0;
 uniform vec4 outline_color : source_color = vec4(0.133, 0.827, 0.933, 1.0);
 uniform float tension = 0.0;
+// 펜로즈 상승 잔상(dive_fx/astronaut_visual). 본체는 기본값(섞지 않음, 불투명 그대로).
+uniform vec4 ghost_tint : source_color = vec4(1.0);
+uniform float ghost_mix = 0.0;
+uniform float ghost_alpha = 1.0;
 
 vec4 warped(vec2 p) {
 	if (p.x < 0.0 || p.x >= CANVAS.x || p.y < 1.0 || p.y >= CANVAS.y - 1.0) {
@@ -81,5 +85,7 @@ void fragment() {
 			fill = vec4(outline_color.rgb * (1.0 - checker * tension * 0.32), 1.0);
 		}
 	}
+	fill.rgb = mix(fill.rgb, ghost_tint.rgb, ghost_mix);
+	fill.a *= ghost_alpha;
 	COLOR = fill;
 }

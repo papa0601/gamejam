@@ -3,8 +3,12 @@ extends CanvasLayer
 
 ## 월드 표시 계층(scenes/main.tscn의 `World`, CanvasLayer 0). 담당: hl-godot-architect.
 ## 규칙(hl-spaghetti-shader 계약, scripts/render/README.md "줌과 GPU 확인"):
-##   - 월드 버퍼(%WorldViewport) 크기는 자동 stretch가 아니라 여기서 직접 정한다: 240×135 / 480×270 / 960×540.
-##     요청 크기는 pixel_world_view.gd의 requested_size(r, tactical)(고도 히스테리시스 + Z 한 단계 넓게).
+##   - 월드 버퍼(%WorldViewport) 크기는 자동 stretch가 아니라 여기서 직접 정한다: 정수 배율 사다리(DEV_RULES §2).
+##     단계 = 정수 출력 배율 k, 버퍼 = 물리 출력 / k. 1080p: 135/180/270/360/540, 1440p: 144/180/288/360/480.
+##     요청 크기 = ZoomSteps.requested_step(camera_config, r, 0, tactical, physical_output_size()).
+##     r은 bootstrap이 넘기는 유효 반경(카메라 effective_zoom_radius = 고도 + 속도 앞당김, GDD 단위).
+##     버퍼 단계의 권위는 여기다(카메라 requested_buffer_size()는 같은 계산의 참고값).
+##     창 크기가 바뀌면(size_changed → relayout) 새 사다리로 다시 계산한다(가장 가까운 단계로 즉시 맞춤).
 ##   - Camera2D zoom은 항상 (1,1). 1 월드 단위 = 버퍼 1 논리 px.
 ##   - 버퍼는 물리 출력 픽셀에 정수 배율(Nearest)로만 표시한다. 출력이 작으면 비정수로 줄이지 않고 보이는 영역을 자른다
 ##     (pixel_world_view.gd layout()). 남는 가장자리는 기본 배경색 여백.
@@ -19,16 +23,15 @@ extends CanvasLayer
 ## 표시가 바뀜. world_size = 버퍼(=보이는 월드 영역) 크기, output_scale = 정수 배율, rect = 물리 px 표시 사각형
 signal world_view_changed(world_size: Vector2i, output_scale: int, rect: Rect2i)
 
-const ViewPolicy := preload("res://scripts/render/pixel_world_view.gd")
-const SUPPORTED_SIZES: Array[Vector2i] = [Vector2i(240, 135), Vector2i(480, 270), Vector2i(960, 540)]
-const DEFAULT_SIZE := Vector2i(480, 270)
+const DEFAULT_SIZE := ZoomSteps.BASE_BUFFER ## 카메라 설정이 없을 때만 쓰는 요청 크기
 
 @onready var view: SubViewportContainer = %WorldView
 @onready var viewport: SubViewport = %WorldViewport
 
-var policy := ViewPolicy.new()
+var steps := ZoomSteps.new() ## 사다리 단계 + 히스테리시스 상태
+var camera_config: CameraConfig ## 사다리 필드는 GDD 고도·논리 px 단위(GameData 원본 그대로)
 var tactical := false
-var radius := -1.0 ## 아직 고도를 받지 못했으면 음수(기본 480×270)
+var radius := -1.0 ## 유효 반경(GDD). 아직 받지 못했으면 음수 → 기준 단계(비율 1)
 var requested := DEFAULT_SIZE
 var world_size := DEFAULT_SIZE
 var output_scale := 1
@@ -37,6 +40,8 @@ var display_rect := Rect2i()
 var output_override := Vector2i.ZERO
 
 func _ready() -> void:
+	if camera_config == null and GameData.data != null:
+		camera_config = GameData.data.camera
 	view.stretch = false
 	view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	get_viewport().size_changed.connect(relayout)
@@ -56,10 +61,20 @@ func set_output_override(size: Vector2i) -> void:
 	relayout()
 
 func _update_requested() -> void:
-	var next := DEFAULT_SIZE if radius < 0.0 else policy.requested_size(radius, tactical)
-	if next != requested:
-		requested = next
-		relayout()
+	relayout()
+
+## 이 물리 출력에서의 요청 버퍼(사다리 단계). 고도를 아직 모르면 기준 비율 1이 되는 반경(zoom_contraction_r_far)을 쓴다.
+func _requested_for(output: Vector2i) -> Vector2i:
+	if camera_config == null:
+		return DEFAULT_SIZE
+	var r := radius if radius >= 0.0 else camera_config.zoom_contraction_r_far
+	return steps.requested_step(camera_config, r, 0.0, tactical, output)
+
+## 이 창의 사다리(버퍼 크기, 높이 오름차순). 테스트·디버그용
+func ladder() -> Array[Vector2i]:
+	if camera_config == null:
+		return [DEFAULT_SIZE]
+	return ZoomSteps.ladder(camera_config, physical_output_size())
 
 ## 물리 출력 크기 = 루트 렌더 타깃 픽셀. canvas_items + integer 배율에서는 창 크기가 아니라
 ## (루트 논리 크기 × 정수 배율)이다(예: 1920×1055 창 → 491×270 × 3 = 1473×810, 남는 창 픽셀은 엔진이 여백 처리).
@@ -83,8 +98,12 @@ func relayout() -> void:
 	# 루트 canvas_items 배율만 되돌린다 → 이 레이어 안의 1 단위 = 루트 렌더 타깃 1 px.
 	# final transform의 이동 성분(창 가운데 정렬 여백)은 엔진이 창에 붙일 때 적용하므로 여기서 되돌리지 않는다.
 	transform = Transform2D(0.0, Vector2.ONE / _stretch_scale(), 0.0, Vector2.ZERO)
-	var layout := ViewPolicy.layout(requested, physical_output_size())
+	var output := physical_output_size()
+	requested = _requested_for(output)
+	var layout := ZoomSteps.layout(requested, output)
 	var changed: bool = layout.world_size != world_size or layout.scale != output_scale or layout.rect != display_rect
+	if not changed and viewport.size == world_size:
+		return # 매 물리 스텝 altitude_changed → 바뀐 게 없으면 노드를 건드리지 않는다
 	world_size = layout.world_size
 	output_scale = layout.scale
 	display_rect = layout.rect
@@ -118,6 +137,10 @@ func root_to_screen(root_pos: Vector2) -> Vector2:
 ## 루트가 받은 마우스 이벤트 → 월드 단위
 func event_to_world(event: InputEventMouse) -> Vector2:
 	return screen_to_world(root_to_screen(event.position))
+
+## 월드 단위 → 루트 뷰포트 좌표(HUD 논리 px). 튜토리얼 안내처럼 HUD에서 월드 대상을 가리킬 때 쓴다.
+func world_to_root(world_pos: Vector2) -> Vector2:
+	return world_to_screen(world_pos) / _stretch_scale()
 
 ## 물리 화면 점이 월드 표시 사각형 안인지(여백 클릭 무시용)
 func has_screen_point(screen_px: Vector2) -> bool:

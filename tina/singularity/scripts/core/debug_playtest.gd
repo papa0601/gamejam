@@ -5,7 +5,9 @@ extends Node
 ## 저장은 전용 경로 user://debug/progress.json (일반 저장과 분리, DEV_RULES §4).
 ## 키 (Input Map이 아닌 디버그 전용):
 ##   F1 정보 표시 켜기/끄기 · F3 월드 일시정지 · 1/2/3/4 엔딩 L2/L4/L5/L3 · L 다음 로그 · F2 순간이동 지점 순환
-##   PageUp/PageDown r ±100 · [ / ] θ ∓5° · F9 디버그 저장 지우기
+##   PageUp/PageDown r ±100 (Shift ±1000) · [ / ] θ ∓5° · F9 디버그 저장 지우기
+##   F4 튜토리얼 건너뛰기 · F6 BGM DSP 켜기/끄기(원음 바이패스) · F7 DSP 강함/극한
+## 위치 프리셋은 gravity_config 값에서 만든다(R_TARGET 하드코딩 금지, GDD §9-1 상향 대응).
 
 const DEBUG_SAVE_PATH := "user://debug/progress.json"
 const ENDING_KEYS := {KEY_1: "L2", KEY_2: "L4", KEY_3: "L5", KEY_4: "L3"}
@@ -24,9 +26,17 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	var g := GameData.data.gravity
-	teleports = [Vector2(g.r_start, 0.0), Vector2(g.r_ergo - 40.0, 0.0), Vector2(1800.0, 0.0), Vector2(2500.0, 0.0)]
-	for row in GameData.data.endings:
-		teleports.append(Vector2(row.r - 200.0, deg_to_rad(row.theta_deg)))
+	teleports = preset_positions(g, GameData.data.endings)
+
+## 디버그 순간이동 지점 (r GDD, θ 라디안). 시작, 작용권 바로 안, 중층 가운데, 상층 25/50/85%, 각 엔딩 도달 경계 바로 앞.
+static func preset_positions(g: GravityConfig, endings: Array[Dictionary]) -> Array[Vector2]:
+	var out: Array[Vector2] = [Vector2(g.r_start, 0.0), Vector2(g.r_ergo - 40.0, 0.0),
+		Vector2((g.r_lower_band_end + g.r_middle_band_end) * 0.5, 0.0)]
+	for f in [0.25, 0.5, 0.85]:
+		out.append(Vector2(lerpf(g.r_middle_band_end, g.r_target, f), 0.0))
+	for row in endings:
+		out.append(Vector2(row.r - float(row.trigger_radius) - 60.0, deg_to_rad(row.theta_deg)))
+	return out
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo):
@@ -43,9 +53,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			teleport_index = (teleport_index + 1) % teleports.size()
 			_place(player, teleports[teleport_index].x, teleports[teleport_index].y)
 		KEY_PAGEUP:
-			_place(player, player.r + 100.0, player.theta)
+			_place(player, player.r + (1000.0 if event.shift_pressed else 100.0), player.theta)
 		KEY_PAGEDOWN:
-			_place(player, player.r - 100.0, player.theta)
+			_place(player, player.r - (1000.0 if event.shift_pressed else 100.0), player.theta)
+		KEY_F4:
+			main.skip_tutorial()
+		KEY_F6:
+			AudioManager.dsp_enabled = not AudioManager.dsp_enabled
+		KEY_F7:
+			AudioManager.dsp_extreme = not AudioManager.dsp_extreme
 		KEY_BRACKETLEFT:
 			_place(player, player.r, player.theta - deg_to_rad(5.0))
 		KEY_BRACKETRIGHT:
@@ -60,7 +76,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			if ENDING_KEYS.has(key):
 				main.trigger_ending(ENDING_KEYS[key])
 
+## 순간이동은 자유 시점에서만 의미가 있다: 튜토리얼 중이면 먼저 건너뛴다.
 func _place(player: Node, r: float, theta: float) -> void:
+	if main.has_method(&"skip_tutorial"):
+		main.skip_tutorial()
 	if player.has_method("place_at_polar"):
 		player.place_at_polar(r, PolarMath.wrap_angle(theta))
 
@@ -71,7 +90,7 @@ func _process(_delta: float) -> void:
 	var window := get_window()
 	var errors := GameData.get_errors()
 	var lines := PackedStringArray([
-		"[DEBUG] F1 숨김 F2 이동 F3 정지 1-4 엔딩 L 로그",
+		"[DEBUG] F1 숨김 F2 이동 F3 정지 F4 튜토리얼 건너뛰기 1-4 엔딩 L 로그 F6/F7 DSP",
 		"FPS %d  physics %d Hz" % [Engine.get_frames_per_second(), Engine.physics_ticks_per_second],
 		"창 %s  배율 %s" % [window.size, window.content_scale_factor if window.content_scale_factor != 1.0 else _integer_scale(window)],
 		"논리 화면 %s  월드 버퍼 %s" % [Vector2i(get_viewport().get_visible_rect().size), main.get_node("%WorldViewport").size],
@@ -80,7 +99,8 @@ func _process(_delta: float) -> void:
 		"저장 %s" % SaveService.save_path,
 		"엔딩 %s" % [SaveService.unlocked_endings.keys()],
 		"로그 %d/%d" % [SaveService.read_logs.size(), GameData.data.logs.size()],
-		"월드 %s" % ("정지" if paused_world else "진행"),
+		"월드 %s  튜토리얼 %s" % ["정지" if paused_world else "진행", String(main.tutorial.step_name()) if main.is_tutorial_active() else "끝/없음"],
+		AudioManager.describe(),
 	])
 	info.text = "\n".join(lines)
 

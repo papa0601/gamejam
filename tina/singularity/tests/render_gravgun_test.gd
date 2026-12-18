@@ -42,6 +42,11 @@ class DrawState extends Node:
 	func muzzle_position() -> Vector2:
 		return Vector2(-22, 8)
 
+	func gauge_state() -> Dictionary:
+		var palette := GravgunGaugeSpec.Palette.OVERHEAT if overheated else GravgunGaugeSpec.Palette.GROUND_IDLE
+		return {"ratio": energy / settings.energy_max, "palette": palette, "color": GravgunGaugeSpec.color_for(palette),
+			"warn_on": false, "flash": 0.0, "flash_hold": false}
+
 func requires_gpu() -> bool:
 	return true
 
@@ -79,8 +84,10 @@ func run() -> void:
 	await _frame()
 	var image := world.get_texture().get_image()
 	check(_rgb(image.get_pixel(37, 58), PixelDraw.CYAN), "grounded crosshair is cyan")
-	check(_rgb(image.get_pixel(40, 49), PixelDraw.CYAN), "half energy begins cyan at twelve o'clock")
-	check(not _rgb(image.get_pixel(39, 67), PixelDraw.CYAN), "half energy leaves the second half dim")
+	check(_rgb(image.get_pixel(41, 47), GravgunGaugeSpec.GROUND), "gauge shader lights twelve o'clock clockwise")
+	check(_rgb(image.get_pixel(50, 58), GravgunGaugeSpec.GROUND), "gauge shader lights three o'clock at half energy")
+	check(not _rgb(image.get_pixel(38, 69), GravgunGaugeSpec.GROUND), "gauge shader leaves the second half dim")
+	check(not _rgb(image.get_pixel(29, 58), GravgunGaugeSpec.GROUND), "gauge shader leaves nine o'clock dim")
 	check(_rgb(image.get_pixel(78, 44), PixelDraw.SKY), "hover lock ring is sky blue")
 	check(_rgb(image.get_pixel(108, 47), PixelDraw.YELLOW), "fusion guide ring is yellow")
 	check(not _rgb(image.get_pixel(106, 45), image.get_pixel(107, 45)), "hover ghost arc has a visible prediction dot")

@@ -30,6 +30,9 @@ signal penrose_leap_charged(power: float, heat: float)
 signal penrose_time_scale_changed(scale: float)
 ## 발사. kind = &"penrose"(에르고스피어 안) / &"push"(밖, 운동량 보존), power 0~1, origin = 월드 좌표
 signal penrose_leap_fired(kind: StringName, power: float, origin: Vector2)
+## 블랙홀 다이빙 상태(PlayerBody.dive_state_changed를 bootstrap이 중계). dive_charge 0~1 = 응축 정도,
+## skim_active = 지평선 임계 접촉 유예 중, skim_left = 남은 유예(실시간 초). 오디오 덕킹·셰이더 연출이 같은 값을 쓴다.
+signal dive_state_changed(dive_charge: float, skim_active: bool, skim_left: float)
 ## 히트스톱 요청(초). 화면 흔들림·링 효과는 render가 구독
 signal hitstop_requested(duration: float)
 signal camera_shake_requested(strength: float, duration: float)

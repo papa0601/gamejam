@@ -29,6 +29,15 @@ var _height := 25
 var _width := 16
 var _compressed := false
 var _trajectory := Trajectory.new()
+## 펜로즈 발동 후 상승 잔상: 최근 몇 프레임의 64×128 버퍼를 복사해 같은 워프로 그리고, 알파·색을 계단으로 줄인다.
+const GHOST_WINDOW := 0.7 ## 발동 뒤 잔상을 남기는 시간(raw 초)
+const GHOST_EVERY := 0.04
+const GHOST_LIFE := 0.18
+const GHOST_TINTS := [Color("#fbbf24"), Color("#a78bfa")]
+var _ghost_window := 0.0
+var _ghost_timer := 0.0
+var _ghost_count := 0
+var _ghosts: Array[Dictionary] = []
 
 func _ready() -> void:
 	texture_filter = TEXTURE_FILTER_NEAREST
@@ -54,8 +63,61 @@ func _ready() -> void:
 	add_child(_trajectory)
 	set_clearance(true)
 	set_dimensions(16.0, 25.0, 1.0, 0.0)
+	EventBus.penrose_leap_fired.connect(_on_penrose_leap)
 
-func _process(_delta: float) -> void:
+func _exit_tree() -> void:
+	if EventBus.penrose_leap_fired.is_connected(_on_penrose_leap):
+		EventBus.penrose_leap_fired.disconnect(_on_penrose_leap)
+
+func _on_penrose_leap(_kind: StringName, _power: float, _origin: Vector2) -> void:
+	_ghost_window = GHOST_WINDOW
+	_ghost_timer = 0.0
+
+## raw delta(_process, time_scale 1 고정)로 구동. 스케일 변형 없이 위치만 남긴다.
+func _update_ghosts(raw: float) -> void:
+	if _ghost_window > 0.0 and is_instance_valid(player) and player.has_method("grounded_platform") and player.grounded_platform() != null:
+		_ghost_window = 0.0
+	if _ghost_window > 0.0:
+		_ghost_window -= raw
+		_ghost_timer -= raw
+		if _ghost_timer <= 0.0 and _output.visible:
+			_ghost_timer = GHOST_EVERY
+			_spawn_ghost()
+	for i in range(_ghosts.size() - 1, -1, -1):
+		var ghost: Dictionary = _ghosts[i]
+		ghost.life -= raw
+		if ghost.life <= 0.0:
+			(ghost.sprite as Node).queue_free()
+			_ghosts.remove_at(i)
+			continue
+		var level := ceilf(ghost.life / GHOST_LIFE * 3.0) / 3.0 # 3단 계단 감쇠
+		(ghost.material as ShaderMaterial).set_shader_parameter("ghost_alpha", 0.55 * level)
+
+func _spawn_ghost() -> void:
+	var image := _buffer.get_texture().get_image()
+	if image == null or image.is_empty():
+		return
+	var texture := ImageTexture.create_from_image(image)
+	var ghost_material := _material.duplicate() as ShaderMaterial
+	ghost_material.set_shader_parameter("body_buffer", texture)
+	ghost_material.set_shader_parameter("ghost_tint", GHOST_TINTS[_ghost_count % GHOST_TINTS.size()])
+	ghost_material.set_shader_parameter("ghost_mix", 0.6)
+	ghost_material.set_shader_parameter("ghost_alpha", 0.55)
+	_ghost_count += 1
+	var sprite := Sprite2D.new()
+	sprite.texture = texture
+	sprite.centered = false
+	sprite.texture_filter = TEXTURE_FILTER_NEAREST
+	sprite.material = ghost_material
+	sprite.top_level = true
+	sprite.z_index = -1
+	add_child(sprite)
+	sprite.global_transform = _output.global_transform
+	sprite.global_position = sprite.global_position.round()
+	_ghosts.append({"sprite": sprite, "material": ghost_material, "life": GHOST_LIFE})
+
+func _process(delta: float) -> void:
+	_update_ghosts(delta)
 	_trajectory.follow(player)
 	# Keep the foot edge parallel to the supporting surface when walking
 	# away from the platform center. The player origin is the contact point.

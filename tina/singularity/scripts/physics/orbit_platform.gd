@@ -66,6 +66,11 @@ var rider: Node = null
 var art_index := -1
 var removed := false
 var ground_beam_pending := false
+var tutorial := false ## 튜토리얼 발판(swallow_tutorial_platforms 대상)
+var swallowing := false ## 블랙홀로 삼켜지는 중(가속 낙하, 공전 유지)
+var held := false ## 제자리 고정(튜토리얼 코스): 공전·지속 추락 없음. 외부 vr/vt(점프 반동·빔)는 그대로 받는다. 삼키기 시작하면 풀린다
+var swallow_speed := 0.0 ## px/s
+var swallow_accel := 0.0 ## px/s² (중력 계수 곱)
 var _rng := RandomNumberGenerator.new()
 var _last_tangent_speed := 0.0
 var _last_radial_speed := 0.0
@@ -113,8 +118,8 @@ func _ready() -> void:
 	gravity_scale = 0.0
 	can_sleep = false
 	lock_rotation = true
-	collision_layer = 2
-	collision_mask = 0
+	collision_layer = PhysicsDefaults.PLATFORM_COLLISION_LAYER
+	collision_mask = PhysicsDefaults.PLATFORM_COLLISION_MASK
 	add_to_group(&"hl_platforms")
 	_build_children()
 
@@ -158,21 +163,11 @@ func solid_sections() -> Array[Rect2]:
 		sections.append(Rect2(left, -shelter_clearance - roof_thickness, surface_width, roof_thickness))
 	return sections
 
+## 접지 빔(지형 편집). §9-1: 발판끼리 충돌하지 않으므로 겹쳐도 밀어내지 않는다(경량 겹침은 합성 판정으로만).
+## ground_beam_pending은 중력총이 "이번 스텝에 접지 빔을 받았다"를 확인하는 표시로만 남는다(다음 step에서 지움).
 func apply_ground_beam_velocity(delta_v: Vector2) -> void:
 	ground_beam_pending = true
 	apply_velocity_change(delta_v)
-
-func resolve_ground_beam_contact(separation: Vector2, obstacle_velocity: Vector2) -> void:
-	var corrected := world_position() + separation
-	var normal := separation.normalized()
-	var closing_speed := (get_world_velocity() - obstacle_velocity).dot(normal)
-	if closing_speed < 0.0:
-		apply_velocity_change(-normal * closing_speed)
-	orbit_r = corrected.length()
-	orbit_theta = atan2(corrected.x, -corrected.y)
-	_last_radial_speed = vr - infall_drift * OrbitalPhysics.gravity_factor(gravity, orbit_r)
-	_last_tangent_speed = tangent_speed()
-	_sync_transform()
 
 ## 경량 2개 강착 합성 결과로 종류가 바뀔 때
 func become(type_def: PlatformTypeDef) -> void:
@@ -193,10 +188,12 @@ func step_orbit(dt: float) -> void:
 			sat_speed = -sat_speed
 			sat_timer = _rng.randf_range(def.satellite_flip_min, def.satellite_flip_max)
 		tangent += sat_speed
-	else:
+	elif not held:
 		tangent += OrbitalPhysics.orbit_speed(gravity, orbit_r)
 	_last_tangent_speed = tangent
-	_last_radial_speed = vr - infall_drift * gf
+	if swallowing:
+		swallow_speed += swallow_accel * gf * dt
+	_last_radial_speed = vr - (0.0 if held else infall_drift * gf) - swallow_speed
 	orbit_theta = PolarMath.wrap_angle(orbit_theta + tangent / maxf(orbit_r, PhysicsDefaults.PLATFORM_MIN_THETA_R) * dt)
 	orbit_r += _last_radial_speed * dt
 	vr *= pow(PhysicsDefaults.PLATFORM_VR_DAMP, dt)
@@ -231,6 +228,8 @@ func tangent_unit() -> Vector2:
 func tangent_speed() -> float:
 	if gimmick == PlatformTypeDef.Gimmick.SATELLITE:
 		return sat_speed + vt
+	if held:
+		return vt
 	return OrbitalPhysics.orbit_speed(gravity, orbit_r) + vt
 
 # ── 중력총 API ──────────────────────────────────────────────────────────
@@ -271,7 +270,16 @@ func has_rider() -> bool:
 	return rider != null
 
 func is_fusable() -> bool:
-	return type_id == &"standard_light" and not removed
+	return type_id == &"standard_light" and not removed and not swallowing
+
+## 블랙홀로 삼키기 시작(§9-2 튜토리얼 종료). 강체 그대로 공전하며 안쪽으로 가속 낙하 → R_EH 아래에서 PlatformField가 제거.
+func begin_swallow(initial_speed: float, accel: float) -> void:
+	if swallowing or removed:
+		return
+	swallowing = true
+	held = false
+	swallow_speed = initial_speed
+	swallow_accel = accel
 
 func is_shelter() -> bool:
 	return gimmick == PlatformTypeDef.Gimmick.SHELTER

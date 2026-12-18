@@ -18,8 +18,15 @@ extends PlayerPlaceholder
 ## ── 중력총 API (hl-gravgun-designer) ──
 ##   is_grounded() -> bool (발판 위 또는 코요테), grounded_platform() -> OrbitPlatform, get_player_mass() -> float,
 ##   apply_recoil_velocity(delta_v: Vector2) 공중 반동, velocity (월드 단위/초)
+## ── 펜로즈 부스터·다이빙 (GDD §9-3) ──
+##   잔해 근접 자동 획득 → 공중 Space: r ≤ R_ERGO 펜로즈 부스트 / 밖이면 운동량 밀기. E/Shift 질량추 경로 없음.
+##   DiveTime: 잔해를 든 채 에르고스피어 샤프트로 떨어지면 SimClock.dive_scale만 줄어든다(Engine.time_scale 불변).
+##   Horizon Skim Grace: 발끝이 지평선 skim_gap 안이면 즉사 대신 R_EH + skim_floor에 붙잡혀 실시간 skim_time(0.46s) 유예.
+##   signal dive_state_changed(dive_charge, skim_active, skim_left)  연출(shader·architect)이 읽는다. 같은 값은 SimClock에도 있다.
+##   simulate(dt, input, raw_dt): dt = sim_delta(물리), raw_dt = raw_delta(유예 타이머). 생략하면 raw_dt = dt.
 
 signal dimensions_changed(body_width: float, body_height: float, stretch: float, compressed: bool)
+signal dive_state_changed(dive_charge: float, skim_active: bool, skim_left: float)
 
 const CARRY_GAP := 6.0 ## 든 잔해와 몸 옆면 사이(월드 단위)
 const BEND_MAX := 6.0 ## 머리 수평 휨 최대(px), 잠정
@@ -45,7 +52,6 @@ var body_width := 16.0
 var compressed := false
 var compressed_energy := 0.0
 var facing := 1
-var light_buff_timer := 0.0
 var held_debris: PenroseDebris
 var fall_peak_r := 0.0
 var dead := false
@@ -53,7 +59,11 @@ var preview_points := PackedVector2Array()
 var penrose_power := 0.0
 var penrose_heat := 0.0
 var last_jump := {} ## 테스트·디버그용: efficiency, elastic, snap, v_base, platform_recoil
-var last_penrose := {} ## kind, power, raw_power, speed, reach
+var last_penrose := {} ## kind, power, raw_power, speed, reach, skim
+var dive_charge := 0.0 ## 0~1 다이빙 응축도(연출용)
+var skim_active := false
+var skim_left := 0.0 ## 남은 유예(실시간 초)
+var skim_used := false ## 한 번의 낙하에 유예는 한 번(착지·발동하면 다시 가능)
 
 var _pending_press := false
 var _pending_release := false
@@ -64,6 +74,8 @@ var _last_time_scale := 1.0
 var _preview: Node2D
 var _visual: Node
 var _last_bend := 0
+var _raw_dt := 0.0
+var _last_dive_signal := Vector3(-1.0, -1.0, -1.0)
 
 func _ready() -> void:
 	super._ready()
@@ -99,6 +111,8 @@ func place_at_polar(new_r: float, new_theta: float) -> void:
 	rotation = theta
 	velocity = Vector2.ZERO
 	fall_peak_r = position.length()
+	_end_skim()
+	skim_used = false
 	crouch_factor = 1.0
 	compressed = false
 	compressed_energy = 0.0
@@ -114,12 +128,8 @@ func grounded_platform() -> OrbitPlatform:
 	return grounded_on
 
 func get_player_mass() -> float:
-	var m := data.jump.player_mass
-	if held_debris != null:
-		return m * PhysicsDefaults.PLAYER_MASS_LOADED_MULT
-	if light_buff_timer > 0.0:
-		return m * PhysicsDefaults.PLAYER_MASS_LIGHT_MULT
-	return m
+	# §9-3: 질량추(E/Shift) 폐지. 잔해를 들어도 플레이어 질량은 그대로다.
+	return data.jump.player_mass
 
 ## 중력총 공중 반동(방안 B 비율은 gravgun 쪽이 계산해서 넘긴다). 접지 중에는 무시(반동 0%).
 func apply_recoil_velocity(delta_v: Vector2) -> void:
@@ -161,7 +171,11 @@ func penrose_mode() -> StringName:
 	return &"penrose" if penrose.in_ergosphere(center_radius()) else &"push"
 
 func penrose_usable() -> bool:
-	return grounded_on == null and coyote_timer <= 0.0 and fall_speed() > 0.0
+	return grounded_on == null and coyote_timer <= 0.0 and (fall_speed() > 0.0 or skim_active)
+
+## 발끝과 지평선 사이 거리(px)
+func feet_gap() -> float:
+	return position.length() - penrose.hole
 
 func current_drop() -> float:
 	return maxf(0.0, fall_peak_r - position.length())
@@ -186,17 +200,23 @@ func _physics_process(delta: float) -> void:
 		return
 	_pending_press = false
 	_pending_release = false
-	simulate(dt, input)
+	simulate(dt, input, SimClock.raw_delta)
 
 ## 시뮬레이션 한 스텝. input = {move: -1~1, jump_pressed, jump_released, jump_held}
-func simulate(dt: float, input: Dictionary) -> void:
+## dt = sim_delta(물리), raw_dt = raw_delta(실시간 유예 타이머). raw_dt < 0이면 dt와 같다고 본다(테스트 편의).
+func simulate(dt: float, input: Dictionary, raw_dt := -1.0) -> void:
 	if dead or dt <= 0.0:
 		return
+	_raw_dt = dt if raw_dt < 0.0 else raw_dt
+	if skim_active:
+		skim_left = maxf(0.0, skim_left - _raw_dt)
+		if skim_left <= 0.0:
+			_fall_into_horizon() # 유예 0.46s(실시간) 초과 → 게임오버
+			return
 	var move: float = input.get("move", 0.0)
 	if move != 0.0:
 		facing = 1 if move > 0.0 else -1
 	since_landing += dt
-	light_buff_timer = maxf(0.0, light_buff_timer - dt)
 	if grounded_on == null:
 		coyote_timer = maxf(0.0, coyote_timer - dt)
 		if coyote_timer <= 0.0:
@@ -284,6 +304,17 @@ func _step_air(dt: float, move: float) -> void:
 	var er := PolarMath.radial_unit(position)
 	var v_rad := velocity.dot(er)
 	fall_peak_r = maxf(fall_peak_r, new_r)
+	if not skim_active and not skim_used and v_rad < 0.0 and new_r <= penrose.hole + penrose.skim_gap and penrose_mode() == &"penrose":
+		_begin_skim()
+	if skim_active:
+		# 지평선에 붙잡힌 채 미끄러진다: 발끝 반경 하한 고정 + 낙하 속도 실시간 감쇠
+		var floor_r := penrose.hole + penrose.skim_floor
+		if new_r < floor_r:
+			position = er * floor_r
+			new_r = floor_r
+		if v_rad < 0.0:
+			velocity -= er * v_rad * (1.0 - pow(penrose.skim_fall_keep, _raw_dt))
+		return
 	if new_r < g.r_event_horizon:
 		_fall_into_horizon()
 		return
@@ -303,7 +334,17 @@ func _step_air(dt: float, move: float) -> void:
 			_land(p, arc, v_rad)
 			break
 
+func _begin_skim() -> void:
+	skim_active = true
+	skim_used = true
+	skim_left = penrose.skim_time
+
+func _end_skim() -> void:
+	skim_active = false
+	skim_left = 0.0
+
 func _land(p: OrbitPlatform, arc: float, v_rad: float) -> void:
+	skim_used = false
 	grounded_on = p
 	p.rider = self
 	local_offset = clampf(arc, -p.surface_width * 0.48, p.surface_width * 0.48)
@@ -405,10 +446,17 @@ func try_penrose(move: float) -> bool:
 	var shown := 0.0
 	var raw := 0.0
 	var reach := 0.0
+	var skimmed := skim_active
 	if mode == &"penrose":
-		raw = penrose.boost_power(current_drop(), penrose.closeness(cr))
-		reach = penrose.boost_reach(raw, cr)
+		var near := penrose.closeness(position.length())
+		raw = penrose.boost_power(current_drop(), near)
+		reach = penrose.boost_reach(current_drop(), near, cr)
+		if skimmed: # 임계 접촉 유예 중 발동: 세기 0.86~1.0, 발사 속도 1.08x
+			raw = maxf(raw, penrose.skim_power(1.0 - skim_left / penrose.skim_time))
+			reach = maxf(reach, penrose.boost_reach(penrose.full_drop * raw, 1.0, cr))
 		speed = OrbitalPhysics.speed_to_reach(data.gravity, cr, reach)
+		if skimmed:
+			speed *= penrose.skim_speed_mult
 		shown = sqrt(raw) # papa: 약한 부스트도 손맛은 나게
 	else:
 		speed = penrose.push_launch_speed(velocity.dot(er), held_debris.weight)
@@ -417,9 +465,10 @@ func try_penrose(move: float) -> bool:
 	velocity = er * speed + et * tangential
 	held_debris.release_fall(penrose.debris_fall_start)
 	held_debris = null
-	light_buff_timer = PhysicsDefaults.LIGHT_BUFF_DURATION
+	_end_skim()
+	skim_used = false
 	fall_peak_r = position.length()
-	last_penrose = {"kind": mode, "power": shown, "raw_power": raw, "speed": speed, "reach": reach}
+	last_penrose = {"kind": mode, "power": shown, "raw_power": raw, "speed": speed, "reach": reach, "skim": skimmed}
 	var hold := penrose.hit_stop_for(mode, shown)
 	if hold > 0.0:
 		SimClock.request_hitstop(hold)
@@ -450,15 +499,20 @@ func _update_penrose_state() -> void:
 	penrose_power = 0.0
 	penrose_heat = 0.0
 	if mode == &"penrose":
-		var near := penrose.closeness(center_radius())
+		var near := penrose.closeness(position.length())
 		penrose_power = penrose.boost_power(current_drop(), near)
 		penrose_heat = penrose.boost_heat(current_drop(), near)
 		EventBus.penrose_leap_charged.emit(penrose_power, penrose_heat)
-	if mode == &"penrose" and falling and in_shaft():
-		dive.dive(center_radius() - penrose.hole, fall_speed())
+	if skim_active:
+		dive_charge = 1.0 # 유예 중: 슬로우 배속은 진입 직전 값 유지
+	elif mode == &"penrose" and falling and in_shaft():
+		dive.dive(feet_gap(), fall_speed())
+		dive_charge = dive.charge_for(feet_gap())
 	else:
 		dive.release()
+		dive_charge = 0.0
 	SimClock.dive_scale = dive.scale
+	_publish_dive_state()
 	if absf(dive.scale - _last_time_scale) > 0.001:
 		_last_time_scale = dive.scale
 		EventBus.penrose_time_scale_changed.emit(dive.scale)
@@ -472,8 +526,7 @@ func predict_penrose_path() -> PackedVector2Array:
 	var er := PolarMath.radial_unit(position)
 	var et := Vector2(-er.y, er.x)
 	var cr := center_radius()
-	var raw := penrose.boost_power(current_drop(), penrose.closeness(cr))
-	var speed := OrbitalPhysics.speed_to_reach(data.gravity, cr, penrose.boost_reach(raw, cr))
+	var speed := OrbitalPhysics.speed_to_reach(data.gravity, cr, penrose.boost_reach(current_drop(), penrose.closeness(position.length()), cr))
 	var pos := position
 	var vel := er * speed + et * velocity.dot(et)
 	var base_dt := 1.0 / float(Engine.physics_ticks_per_second)
@@ -487,8 +540,23 @@ func predict_penrose_path() -> PackedVector2Array:
 			break
 	return points
 
+## 다이빙 상태를 SimClock에 쓰고, 바뀌었으면 신호로 알린다(연출은 raw_delta로 보간).
+func _publish_dive_state() -> void:
+	SimClock.dive_charge = dive_charge
+	SimClock.skim_active = skim_active
+	SimClock.skim_left = skim_left
+	var now := Vector3(snappedf(dive_charge, 0.01), 1.0 if skim_active else 0.0, snappedf(skim_left, 0.01))
+	if now != _last_dive_signal:
+		_last_dive_signal = now
+		dive_state_changed.emit(dive_charge, skim_active, skim_left)
+
 func _fall_into_horizon() -> void:
 	dead = true
+	_end_skim()
+	dive_charge = 0.0
+	dive.reset()
+	SimClock.dive_scale = 1.0
+	_publish_dive_state()
 	r = WorldScale.to_gdd(position.length())
 	theta = atan2(position.x, -position.y)
 	EventBus.altitude_changed.emit(r, theta)

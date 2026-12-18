@@ -45,6 +45,9 @@ var last_player_accel := Vector2.ZERO ## 마지막 스텝 플레이어 반동 �
 var last_end_reason := &""
 
 var beam_visual: Node2D
+var audio: GravgunAudio ## 밀기·당기기 합성 효과음(단일 루프 신스, 버스 Gravgun)
+var refill_flash := 0.0 ## 착지 즉시 회복 표시 남은 시간(raw 초, GravgunGaugeSpec.REFILL_SECONDS부터)
+var gauge_clock := 0.0 ## 게이지 깜빡임용 raw 시간(초)
 var reticle: Node2D
 var overlay: Node2D
 var _reticle_layer: CanvasLayer
@@ -85,6 +88,9 @@ func _ready() -> void:
 	reticle.name = "Reticle"
 	reticle.gun = self
 	_reticle_layer.add_child(reticle)
+	audio = GravgunAudio.new()
+	audio.gun = self if auto_input else null # 테스트(auto_input = false)는 update_voice()로 직접 구동
+	add_child(audio)
 	if not EventBus.platforms_fused.is_connected(_on_platforms_fused):
 		EventBus.platforms_fused.connect(_on_platforms_fused)
 	EventBus.player_landed.connect(_on_player_landed)
@@ -142,7 +148,9 @@ func _physics_process(delta: float) -> void:
 	_attract_pressed = false
 	simulate(dt, input)
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	gauge_clock += delta
+	refill_flash = maxf(0.0, refill_flash - delta)
 	if auto_input and player != null:
 		aim_world = mouse_world()
 	_update_beam_visual()
@@ -215,6 +223,8 @@ func simulate(dt: float, input: Dictionary) -> void:
 func _on_player_landed(platform: Node, _mass_class: StringName, _impact_speed: float) -> void:
 	if platform != grounded_platform():
 		return
+	if energy < settings.energy_max or overheated:
+		refill_flash = GravgunGaugeSpec.REFILL_SECONDS
 	energy = settings.energy_max
 	overheated = false
 	air_hold_elapsed = 0.0
@@ -391,6 +401,31 @@ func ghost_points() -> PackedVector2Array:
 	for i in pts.size():
 		pts[i] -= pv * settings.ghost_arc_seconds * float(i) / float(GHOST_SAMPLES)
 	return pts
+
+## 커서 원형 게이지 상태(GDD §9-4). 셰이더·그리기는 이 값만 읽는다. 사양: GravgunGaugeSpec.
+## ratio = energy / energy_max(보간 없음), palette = GravgunGaugeSpec.Palette, warn_on = 지금 깜빡임 위상,
+## flash = 착지 회복 표시 남은 비율(1 → 0), flash_hold = 링 전체 섬광 구간인지.
+func gauge_state() -> Dictionary:
+	var ratio := clampf(energy / maxf(settings.energy_max, 0.001), 0.0, 1.0)
+	var grounded := is_player_grounded()
+	var palette := GravgunGaugeSpec.Palette.GROUND_IDLE
+	if overheated:
+		palette = GravgunGaugeSpec.Palette.OVERHEAT
+	elif grounded:
+		palette = GravgunGaugeSpec.Palette.GROUND_BEAM if is_beaming() else GravgunGaugeSpec.Palette.GROUND_IDLE
+	elif ratio < GravgunGaugeSpec.WARN_RATIO:
+		palette = GravgunGaugeSpec.Palette.WARN
+	else:
+		palette = GravgunGaugeSpec.Palette.AIR_BEAM if is_beaming() else GravgunGaugeSpec.Palette.AIR_IDLE
+	var flash := refill_flash / GravgunGaugeSpec.REFILL_SECONDS
+	return {
+		"ratio": ratio,
+		"palette": palette,
+		"color": GravgunGaugeSpec.color_for(palette),
+		"warn_on": palette == GravgunGaugeSpec.Palette.WARN and GravgunGaugeSpec.warn_blink_on(gauge_clock),
+		"flash": flash,
+		"flash_hold": refill_flash > GravgunGaugeSpec.REFILL_SECONDS - GravgunGaugeSpec.FLASH_HOLD,
+	}
 
 func _update_beam_visual() -> void:
 	if beam_visual == null or player == null:

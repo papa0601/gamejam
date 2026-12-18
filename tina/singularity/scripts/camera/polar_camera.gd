@@ -6,9 +6,9 @@ extends Camera2D
 ## 두 층으로 나눈다(hl-spaghetti-shader 계약):
 ##   1) 목표 시야(연속, 참고용): world_height_target = 길이수축(r) × 전술 배율 × 속도 배율 (camera_config.tres)
 ##      target_view_scale = 480×270 기준 높이 / world_height_target. 신호 target_view_changed로만 알린다.
-##   2) 적용(양자화): ZoomSteps → 요청 버퍼 크기(240×135 / 480×270 / 960×540) + layout(창 물리 해상도).
+##   2) 적용(양자화): ZoomSteps.requested_step → 정수 배율 사다리 단계(1080p: 270/360/540(기본)/1080(Z 전술) 높이) + layout(창 물리 해상도).
 ##      Camera2D.zoom은 항상 1x로 고정. 실제 버퍼 전환은 architect의 WorldDisplay(%World)가 한다.
-##      EventBus.view_height_changed(실제 버퍼 높이 135/270/540)는 WorldDisplay가 있으면 bootstrap이 보내고,
+##      EventBus.view_height_changed(실제 버퍼 높이, 1080p 270/360/540/1080)는 WorldDisplay가 있으면 bootstrap이 보내고,
 ##      없을 때만(하네스 등) 이 카메라가 layout 결과로 보낸다(발신자 중복 방지).
 ##      속도 줌(단계 임계값 앞당김)은 effective_zoom_radius()로 노출. WorldDisplay가 이 값을 쓰면 반영된다(architect 요청).
 ## 단위(WorldScale): 위치·속도·시야 높이는 px. altitude_changed의 r과 effective_zoom_radius()는 GDD 고도 단위
@@ -65,6 +65,18 @@ func _has_world_display() -> bool:
 	var world := root.get_node_or_null("%World") if root != null else null
 	return world != null and world.has_method("on_altitude_changed")
 
+## 사다리 계산에 쓰는 창 물리 출력 px. WorldDisplay(%World)가 있으면 그 기준(루트 렌더 타깃)과 같게 맞춘다.
+func _physical_output() -> Vector2i:
+	var root := owner if owner != null else get_tree().current_scene
+	var world := root.get_node_or_null("%World") if root != null else null
+	if world != null and world.has_method("physical_output_size"):
+		return world.physical_output_size()
+	return Vector2i(get_window().size) if get_window() != null else ZoomSteps.BASE_BUFFER * 4
+
+## 사다리 단계(정수 배율) 요청 버퍼 크기. WorldDisplay와 같은 사다리 계산 결과다.
+func requested_buffer_size() -> Vector2i:
+	return requested_size
+
 ## 속도 앞당김을 반영한 단계 판정용 유효 반경(GDD 단위, WorldDisplay에 넘기면 속도 줌이 버퍼 단계에 반영된다)
 func effective_zoom_radius() -> float:
 	var speed := (player.velocity as Vector2).length() if player != null and "velocity" in player else 0.0
@@ -119,8 +131,8 @@ func _process(delta: float) -> void:
 		_last_target = world_height_target
 		target_view_changed.emit(world_height_target, target_view_scale)
 	# 2) 정수 단계(버퍼 크기). zoom은 1x 고정
-	requested_size = steps.requested(_r, speed, tactical)
-	var output := Vector2i(get_window().size) if get_window() != null else requested_size * 4
+	var output := _physical_output()
+	requested_size = steps.requested_step(cfg, _r, speed, tactical, output)
 	world_size = ZoomSteps.layout(requested_size, output).world_size
 	var height_changed := world_size.y != _last_world.y
 	if requested_size != _last_requested or world_size != _last_world:

@@ -8,7 +8,7 @@ const YELLOW := Color("#fde047")
 const RING_BG := Color(0.58, 0.64, 0.72, 0.35)
 const OUTLINE := Color(0.03, 0.04, 0.09, 0.85)
 const NEIGHBORS := [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
-const ENERGY_RADIUS := 9
+const ENERGY_RADIUS := 9 ## 사거리 밖 표시 높이 기준
 
 static var _rings := {}
 
@@ -18,12 +18,7 @@ static func draw_reticle(node: Node2D) -> void:
 	if not is_instance_valid(gun) or gun.settings == null:
 		return
 	var pixels: Dictionary[Vector2i, Color] = {}
-	var ring := _ring(ENERGY_RADIUS)
-	var ratio := clampf(gun.energy / maxf(gun.settings.energy_max, 0.001), 0.0, 1.0)
-	var arc_color := CORAL if gun.overheated or gun.mode == gun.Mode.REPEL else CYAN
-	var lit := roundi(ratio * ring.size())
-	for i in ring.size():
-		pixels[Vector2i(ring[i])] = arc_color if i < lit else RING_BG
+	# 에너지 링은 gravgun_gauge.gd(셰이더, HUD 논리 px)가 그린다.
 	if node.grounded_style:
 		for distance in range(3, 8):
 			for side: Vector2i in NEIGHBORS:

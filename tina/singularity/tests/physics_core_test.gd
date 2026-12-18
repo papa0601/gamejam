@@ -13,9 +13,17 @@ func run() -> void:
 	check_eq(data.gravity.r_ergo, 1080.0 * k, "R_ERGO px = 1080k")
 	check_eq(data.jump.player_base_height, 25.0, "플레이어 충돌 키 25px(가시 1:1)")
 	check_eq(data.jump.player_base_width, 16.0, "플레이어 충돌 폭 16px")
-	# 단위 불변: 각속도 같고, 접선 속도·중력은 ×k
-	check(absf(OrbitalPhysics.kepler_omega(data.gravity, 1500.0 * k) - OrbitalPhysics.kepler_omega(gdd.gravity, 1500.0)) < 1e-6, "케플러 각속도 px/GDD 동일")
-	check(absf(OrbitalPhysics.orbit_speed(data.gravity, 1500.0 * k) - OrbitalPhysics.orbit_speed(gdd.gravity, 1500.0) * k) < 1e-3, "공전 속도 ×k")
+	# 단위 불변: 각속도는 §9-1 공전 배율(1.5)만 곱해지고, 접선 속도·중력은 ×k
+	var orbit_scale := PhysicsTuning.current().orbit_speed_scale
+	check_eq(orbit_scale, 1.5, "§9-1 전체 공전 각속도 1.5배(데이터 초기값)")
+	check(absf(OrbitalPhysics.kepler_omega(data.gravity, 1500.0 * k) - OrbitalPhysics.kepler_omega(gdd.gravity, 1500.0) * orbit_scale) < 1e-6, "케플러 각속도 px = GDD × 1.5")
+	check(absf(OrbitalPhysics.orbit_speed(data.gravity, 1500.0 * k) - OrbitalPhysics.orbit_speed(gdd.gravity, 1500.0) * k * orbit_scale) < 1e-3, "공전 속도 ×k ×1.5")
+	var ratio_in := OrbitalPhysics.kepler_omega(data.gravity, 700.0 * k) / OrbitalPhysics.kepler_omega(data.gravity, 5000.0 * k)
+	var ratio_gdd := OrbitalPhysics.kepler_omega(gdd.gravity, 700.0) / OrbitalPhysics.kepler_omega(gdd.gravity, 5000.0)
+	check(absf(ratio_in - ratio_gdd) < 1e-4 and ratio_in > 1.0, "케플러 차등(안쪽이 빠름) 비율 유지")
+	check_eq(gdd.gravity.r_target, 10000.0, "R_TARGET 10000 (GDD §9-1, 오너 수정 지시)")
+	check(gdd.gravity.r_max > gdd.gravity.r_target and gdd.gravity.validate().is_empty(), "R_MAX > R_TARGET, gravity_config 검사 통과")
+	check(PhysicsTuning.current().validate().is_empty(), "physics_tuning 검사 통과")
 	check(absf(OrbitalPhysics.gravity_accel(data.gravity, 900.0 * k) - OrbitalPhysics.gravity_accel(gdd.gravity, 900.0) * k) < 1e-3, "중력 ×k")
 	var g := data.gravity
 	var j := data.jump

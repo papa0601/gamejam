@@ -121,7 +121,7 @@ func run() -> void:
 	player.place_at_polar(1400.0, 3.0)
 	player.simulate(DT, _input())
 	check(player.held_debris == debris, "잔해 자동 줍기")
-	check(player.get_player_mass() > j.player_mass, "잔해 보유 시 질량 증가")
+	check_eq(player.get_player_mass(), j.player_mass, "§9-3 질량추 폐지: 잔해를 들어도 질량 그대로")
 	# 1400에서 자유 낙하 → 700 근처까지
 	player.place_at_polar(1400.0, 2.7) # 숙주 발판(θ 3.0) 옆, 아래가 빈 곳
 	player.held_debris = debris
@@ -139,7 +139,7 @@ func run() -> void:
 	check(player.velocity.dot(PolarMath.radial_unit(player.position)) > WorldScale.to_px(900.0), "강한 바깥 발사 속도: %.0f" % player.velocity.dot(PolarMath.radial_unit(player.position)))
 	check(player.held_debris == null and debris.state == PenroseDebris.State.FALLING, "잔해는 블랙홀로 떨어짐")
 	check(events.has("penrose"), "penrose_leap_fired 신호")
-	check(player.get_player_mass() < j.player_mass, "발사 후 일시 경량화")
+	check_eq(player.get_player_mass(), j.player_mass, "발사 후에도 질량 그대로(일시 경량화 경로 제거)")
 	# 에르고스피어 밖: 밀기
 	var host2 := field.spawn_platform(&"standard_medium", WorldScale.to_px(2000.0), -2.0)
 	var d2 := field.attach_debris(host2, true)
@@ -150,7 +150,18 @@ func run() -> void:
 		player.simulate(DT, _input())
 	check(player.try_penrose(0.0), "밖에서 밀기 발사")
 	check_eq(player.last_penrose.kind, &"push", "kind = push")
-	check_eq(player.last_penrose.speed, 600.0 * k * 1.6, "밀기 속도 = 600k x 1.6 (낙하 중이라 솟는 속도 0)")
+	check_eq(player.last_penrose.speed, player.penrose.push_speed * 1.6, "중량 밀기 속도 = PUSH_SPEED x 1.6 (낙하 중이라 솟는 속도 0)")
+	# 경량 잔해 밀기 = 1.0x
+	var host3 := field.spawn_platform(&"standard_medium", WorldScale.to_px(2400.0), -1.2)
+	var d3 := field.attach_debris(host3, false)
+	player.place_at_polar(2400.0 + 30.0, -1.2)
+	player.simulate(DT, _input())
+	check(player.held_debris == d3, "경량 잔해 근접 자동 획득")
+	for i in 20:
+		player.simulate(DT, _input())
+	check(player.try_penrose(0.0) and is_equal_approx(player.last_penrose.speed, player.penrose.push_speed), "경량 밀기 속도 = PUSH_SPEED x 1.0")
+
+	await _check_skim()
 
 	# 표시 상태: 공중이면 airborne
 	check_eq(player.visual_state, &"airborne", "공중 표시 상태")
@@ -171,14 +182,14 @@ func run() -> void:
 		player.simulate(DT, _input())
 		apex = maxf(apex, player.position.length())
 	var rise := apex - base_r
-	check(rise > 120.0 and rise < floorf(0.66 * 270.0), "풀 차징 정점 상승 %.0fpx < 178px (GDD %.0f)" % [rise, rise / k])
+	check(rise / k > 192.0 and rise < floorf(0.66 * 270.0), # 하한은 GDD(옛 120px @k0.625), 상한은 가장 좁은 시야 px
+		"풀 차징 정점 상승 %.0fpx < 178px (GDD %.0f)" % [rise, rise / k])
 
 
 	# 쉘터(그림 기준 H 13~25): 직립 25 > H면 착지 거부, 공중 Space 홀드 웅크림(13px)이면 진입, 안에서 일어서면 압축 → 걸어 나오면 스냅
 	var shelter := field.spawn_platform(&"shelter", WorldScale.to_px(2600.0), -2.6)
 	shelter.infall_drift = 0.0
 	shelter.shelter_clearance = 13.0
-	player.light_buff_timer = 0.0
 	player.place_at_polar(WorldScale.to_gdd(shelter.orbit_r + 30.0), shelter.orbit_theta)
 	var rejected := false
 	for i in 60:
@@ -205,6 +216,49 @@ func run() -> void:
 		check(player.grounded_on == null and player.velocity.dot(PolarMath.radial_unit(player.position)) > WorldScale.to_px(100.0), "쉘터 밖으로 걸어 나오면 압축 스냅(바깥 속도)")
 
 	await _cleanup()
+
+## Horizon Skim Grace: 잔해를 든 채 지평선 직전 → 즉사 대신 R_EH + floor에 붙잡힘. 유예는 raw 0.46s(sim dt와 무관).
+func _check_skim() -> void:
+	var states := []
+	var on_dive := func(charge: float, active: bool, left: float) -> void: states.append([charge, active, left])
+	player.dive_state_changed.connect(on_dive)
+	var rules := player.penrose
+	for case_i in 2:
+		var host := field.spawn_platform(&"standard_light", WorldScale.to_px(2000.0), 1.0 + case_i)
+		var d := field.attach_debris(host, false)
+		player.place_at_polar(WorldScale.to_gdd(rules.hole) + 40.0, 0.6 + case_i)
+		player.held_debris = d
+		d.pick_up()
+		player.velocity = -PolarMath.radial_unit(player.position) * WorldScale.to_px(600.0)
+		# 아주 작은 sim dt(극한 슬로우) + 실시간 raw 1/60
+		var sim_dt := DT * rules.dive_min_scale
+		var steps := 0
+		while not player.skim_active and not player.dead and steps < 4000:
+			player.simulate(sim_dt, _input(), DT)
+			steps += 1
+		check(player.skim_active and not player.dead, "지평선 직전 유예 진입(즉사 아님)")
+		check(player.position.length() >= rules.hole + rules.skim_floor - 0.01, "발끝 반경 ≥ R_EH + skim_floor")
+		check(SimClock.skim_active and is_equal_approx(SimClock.dive_charge, 1.0), "SimClock에 skim·dive_charge 노출")
+		if case_i == 0:
+			# 발동하지 않으면: raw 0.46s 뒤 게임오버. sim 시간은 0.46 × 0.042 ≈ 0.02s밖에 안 지남
+			var raw := 0.0
+			var sim := 0.0
+			while not player.dead and raw < 2.0:
+				player.simulate(sim_dt, _input(), DT)
+				raw += DT
+				sim += sim_dt
+			check(player.dead, "유예 초과 → 지평선 낙하")
+			check(absf(raw - rules.skim_time) <= DT + 0.0001, "유예 길이는 raw 시간 0.46s: %.3f" % raw)
+			check(sim < 0.05, "같은 동안 sim 시간은 짧음(sim/raw 분리): %.4f" % sim)
+		else:
+			for i in 10:
+				player.simulate(sim_dt, _input(), DT)
+			check(player.try_penrose(0.0), "유예 중 Space 발동")
+			check(player.last_penrose.skim and player.last_penrose.raw_power >= 0.86 and player.last_penrose.raw_power <= 1.0, "유예 발동 세기 0.86~1.0: %.2f" % player.last_penrose.raw_power)
+			check(not player.skim_active and player.velocity.dot(PolarMath.radial_unit(player.position)) > 0.0, "유예 해제 + 바깥 발사")
+	check(states.size() >= 2 and states.any(func(x: Array) -> bool: return x[1]), "dive_state_changed 신호(skim_active)")
+	player.dive_state_changed.disconnect(on_dive)
+	SimClock.reset()
 
 func _cleanup() -> void:
 	for sig in _links:

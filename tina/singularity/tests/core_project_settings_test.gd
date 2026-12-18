@@ -41,6 +41,15 @@ func run() -> void:
 	check_eq(_key_of(&"restart"), KEY_R, "restart = R")
 	for removed in [&"mass_drop", &"grapple"]:
 		check(not InputMap.has_action(removed), "%s 액션 없음(슬라이스 결정)" % removed)
+	# GDD §9-3: E/Shift 질량추 투하 폐지. 펜로즈 부스터는 공중 Space(jump 액션 겸용)
+	for action in InputMap.get_actions():
+		if String(action).begins_with("ui_"):
+			continue
+		for event in InputMap.action_get_events(action):
+			if event is InputEventKey:
+				var key: int = event.physical_keycode if event.physical_keycode != 0 else event.keycode
+				check(key != KEY_E and key != KEY_SHIFT, "%s 액션에 E/Shift 없음(질량추 폐지)" % action)
+	check(s.get_setting("autoload/AudioManager", "").ends_with("res://scripts/core/audio_manager.gd"), "AudioManager 오토로드")
 	var font_import := FileAccess.get_file_as_string("res://assets/fonts/Mona10x12.ttf.import")
 	check(font_import.contains("antialiasing=0") and font_import.contains("subpixel_positioning=0") and font_import.contains("generate_mipmaps=false"), "폰트 AA·서브픽셀·밉맵 끔")
 	var gitignore := FileAccess.get_file_as_string("res://.gitignore")

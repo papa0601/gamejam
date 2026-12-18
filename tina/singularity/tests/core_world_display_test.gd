@@ -1,6 +1,6 @@
 extends "res://tests/support/test_case.gd"
 
-## main.tscn 월드 표시 통합(헤드리스): 버퍼 3단계 전환, 정수 출력 배율, 입력 역변환, HUD 불변,
+## main.tscn 월드 표시 통합(헤드리스): 정수 배율 사다리 전환(버퍼 = 출력/k), 정수 출력 배율, 입력 역변환, HUD 불변,
 ## 우주인 표시가 플레이어 애니를 따라감, 쉘터 판정 → 외곽선·게이트, 배경 비행 상태, view_height_changed.
 ## 실제 화면 픽셀(정수 블록) 확인은 ui_world_display_render_test.gd(GPU).
 
@@ -37,72 +37,85 @@ func run() -> void:
 	await tree.process_frame
 	var hud_before := [hud_layer.layer, hud_layer.transform, hud.get_global_transform_with_canvas(), hud.get_screen_transform(), hud.size]
 
-	# ── 1. 버퍼 3단계 전환 (1920×1080 출력) ──
+	# ── 1. 정수 배율 사다리 전환 (1920×1080 출력: k 8,6,4,3,2 → 135,180,270,360,540) ──
+	# 기준: layout().scale == k, 버퍼 == 출력 / k. r = 유효 반경(GDD), 수축 900~1800, 전술 ×2, 히스테리시스 0.12.
 	display.set_output_override(FULL_HD)
 	display.set_tactical(false)
+	check_eq(display.ladder(), [Vector2i(240, 135), Vector2i(320, 180), Vector2i(480, 270), Vector2i(640, 360), Vector2i(960, 540)], "1080p 사다리")
 	var cases := [
-		[1200.0, false, Vector2i(240, 135), 8],
-		[1200.0, true, Vector2i(480, 270), 4],
-		[1500.0, true, Vector2i(960, 540), 2],
-		[1500.0, false, Vector2i(480, 270), 4],
-		[1380.0, false, Vector2i(480, 270), 4], # 히스테리시스: 1x 쪽 유지
-		[1280.0, false, Vector2i(240, 135), 8],
+		[800.0, false, 8],
+		[800.0, true, 4],
+		[1200.0, false, 6],
+		[1200.0, true, 3],
+		[2000.0, true, 2],
+		[2000.0, false, 4],
+		[1500.0, false, 4], # 목표 225 = 180/270 중점: 히스테리시스로 270 유지
+		[1350.0, false, 6], # 목표 202.5 → 180
+		[1500.0, false, 6], # 되돌아와도 180 유지(깜빡임 없음)
 	]
 	for c in cases:
 		display.set_tactical(c[1])
 		display.on_altitude_changed(c[0], 0.0)
 		await tree.process_frame
+		var k: int = c[2]
+		var expect_size := FULL_HD / k
 		var label := "r=%d tactical=%s" % [c[0], c[1]]
-		check_eq(viewport.size, c[2], "%s 버퍼 크기" % label)
-		check_eq(display.output_scale, c[3], "%s 정수 배율" % label)
-		check_eq(view.scale, Vector2.ONE * c[3], "%s WorldView scale" % label)
-		check_eq(view.size, Vector2(c[2]), "%s WorldView 크기 = 버퍼" % label)
+		check_eq(display.output_scale, k, "%s 정수 배율 k" % label)
+		check_eq(ZoomSteps.layout(display.requested, FULL_HD).scale, k, "%s layout().scale == k" % label)
+		check_eq(viewport.size, expect_size, "%s 버퍼 == 출력/k" % label)
+		check(display.requested in display.ladder(), "%s 요청 = 사다리 단계" % label)
+		check_eq(view.scale, Vector2.ONE * k, "%s WorldView scale" % label)
+		check_eq(view.size, Vector2(expect_size), "%s WorldView 크기 = 버퍼" % label)
 		check_eq(display.display_rect, Rect2i(Vector2i.ZERO, FULL_HD), "%s 1080p 꽉 참" % label)
 		check_eq(camera.zoom, Vector2.ONE, "%s 카메라 zoom 1" % label)
-		check(display.world_size in WorldDisplay.SUPPORTED_SIZES, "%s 지원 크기" % label)
-		check_eq(heights[-1], float(c[2].y), "%s view_height_changed" % label)
+		check_eq(heights[-1], float(expect_size.y), "%s view_height_changed" % label)
 		check(_hud_same(hud_before, hud_layer, hud), "%s HUD 변화 없음" % label)
 
-	# ── 2. 정수 출력: 비정수 창은 여백, 작은 창은 자르기 ──
+	# ── 2. 창 크기 변경 → 사다리 재계산(가장 가까운 단계로 즉시), 버퍼 == 출력/k, 남는 px는 여백 ──
 	display.set_tactical(false)
-	display.on_altitude_changed(1500.0, 0.0) # 480×270 요청
+	display.on_altitude_changed(1600.0, 0.0) # 목표 비율 0.889
 	var outputs := {
-		Vector2i(2560, 1440): [Vector2i(480, 270), 5, Rect2i(80, 45, 2400, 1350)],
-		Vector2i(1366, 768): [Vector2i(480, 270), 2, Rect2i(203, 114, 960, 540)],
-		Vector2i(960, 540): [Vector2i(480, 270), 2, Rect2i(0, 0, 960, 540)],
-		Vector2i(400, 300): [Vector2i(400, 270), 1, Rect2i(0, 15, 400, 270)],
+		Vector2i(2560, 1440): [5, Rect2i(0, 0, 2560, 1440)], # 1440p 기준 288
+		Vector2i(1366, 768): [3, Rect2i(0, 0, 1365, 768)], # 455×256, 남는 1px 여백
+		Vector2i(960, 540): [2, Rect2i(0, 0, 960, 540)],
+		Vector2i(400, 300): [1, Rect2i(0, 0, 400, 300)], # 작은 창: 단계 합쳐짐 [150, 300]
 	}
 	for out in outputs:
 		display.set_output_override(out)
 		await tree.process_frame
 		var e: Array = outputs[out]
-		check_eq(display.world_size, e[0], "%s 버퍼(자르기)" % out)
-		check_eq(display.output_scale, e[1], "%s 배율" % out)
-		check_eq(display.display_rect, e[2], "%s 표시 사각형" % out)
+		var k: int = e[0]
+		check_eq(display.output_scale, k, "%s 배율 k" % out)
+		check_eq(display.world_size, out / k, "%s 버퍼 == 출력/k" % out)
+		check(display.requested in display.ladder(), "%s 요청 = 이 창의 사다리 단계 %s" % [out, display.ladder()])
+		check_eq(display.display_rect, e[1], "%s 표시 사각형" % out)
+		check_eq(viewport.size, out / k, "%s SubViewport 크기" % out)
 		var xf := view.get_screen_transform()
-		check_eq(xf, Transform2D(0.0, Vector2.ONE * e[1], 0.0, Vector2(e[2].position)), "%s 화면 변환 = 정수 배율 + 정수 원점" % out)
+		check_eq(xf, Transform2D(0.0, Vector2.ONE * k, 0.0, Vector2(e[1].position)), "%s 화면 변환 = 정수 배율 + 정수 원점" % out)
 		check(_hud_same(hud_before, hud_layer, hud), "%s HUD 변화 없음" % out)
+	check_eq(display.ladder().size(), 2, "400×300 창은 단계가 2개로 합쳐짐")
 	display.set_tactical(true)
 	display.set_output_override(Vector2i(800, 450))
-	check_eq(display.world_size, Vector2i(800, 450), "960×540 요청 + 800×450 출력 → 축소 대신 자르기")
+	check_eq(display.world_size, Vector2i(800, 450), "800×450 창 전술 → 버퍼 800×450 (k 1)")
 	check_eq(display.output_scale, 1, "작은 출력 배율 1")
 
 	# ── 3. 입력 역변환 ──
 	display.set_tactical(false)
-	display.set_output_override(Vector2i(2560, 1440)) # 배율 5, 원점 (80,45)
+	display.set_output_override(Vector2i(2564, 1444)) # 사다리 k 5 → 512×288, 내용 2560×1440, 남는 4px → 원점 (2,2)
 	camera.global_position = Vector2(300, -1200)
 	camera.rotation = 0.6
 	camera.force_update_scroll()
 	await tree.process_frame
-	var center_screen := Vector2(80 + 1200, 45 + 675)
+	check_eq(display.display_rect, Rect2i(2, 2, 2560, 1440), "2564×1444 표시 사각형(여백 2px)")
+	var center_screen := Vector2(2 + 1280, 2 + 720)
 	check(display.screen_to_world(center_screen).distance_to(camera.get_screen_center_position()) < 0.01, "화면 중심 → 카메라 중심")
 	for world_point in [Vector2(300, -1200), Vector2(340, -1180), Vector2(100, -1300)]:
 		var screen := display.world_to_screen(world_point)
 		check(display.screen_to_world(screen).distance_to(world_point) < 0.01, "왕복 변환 %s" % world_point)
-	var corner := display.screen_to_buffer(Vector2(80, 45))
+	var corner := display.screen_to_buffer(Vector2(2, 2))
 	check_eq(corner, Vector2.ZERO, "표시 원점 → 버퍼 (0,0)")
-	check_eq(display.screen_to_buffer(Vector2(85, 50)), Vector2.ONE, "배율 5: 5 물리 px = 1 논리 px")
-	check(not display.has_screen_point(Vector2(10, 10)), "여백은 월드 밖")
+	check_eq(display.screen_to_buffer(Vector2(7, 7)), Vector2.ONE, "배율 5: 5 물리 px = 1 논리 px")
+	check(not display.has_screen_point(Vector2(1, 1)), "여백은 월드 밖")
 	# 회전 확인: 버퍼에서 오른쪽(+x) 1 논리 px = 월드에서 카메라 회전 방향
 	var step := display.screen_to_world(center_screen + Vector2(5, 0)) - display.screen_to_world(center_screen)
 	check(step.distance_to(Vector2.RIGHT.rotated(0.6)) < 0.01, "카메라 회전 반영")
