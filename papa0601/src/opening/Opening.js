@@ -69,6 +69,8 @@ export class Opening {
     player.radius = player.peak = this.start.radius;
     this.anyKey = false;
     if (this.waking !== 0) return;
+    player.tilt = -Math.PI / 2;
+    if (this.scene.title.shown) return; // 타이틀에서는 카메라가 멀리서 다가온다
     const camera = this.scene.cameras.main;
     this.scene.tweens.killTweensOf(camera);
     camera.setZoom(WAKE_ZOOM).fadeIn(1300, 0, 0, 0);

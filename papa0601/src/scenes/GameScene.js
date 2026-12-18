@@ -1,10 +1,12 @@
 import * as Phaser from 'phaser';
 import { choosePieces, loadAssets } from '../assets.js';
+import { Ambience } from '../Ambience.js';
 import { BackgroundDebris } from '../BackgroundDebris.js';
 import { Chase } from '../chase/Chase.js';
 import { Ending } from '../chase/Ending.js';
 import { Exits } from '../chase/Exits.js';
 import { ReactionToggle } from '../ReactionToggle.js';
+import { Title } from '../Title.js';
 import { GravityWave } from '../gimmicks/GravityWave.js';
 import { Shelter } from '../gimmicks/Shelter.js';
 import { speedToReach } from '../gravity.js';
@@ -13,6 +15,7 @@ import { Opening } from '../opening/Opening.js';
 import { Booster } from '../penrose/Booster.js';
 import { BoostFx } from '../penrose/BoostFx.js';
 import { Impact } from '../penrose/Impact.js';
+import { playJump, playLand, playSwallow } from '../penrose/sound.js';
 import { ERGO_WIDTH } from '../penrose/tuning.js';
 import { STEP, hasPlatformBelow, jumpComesFirst } from '../physics.js';
 import { PLAYER_SCALE, Player } from '../Player.js';
@@ -26,6 +29,8 @@ const TURN_FOLLOW = 10; // 클수록 회전이 주인공에 바짝 붙는다
 const ZOOM_FOLLOW = 4;
 const REACH_FOLLOW = 14; // 부스트 궤적 끝이 보이게 물러나는 빠르기
 const TOP_MARGIN = 70; // 크게 튀어 올라도 주인공 위로 남기는 화면 여백(px)
+
+const LOUD_FALL = 700; // 이 빠르기로 내려앉으면 착지 소리가 가장 크다(px/s)
 
 const WARM_LIGHT = 0xff9a4a; // 블랙홀이 비추는 빛
 const COOL_LIGHT = 0xa9d4ff; // 주인공 둘레의 빛
@@ -43,7 +48,7 @@ export class GameScene extends Phaser.Scene {
 
   create() {
     this.createGlowTexture();
-    this.view = { x: this.scale.width / 2, y: 0, angle: 0, radius: 0, reach: 0, zoom: 1 };
+    this.view = { x: this.scale.width / 2, y: 0, angle: 0, sway: 0, radius: 0, reach: 0, zoom: 1 };
     this.holeOnScreen = new Phaser.Geom.Circle();
     this.hole = new Chase(this, findPlatform('blockD')); // hole.size = 블랙홀 반지름. 이 원에 닿으면 낙사한다
 
@@ -61,7 +66,7 @@ export class GameScene extends Phaser.Scene {
       .setTint(COOL_LIGHT)
       .setBlendMode(Phaser.BlendModes.ADD);
     this.front = this.add.container(); // world와 같은 좌표, 블랙홀보다 앞
-    this.boostFx = new BoostFx(this, this.front);
+    this.boostFx = new BoostFx(this, this.front, this.world);
     this.wave = new GravityWave(this, ['waveA', 'waveB'].map(findPlatform));
     this.shelter = new Shelter(this, findPlatform('shelter'), findPlatform('shelterRoof'));
     this.player = new Player(this);
@@ -73,7 +78,9 @@ export class GameScene extends Phaser.Scene {
     this.fork = findPlatform('blockG'); // 세 출구로 갈라지는 발판
     this.exits = new Exits(this, this.fork);
     this.ending = new Ending(this);
-    this.input.keyboard.addKey('R').on('down', () => this.beginAgain());
+    this.title = new Title(this);
+    this.ambience = new Ambience(this);
+    this.input.keyboard.addKey('R').on('down', () => !this.title.shown && this.beginAgain());
     this.input.keyboard.addKey('SPACE').on('down', () => this.ending.ready && this.backToFork());
     this.leftover = 0;
     this.clock = 0; // 별과 블랙홀이 움직이는 시간(초). 중력건을 얻는 장면에서 함께 느려진다
@@ -81,7 +88,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   update(time, delta) {
-    this.leftover += Math.min(delta / 1000, 0.1);
+    if (!this.title.shown) this.leftover += Math.min(delta / 1000, 0.1);
     while (this.leftover >= STEP) {
       this.leftover -= STEP;
       this.simulate();
@@ -89,11 +96,12 @@ export class GameScene extends Phaser.Scene {
     const { timeScale } = this.opening;
     this.clock += (delta / 1000) * timeScale;
     for (const emitter of [this.dust, this.booster.sparks, this.booster.streaks]) emitter.timeScale = timeScale;
-    this.placeWorld();
+    this.placeWorld(delta / 1000);
     this.wave.draw(this.view, this.hole.size, this.waveStarts.includes(this.opening.checkpoint));
     this.shelter.draw(delta / 1000, this.player, this.view.zoom, (angle, radius) => this.project(angle, radius));
     this.player.updatePose(this.impact.freeze > 0);
-    this.boostFx.draw((delta / 1000) * timeScale, this.booster, this.player);
+    this.boostFx.draw((delta / 1000) * timeScale, this.booster, this.player, this.player.shape(this.hole.size));
+    this.ambience.draw(this.player.centerRadius - this.hole.size, this.hole.active, this.ending.done);
     const project = (angle, radius) => this.project(angle, radius);
     this.opening.draw(delta / 1000, this.player, this.booster, this.view.zoom, project);
     this.gun.draw(delta / 1000, this.player, this.view.zoom, project, this.mouse, this.booster.preview ? this.booster.power(this.player) : 0);
@@ -150,7 +158,11 @@ export class GameScene extends Phaser.Scene {
   stepPlatforms(dt) {
     const { player } = this;
     const landing = player.grounded && player.standingOn;
-    if (landing && landing !== this.landedOn) landing.landedOn();
+    if (landing && landing !== this.landedOn) {
+      landing.landedOn();
+      playLand(this, Math.min(1, this.fellAt / LOUD_FALL));
+    } else if (!landing && this.landedOn && player.fallSpeed < 0 && !player.launched) playJump(this);
+    this.fellAt = player.fallSpeed; // 내려앉으면 0이 되므로 바로 전 값을 기억한다
     this.landedOn = landing;
     this.wave.step(dt);
     this.shelter.sink(dt, player);
@@ -179,18 +191,20 @@ export class GameScene extends Phaser.Scene {
   }
 
   // 블랙홀 기준 위치를 화면 위치로 옮긴다.
-  placeWorld() {
+  placeWorld(dt) {
     const { view, player } = this;
     const { zoom, holeY } = viewAt(view.radius);
     view.y = holeY;
+    view.x = this.scale.width / 2;
     view.zoom = Math.min(
       zoom,
       (view.y - TOP_MARGIN) / player.centerRadius,
       (view.y - TOP_MARGIN / 2) / view.reach,
     );
+    this.title.frame(dt, view);
 
     for (const object of [this.world, this.dust, this.front]) {
-      object.setPosition(view.x, view.y).setRotation(-view.angle).setScale(view.zoom);
+      object.setPosition(view.x, view.y).setRotation(-view.angle - view.sway).setScale(view.zoom);
     }
     const items = [...DEBRIS_SPOTS, GUN_SPOT].map(({ angle, radius }) => this.project(angle, radius));
     this.backgroundDebris.draw(this.clock, view, items);
@@ -218,7 +232,7 @@ export class GameScene extends Phaser.Scene {
 
   project(angle, radius) {
     const { view } = this;
-    const lean = angle - view.angle;
+    const lean = angle - view.angle - view.sway;
     const distance = radius * view.zoom;
     return { x: view.x + Math.sin(lean) * distance, y: view.y - Math.cos(lean) * distance, lean };
   }
@@ -228,7 +242,7 @@ export class GameScene extends Phaser.Scene {
     const { view } = this;
     const dx = x - view.x;
     const dy = view.y - y;
-    return { angle: view.angle + Math.atan2(dx, dy), radius: Math.hypot(dx, dy) / view.zoom };
+    return { angle: view.angle + view.sway + Math.atan2(dx, dy), radius: Math.hypot(dx, dy) / view.zoom };
   }
 
   get mouse() {
@@ -241,6 +255,7 @@ export class GameScene extends Phaser.Scene {
     const { player } = this;
     player.alive = false;
     this.ending.deaths += 1;
+    playSwallow(this);
     this.booster.drop();
     this.tweens.killTweensOf(player.stretch);
     this.tweens.add({ targets: player.stretch, x: 0.1, y: 2.2, duration: 420, ease: 'Quad.easeIn' });
@@ -275,6 +290,7 @@ export class GameScene extends Phaser.Scene {
     const { start } = this.opening;
     this.hole.restart(this.opening.checkpoint);
     this.landedOn = null; // 지난 스텝에 서 있던 발판
+    this.fellAt = 0; // 지난 스텝에 떨어지던 빠르기(px/s)
     this.player.respawn(start.angle, start.radius);
     this.booster.reset();
     this.impact.reset();
@@ -302,7 +318,8 @@ export class GameScene extends Phaser.Scene {
       setUniform('uRadius', this.hole.size);
       setUniform('uErgoRadius', this.hole.size + ERGO_WIDTH);
       setUniform('uZoom', view.zoom);
-      setUniform('uRotation', view.angle);
+      setUniform('uRotation', view.angle + view.sway);
+      setUniform('uFlare', this.boostFx.flare);
       setUniform('uCharge', this.booster.held ? 0.4 + 1.6 * this.booster.heat(this.player) : 0);
       setUniform('uDanger', this.booster.danger(this.player));
     };

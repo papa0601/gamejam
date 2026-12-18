@@ -1,4 +1,5 @@
 // 끝 화면: 세 출구 가운데 하나에 닿으면 게임을 멈추고 결말과 걸린 시간을 보여 준다.
+import { playEscape } from '../penrose/sound.js';
 import { findPlatform } from '../rings.js';
 import { ENDINGS } from './endings.js';
 import { FONT } from './Exits.js';
@@ -56,6 +57,7 @@ export class Ending {
   finish(ending) {
     this.done = true;
     this.seen.add(ending);
+    playEscape(this.scene);
     this.title.setText('탈출 성공');
     this.name.setText(ending.name).setTint(ending.color);
     this.story.setText(ending.lines);

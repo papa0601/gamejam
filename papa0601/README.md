@@ -37,6 +37,7 @@ http://localhost:5173 에서 열립니다.
 
 ## 오프닝 흐름
 
+0. 타이틀에서는 멀리서 블랙홀을 보여 줍니다. 아무 키나 누르거나 클릭하면 카메라가 그대로 주인공에게 다가갑니다.
 1. 블랙홀로 가라앉는 시설 조각 위에서 눈을 뜹니다(아무 키나 누르면 바로 일어남).
 2. 오른쪽 가장자리 밖의 잔해를 잡으며 뛰어내리고, D를 누른 채 공중에서 Space로 첫 발판에 올라갑니다.
 3. 같은 방법으로 두 번째, 세 번째 발판까지 올라갑니다. 발판은 갈수록 높습니다.
@@ -62,8 +63,10 @@ http://localhost:5173 에서 열립니다.
 | `src/penrose/tuning.js` | **조절값 전부** |
 | `src/penrose/rules.js` | 세기, 슬로우, 위험 신호 계산. Phaser 없이도 쓸 수 있음 |
 | `src/penrose/Booster.js` | 잔해, 키 입력, 점선 궤적 |
-| `src/penrose/Impact.js`, `sound.js` | 히트스톱, 흔들림, 줌, 임시 효과음 |
-| `src/penrose/BoostFx.js` | 모으기와 터지기 고리 이펙트 |
+| `src/penrose/Impact.js`, `sound.js` | 히트스톱, 흔들림, 줌, 코드로 만든 임시 효과음 전부 |
+| `src/penrose/BoostFx.js` | 모으기와 터지기 고리, 빛 번짐, 충격파, 잔상 |
+| `src/Title.js` | 타이틀 화면. 제목과 구도는 파일 맨 위 |
+| `src/Ambience.js` | 임시 배경음: 블랙홀의 울림, 추격 중의 맥박 |
 | `src/opening/tuning.js` | **오프닝 조절값 전부** |
 | `src/opening/Opening.js` | 눈뜨기, 가라앉는 조각, 다시 시작할 발판 |
 | `src/opening/GunMoment.js` | 중력건을 얻고 끌려가는 장면(한 번뿐인 연출) |
