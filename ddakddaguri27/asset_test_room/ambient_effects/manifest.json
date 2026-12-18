@@ -1,0 +1,111 @@
+{
+  "micro_debris": {
+    "filename": "micro_debris_sheet.png",
+    "cell_size": [
+      16,
+      16
+    ],
+    "columns": 4,
+    "rows": 3,
+    "frames": [
+      "painted_chip",
+      "alloy_splinter",
+      "bolt",
+      "hex_nut",
+      "washer",
+      "broken_fastener",
+      "curved_wire",
+      "split_cable",
+      "glass_chip",
+      "pcb_corner",
+      "connector",
+      "foil_strip"
+    ]
+  },
+  "embers": {
+    "filename": "embers_sheet.png",
+    "cell_size": [
+      8,
+      8
+    ],
+    "frames": 6
+  },
+  "animations": {
+    "flame_small": {
+      "filename": "flame_small_sheet.png",
+      "frame_size": [
+        12,
+        16
+      ],
+      "frame_count": 8,
+      "anchor_px": [
+        6,
+        14
+      ],
+      "recommended_ms_per_frame": 110,
+      "loop": true,
+      "orientation": "upward, surface anchor"
+    },
+    "flame_medium": {
+      "filename": "flame_medium_sheet.png",
+      "frame_size": [
+        24,
+        32
+      ],
+      "frame_count": 8,
+      "anchor_px": [
+        12,
+        30
+      ],
+      "recommended_ms_per_frame": 100,
+      "loop": true,
+      "orientation": "upward, surface anchor"
+    },
+    "flame_jet": {
+      "filename": "flame_jet_sheet.png",
+      "frame_size": [
+        24,
+        16
+      ],
+      "frame_count": 8,
+      "anchor_px": [
+        1,
+        8
+      ],
+      "recommended_ms_per_frame": 85,
+      "loop": true,
+      "orientation": "right-facing nozzle, left-center anchor"
+    },
+    "flame_floating": {
+      "filename": "flame_floating_sheet.png",
+      "frame_size": [
+        16,
+        16
+      ],
+      "frame_count": 8,
+      "anchor_px": [
+        8,
+        8
+      ],
+      "recommended_ms_per_frame": 130,
+      "loop": true,
+      "orientation": "floating, center anchor"
+    },
+    "electric_spark": {
+      "filename": "electric_spark_sheet.png",
+      "frame_size": [
+        16,
+        16
+      ],
+      "frame_count": 8,
+      "anchor_px": [
+        8,
+        8
+      ],
+      "recommended_ms_per_frame": 75,
+      "loop": true,
+      "orientation": "intermittent, center anchor"
+    }
+  },
+  "usage": "Decorative only; no damage, collision, or physics assigned."
+}
