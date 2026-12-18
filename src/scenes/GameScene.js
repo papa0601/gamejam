@@ -1,9 +1,11 @@
 import * as Phaser from 'phaser';
-import { Booster, ERGO_RADIUS } from '../Booster.js';
-import { STEP } from '../physics.js';
+import { speedToReach } from '../gravity.js';
+import { Booster } from '../penrose/Booster.js';
+import { Impact } from '../penrose/Impact.js';
+import { ERGO_RADIUS } from '../penrose/tuning.js';
+import { STEP, hasPlatformBelow } from '../physics.js';
 import { PLAYER_COLOR, Player } from '../Player.js';
 import { DEBRIS_SPOTS, ESCAPE_RADIUS, PLATFORMS, RINGS } from '../rings.js';
-import { playHit, playPop } from '../sound.js';
 import backdropShader from '../shaders/backdrop.frag?raw';
 import blackHoleShader from '../shaders/blackhole.frag?raw';
 
@@ -18,8 +20,6 @@ const TURN_FOLLOW = 10; // 클수록 회전이 주인공에 바짝 붙는다
 const ZOOM_FOLLOW = 4;
 const REACH_FOLLOW = 14; // 부스트 궤적 끝이 보이게 물러나는 빠르기
 const TOP_MARGIN = 70; // 크게 튀어 올라도 주인공 위로 남기는 화면 여백(px)
-const HIT_STOP = [0.08, 0.12]; // 펜로즈 부스트 순간 잠깐 멈추는 시간(초): 약할 때, 셀 때
-const HIT_STOP_POWER = 0.35; // 이보다 약하게 튀면 멈추지 않는다
 
 const PLATFORM_THICKNESS = 14;
 const SOLID_COLOR = 0x161a2e;
@@ -40,7 +40,8 @@ export class GameScene extends Phaser.Scene {
     this.addShader('Backdrop', backdropShader, { uEscapeRadius: ESCAPE_RADIUS });
     this.world = this.add.container(); // 원점 = 블랙홀 중심
     PLATFORMS.forEach((platform) => this.createPlatform(platform));
-    this.booster = new Booster(this, this.world, HOLE_SIZE, DEBRIS_SPOTS);
+    this.booster = this.createBooster();
+    this.impact = new Impact(this);
     this.addShader('BlackHole', blackHoleShader, { uErgoRadius: ERGO_RADIUS }); // 발판보다 앞
     this.createDust();
 
@@ -51,7 +52,6 @@ export class GameScene extends Phaser.Scene {
     this.player = new Player(this);
     this.children.bringToTop(this.booster.hud);
     this.leftover = 0;
-    this.freeze = 0;
     this.restart();
   }
 
@@ -65,22 +65,21 @@ export class GameScene extends Phaser.Scene {
   }
 
   simulate() {
-    const { player, view, booster } = this;
-    if (this.freeze > 0) {
-      this.freeze -= STEP;
-      return;
-    }
+    const { player, view, booster, impact } = this;
+    if (impact.holds(STEP)) return;
     const dt = STEP * booster.timeScale;
     const boosted = booster.step(dt, player);
-    if (boosted) this.pop(boosted);
+    if (boosted) {
+      impact.play(boosted, player.stretch);
+      this.flightApex = boosted.apex ?? 0;
+    }
     if (player.alive) {
       player.step(dt, HOLE_SIZE);
       if (player.centerRadius <= HOLE_SIZE) this.swallow();
       else if (player.centerRadius >= ESCAPE_RADIUS) this.restart(0xdcecff); // 탈출 성공. 다음 구역이 생기기 전까지는 처음으로.
     }
     view.angle += (player.angleAround - view.angle) * (1 - Math.exp(-TURN_FOLLOW * STEP));
-    booster.updateTimeScale(player);
-    booster.updatePreview(player);
+    booster.afterMove(player);
     if (player.fallSpeed >= 0) this.flightApex = 0;
     // 잔해를 들고 떨어지는 동안에는 뛰어내린 높이까지 계속 보여 준다. 궤적이 그려질 자리다.
     const diveTop = booster.held && !player.grounded ? player.peak : 0;
@@ -89,35 +88,14 @@ export class GameScene extends Phaser.Scene {
     if (player.alive) view.radius += (player.radius - view.radius) * (1 - Math.exp(-ZOOM_FOLLOW * STEP));
   }
 
-  // 퐁: 튀어 오르는 순간의 손맛. 세게 튈수록 강하다.
-  pop({ kind, power, apex = 0 }) {
-    const camera = this.cameras.main;
-    const { stretch } = this.player;
-    const hold = kind === 'penrose' && power >= HIT_STOP_POWER ? Phaser.Math.Linear(...HIT_STOP, power) : 0;
-    this.freeze = hold;
-    this.flightApex = apex;
-
-    stretch.x = 1 + 0.5 * power; // 납작하게 눌렸다가
-    stretch.y = 1 - 0.45 * power;
-    this.tweens.add({ targets: stretch, x: 1, y: 1, delay: hold * 1000, duration: 520, ease: 'Elastic.easeOut' });
-    if (kind === 'penrose') {
-      playHit(this);
-      // 멈췄다가 풀리는 순간에 흔들림과 소리가 터진다.
-      this.time.delayedCall(hold * 1000, () => {
-        camera.shake(120 + 180 * power, 0.003 + 0.011 * power);
-        playPop(this, power);
-      });
-    }
-    if (hold === 0) return;
-
-    // 멈춘 동안 살짝 당겨 보고, 풀리면서 물러난다.
-    this.tweens.killTweensOf(camera);
-    this.tweens.chain({
-      targets: camera,
-      tweens: [
-        { zoom: 1 + 0.09 * power, duration: hold * 1000, ease: 'Quad.easeOut' },
-        { zoom: 1, duration: 320, ease: 'Cubic.easeOut' },
-      ],
+  createBooster() {
+    return new Booster(this, this.world, {
+      holeSize: HOLE_SIZE,
+      spots: DEBRIS_SPOTS,
+      speedToReach: (from, to) => speedToReach(HOLE_SIZE, from, to),
+      inShaft: (player) => player.fallSpeed > 0 && !player.grounded && !hasPlatformBelow(player),
+      predict: (speed, scaleAt, steps) =>
+        this.player.predictLaunch(speed, (step) => STEP * scaleAt(step), HOLE_SIZE, ESCAPE_RADIUS, steps),
     });
   }
 
@@ -183,8 +161,7 @@ export class GameScene extends Phaser.Scene {
   restart(fadeColor) {
     this.player.respawn(START.angle, START.radius);
     this.booster.reset();
-    this.tweens.killTweensOf(this.cameras.main);
-    this.cameras.main.setZoom(1);
+    this.impact.reset();
     this.view.angle = START.angle;
     this.view.radius = START.radius;
     this.view.reach = START.radius;

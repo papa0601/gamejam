@@ -92,3 +92,10 @@ function move(body, dt) {
     }
   }
 }
+
+// 바로 아래(블랙홀 쪽)에 발판이 있는지
+export function hasPlatformBelow(body) {
+  return PLATFORMS.some(
+    (platform) => platform.radius <= body.radius && isOver(platform, body.angleAround, BODY_WIDTH / 2),
+  );
+}

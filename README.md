@@ -1,0 +1,106 @@
+# 블랙홀 탈출: 펜로즈 부스터 프로토타입
+
+블랙홀 둘레를 빙빙 돌며, 일부러 높은 데서 떨어졌다가 삼켜지기 직전에 튀어 올라 탈출하는 2D 플랫포머입니다. Phaser 4 + Vite.
+
+```
+npm install
+npm run dev
+```
+
+http://localhost:5173 에서 열립니다.
+
+## 키
+
+| 키 | 동작 |
+|---|---|
+| ← → 또는 A D | 이동 |
+| Space, C, Z | 점프(길게 누르면 높이) |
+| X 또는 J | 든 잔해 쓰기 |
+
+잔해는 닿으면 저절로 집습니다.
+
+## 규칙
+
+- **펜로즈 부스트(보라 띠 안):** 세기 = 떨어진 높이 × 누른 순간 블랙홀과의 가까움. 버틸수록 이득이고, 표면에 닿으면 죽습니다.
+- **밀기(보라 띠 밖):** 잔해를 아래로 민 반동으로 떠오릅니다. 타이밍은 없고, 무거운 잔해일수록 높이 뜹니다.
+- **누르기 전:** 지금 누르면 날아갈 길이 점선으로 보입니다. 금색이면 그대로 탈출입니다.
+- **삼켜지기 직전:** 시간이 부드럽게 느려지고 몸이 빨갛게 번쩍입니다.
+- **누른 직후:** 잠깐 멈췄다가 흔들림, 줌, 효과음과 함께 튑니다.
+
+시연 경로: 출발 → 오른쪽 디딤판 → 다이빙대 → 꼭대기 → 탈출. 통로로 떨어지며 X를 누르기를 세 번 반복합니다.
+
+## 파일
+
+| 파일 | 내용 |
+|---|---|
+| `src/penrose/tuning.js` | **조절값 전부** |
+| `src/penrose/rules.js` | 세기, 슬로우, 위험 신호 계산. Phaser 없이도 쓸 수 있음 |
+| `src/penrose/Booster.js` | 잔해, 키 입력, 점선 궤적 |
+| `src/penrose/Impact.js`, `sound.js` | 히트스톱, 흔들림, 줌, 임시 효과음 |
+| `src/physics.js`, `gravity.js` | 이동, 점프, 중력(궤적 미리보기도 같은 코드를 씀) |
+| `src/rings.js` | 발판과 잔해 배치, 탈출선 |
+| `src/scenes/GameScene.js` | 카메라와 전체 연결 |
+
+자주 만질 조절값:
+
+| 값 | 바꾸면 |
+|---|---|
+| `FULL_REACH` | 최대로 튀는 높이 |
+| `CLOSENESS_CURVE` | 키우면 마지막까지 버틴 보상이 커짐 |
+| `SLOW_GAP` | 줄이면 슬로우가 더 늦게 걸림 |
+| `CRAWL_SPEED` | 줄이면 마지막 순간이 더 느려짐 |
+| `PUSH_SPEED` | 밀기로 뜨는 높이 |
+
+## 다른 코드로 옮기기
+
+`src/penrose/` 폴더를 통째로 복사합니다. 이 폴더는 Phaser 말고는 바깥 코드를 가져오지 않습니다.
+
+**1. 위치를 블랙홀 기준으로 준비합니다.** x, y를 쓰는 코드라면 이렇게 바꿉니다.
+
+```js
+angleAround = Math.atan2(x - holeX, holeY - y); // 위쪽이 0, 오른쪽으로 돌면 +
+centerRadius = Math.hypot(x - holeX, y - holeY);
+```
+
+**2. 주인공에 아래 값을 둡니다.**
+
+| 이름 | 뜻 |
+|---|---|
+| `angleAround`, `radius`, `centerRadius` | 각도(rad), 중심에서 발까지, 중심에서 몸 중심까지(px) |
+| `fallSpeed` | 블랙홀 쪽으로 떨어지는 속도(px/s, 올라가면 −) |
+| `drop` | 이번 낙하에서 가장 높았던 곳부터 떨어진 높이(px) |
+| `grounded`, `alive` | 땅에 있는지, 살아 있는지 |
+| `launch(speed)` | 블랙홀 반대쪽으로 튀어 나가기 |
+
+`diving`(잔해를 들고 있는지)은 부스터가 써넣습니다. 지금 코드는 이 값이 켜져 있으면 최고 낙하 속도를 올립니다.
+
+**3. 부스터를 만듭니다.** 예시는 `GameScene.js`의 `createBooster`에 있습니다.
+
+| 옵션 | 뜻 |
+|---|---|
+| `holeSize` | 블랙홀 반지름(px) |
+| `spots` | 잔해 위치 `[{ angle, radius, heavy }]` |
+| `speedToReach(from, to)` | 그 게임의 중력에서 `to`까지 오르는 데 필요한 속도 |
+| `inShaft(player)` | 아래에 발판 없이 떨어지는 중인지(슬로우 조건) |
+| `predict(speed, scaleAt, steps)` | 점선 궤적 `{ points: [{ angle, radius, rising }], end, apex }`. `end`는 `'land'`, `'escape'`, `'hole'`, `'far'` 중 하나 |
+
+원점이 블랙홀 중심인 컨테이너와 `'glow'` 텍스처(둥근 빛)도 필요합니다.
+
+**4. 1/60초 고정 스텝마다 이 순서로 부릅니다.**
+
+```js
+if (impact.holds(STEP)) return;            // 히트스톱
+const dt = STEP * booster.timeScale;       // 슬로우
+const boosted = booster.step(dt, player);  // 키 처리
+if (boosted) impact.play(boosted, player.stretch);
+// ... dt만큼 주인공 이동, 죽음과 탈출 판정 ...
+booster.afterMove(player);                 // 슬로우와 점선 갱신
+```
+
+그릴 때는 `booster.draw(player, zoom, project)`를 부릅니다. `project(angle, radius)`는 블랙홀 기준 위치를 화면의 `{ x, y }`로 바꾸는 함수입니다.
+
+**확인할 것**
+- 중력이나 화면 크기가 다르면 `tuning.js`의 거리 값(px)을 다시 맞춰야 합니다.
+- 점선이 실제와 맞으려면 `predict`가 주인공과 같은 이동 코드를 써야 합니다.
+- 띠가 달아오르는 효과는 `src/shaders/blackhole.frag`에 있습니다. 옮기지 않아도 부스터는 동작합니다.
+- 띠 밖에서도 X가 밀기로 쓰입니다. 고궤도 기믹과 키나 잔해가 겹치면 어느 쪽이 먼저인지 정해야 합니다.
