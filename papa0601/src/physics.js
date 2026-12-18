@@ -80,6 +80,7 @@ function control(body, dt, gravity, { direction, jumpHeld }) {
   body.fallSpeed = Math.min(body.fallSpeed + pull * dt, maxFall);
 
   if (body.jumpBuffer > 0 && body.coyote > 0) {
+    if (body.grounded) body.standingOn.jumpedOff();
     body.jumpBuffer = 0;
     body.coyote = 0;
     body.jumpHold = JUMP_HOLD_TIME;

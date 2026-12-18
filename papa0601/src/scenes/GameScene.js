@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { choosePieces, loadAssets } from '../assets.js';
 import { BackgroundDebris } from '../BackgroundDebris.js';
+import { ReactionToggle } from '../ReactionToggle.js';
 import { speedToReach } from '../gravity.js';
 import { GravityGun } from '../gravitygun/GravityGun.js';
 import { Opening } from '../opening/Opening.js';
@@ -63,6 +64,7 @@ export class GameScene extends Phaser.Scene {
     this.children.bringToTop(this.booster.hud);
     this.opening = new Opening(this);
     this.gun = new GravityGun(this, PLATFORMS);
+    new ReactionToggle(this); // 테스트용
     this.input.keyboard.addKey('R').on('down', () => this.beginAgain());
     this.leftover = 0;
     this.clock = 0; // 별과 블랙홀이 움직이는 시간(초). 중력건을 얻는 장면에서 함께 느려진다

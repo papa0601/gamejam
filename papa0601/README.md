@@ -19,6 +19,7 @@ http://localhost:5173 에서 열립니다.
 | 마우스 + 좌클릭 누르고 있기 | 중력건으로 당기기(총을 얻은 뒤) |
 | 마우스 + 우클릭 누르고 있기 | 중력건으로 밀기(총을 얻은 뒤) |
 | R | 눈뜨는 장면부터 다시 |
+| T | (테스트용) 가벼운 발판의 반작용 방식 바꾸기: 실제로 밀림 ↔ 출렁였다 제자리 |
 
 잔해는 닿으면 저절로 집습니다.
 
@@ -60,6 +61,7 @@ http://localhost:5173 에서 열립니다.
 | `src/gravitygun/tuning.js` | **중력건 조절값 전부** |
 | `src/gravitygun/GravityGun.js` | 중력건: 겨누기, 당기기, 밀기, 에너지 |
 | `src/gravitygun/GunSprite.js`, `GunFx.js`, `reticle.js` | 손에 든 총, 빔과 잡는 효과, 조준선 |
+| `src/ReactionToggle.js` | 테스트용 T 키. 방식이 정해지면 지움 |
 | `src/Platform.js` | 발판 하나: 무게, 움직임, 제자리로 돌아가기 |
 | `src/assets.js`, `public/assets/` | 그림 파일, 프레임 구성, 발판 조각 조합 |
 | `src/BackgroundDebris.js` | 배경에 떠다니는 시설 조각. 개수, 밝기, 빠르기는 파일 맨 위 |
@@ -106,6 +108,7 @@ http://localhost:5173 에서 열립니다.
 
 - 에너지는 조준선 둘레의 고리입니다. 공중에서는 1.3초쯤 쓸 수 있고, 땅에 서 있을 때만 찹니다.
 - 조준선이 빨가면 사거리 밖이거나 에너지가 바닥난 것입니다.
+- 가벼운 발판에서 뛰면 반작용으로 발판이 블랙홀 쪽으로 천천히 가라앉고, 내려앉을 때도 조금 꺼집니다. 점프 높이는 그대로입니다. 세기는 `src/Platform.js`의 `JUMP_KICK` 하나로 조절합니다.
 - 움직인 발판은 5초 동안 건드리지 않으면 제자리로 돌아갑니다.
 - 발판의 무게는 `src/rings.js`의 `weight`(`'light'`, `'heavy'`)로 정합니다. 무게별 그림은 `src/assets.js`의 `LAYOUTS`에 있습니다.
 - 총과 빔 그림의 원본은 `asset_test_room/gravity_tool`입니다. 밀 때의 주황색은 `GunFx.js`가 청록색 그림에서 색만 바꿔 만듭니다.
