@@ -59,7 +59,7 @@ http://localhost:5173 에서 열립니다.
 | `src/opening/KeyPrompt.js` | 스페이스바 누르는 애니메이션 |
 | `src/gravitygun/tuning.js` | **중력건 조절값 전부** |
 | `src/gravitygun/GravityGun.js` | 중력건: 겨누기, 당기기, 밀기, 에너지 |
-| `src/gravitygun/GunSprite.js`, `beam.js` | 손에 든 총, 빔과 조준선 그림 |
+| `src/gravitygun/GunSprite.js`, `GunFx.js`, `reticle.js` | 손에 든 총, 빔과 잡는 효과, 조준선 |
 | `src/Platform.js` | 발판 하나: 무게, 움직임, 제자리로 돌아가기 |
 | `src/assets.js`, `public/assets/` | 그림 파일, 프레임 구성, 발판 조각 조합 |
 | `src/BackgroundDebris.js` | 배경에 떠다니는 시설 조각. 개수, 밝기, 빠르기는 파일 맨 위 |
@@ -108,7 +108,7 @@ http://localhost:5173 에서 열립니다.
 - 조준선이 빨가면 사거리 밖이거나 에너지가 바닥난 것입니다.
 - 움직인 발판은 5초 동안 건드리지 않으면 제자리로 돌아갑니다.
 - 발판의 무게는 `src/rings.js`의 `weight`(`'light'`, `'heavy'`)로 정합니다. 임시 색은 `GameScene.js`의 `WEIGHT_TINT`입니다.
-- 총 그림은 아직 그래플링 훅 그림입니다. 손에 든 그림은 `GunSprite.js`의 `ART`, 떠 있는 그림은 `GunMoment.js`의 `item`만 바꾸면 됩니다.
+- 총과 빔 그림의 원본은 `asset_test_room/gravity_tool`입니다. 밀 때의 주황색은 `GunFx.js`가 청록색 그림에서 색만 바꿔 만듭니다.
 
 자주 만질 값(`src/gravitygun/tuning.js`):
 

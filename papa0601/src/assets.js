@@ -6,7 +6,14 @@ export function loadAssets(scene) {
   scene.load.spritesheet('jump', 'researcher_jump.png', { frameWidth: 64, frameHeight: 96 }); // 서기와 점프 12장
   scene.load.spritesheet('debris', 'debris.png', { frameWidth: 40, frameHeight: 36 }); // 작은 것 4개, 큰 것 8개
   scene.load.spritesheet('platforms', 'platforms.png', { frameWidth: 96, frameHeight: 24 });
-  for (const part of ['item', 'body']) scene.load.image(`grapple-${part}`, `grapple_${part}.png`); // 중력건의 임시 그림
+  scene.load.image('gravity-item', 'gravity_item.png'); // 떠 있는 중력건
+  scene.load.image('gravity-body', 'gravity_body.png'); // 손에 든 중력건
+  scene.load.image('gravity-body-active', 'gravity_body_active.png'); // 힘을 쓰는 동안
+  scene.load.spritesheet('gravity-beam', 'gravity_beam.png', { frameWidth: 32, frameHeight: 12 });
+  scene.load.spritesheet('gravity-muzzle', 'gravity_muzzle.png', { frameWidth: 24, frameHeight: 24 });
+  scene.load.spritesheet('gravity-field', 'gravity_target_field.png', { frameWidth: 40, frameHeight: 40 });
+  scene.load.spritesheet('gravity-lock', 'gravity_lock_on.png', { frameWidth: 40, frameHeight: 40 });
+  scene.load.spritesheet('gravity-release', 'gravity_release.png', { frameWidth: 40, frameHeight: 40 });
   scene.load.spritesheet('penrose-particles', 'penrose_particles.png', { frameWidth: 16, frameHeight: 16 });
   scene.load.spritesheet('penrose-rings', 'penrose_rings.png', { frameWidth: 48, frameHeight: 48 });
 

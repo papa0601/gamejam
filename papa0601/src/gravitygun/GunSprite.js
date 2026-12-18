@@ -1,16 +1,21 @@
-// 손에 든 총 그림. 임시로 그래플링 훅 그림을 쓴다. 중력건 그림이 나오면 여기 ART만 바꾸면 된다.
+// 손에 든 총 그림
 // grip = 손잡이, muzzle = 총구 위치(그림 왼쪽 위에서, px)
-const ART = { texture: 'grapple-body', width: 39, height: 25, grip: [5, 18], muzzle: [38, 11] };
-const SCALE = 0.8;
+const ART = { width: 78, height: 51, grip: [12.5, 37.5], muzzle: [75.5, 23.5] };
+const SCALE = 0.5; // 주인공 그림과 같은 비율이라 픽셀 크기가 맞는다
 export const HAND_HEIGHT = 15; // 발에서 손까지(px)
 
 export class GunSprite {
   constructor(scene) {
-    this.image = scene.add.image(0, 0, ART.texture);
+    this.image = scene.add.image(0, 0, 'gravity-body');
   }
 
   setVisible(visible) {
     this.image.setVisible(visible);
+  }
+
+  // 힘을 쓰는 동안 밝게 빛난다.
+  setActive(active) {
+    this.image.setTexture(active ? 'gravity-body-active' : 'gravity-body');
   }
 
   // aim(화면 각도) 쪽을 겨눈다. 총구의 화면 위치를 돌려준다.

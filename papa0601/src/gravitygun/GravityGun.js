@@ -1,7 +1,8 @@
 import * as Phaser from 'phaser';
 import { playTone } from '../penrose/sound.js';
+import { GunFx } from './GunFx.js';
 import { GunSprite, HAND_HEIGHT } from './GunSprite.js';
-import { PULL_COLOR, PUSH_COLOR, drawBeam, drawReticle } from './beam.js';
+import { PULL_COLOR, PUSH_COLOR, drawReticle } from './reticle.js';
 import {
   AIM_SLACK, BREAK_RANGE, CATCH_SPEED, DOCK_GAP, DRAIN_AIR, DRAIN_GROUND, HOVER_FALL, PLATFORM_ACCEL, PLATFORM_SPEED,
   RANGE, RECOIL_ACCEL, RECOIL_SPEED, RECOVERED, REEL_ACCEL, REEL_SPEED, REGEN, STICKY_TIME,
@@ -62,6 +63,7 @@ export class GravityGun {
     this.scene = scene;
     this.platforms = platforms;
     this.lines = scene.add.graphics();
+    this.fx = new GunFx(scene);
     this.sprite = new GunSprite(scene);
     scene.input.mouse.disableContextMenu();
     this.reset();
@@ -76,8 +78,14 @@ export class GravityGun {
     this.energy = 1;
     this.empty = false; // 바닥나서 다시 차기를 기다리는 중인지
     this.armed = false; // 버튼을 새로 눌러야 다시 잡는다
-    this.time = 0;
     this.sinceHum = 0;
+    this.fx.reset();
+  }
+
+  // 잡은 발판에서 빔이 닿는 곳(블랙홀 기준)을 알려 주는 함수. 놓은 뒤에도 쓸 수 있다.
+  gripSpot() {
+    const { target, grip } = this;
+    return () => ({ angle: target.angle + grip / target.radius, radius: target.radius - 5 });
   }
 
   // 누르고 있는 버튼: 'pull', 'push' 또는 null
@@ -143,6 +151,7 @@ export class GravityGun {
     this.target = this.hovered;
     this.action = action;
     this.grip = Wrap(nearestOn(this.target, aim, 12).angle - this.target.angle) * this.target.radius; // 빔이 닿는 곳
+    this.fx.burst('lock', this.gripSpot(), action === 'pull');
     playTone(this.scene, 'triangle', 0.14, action === 'pull' ? 620 : 420, action === 'pull' ? 980 : 260, 0.08);
   }
 
@@ -154,6 +163,7 @@ export class GravityGun {
       player.glide = null;
       player.flung = true; // 끌려가던 기세가 남는다
     }
+    this.fx.burst('release', this.gripSpot(), this.action === 'pull');
     this.target = null;
     if (rearm) this.armed = false;
   }
@@ -265,14 +275,18 @@ export class GravityGun {
 
   // project(angle, radius) → 화면 위치, mouse: 화면에서의 마우스 위치
   draw(dt, player, zoom, project, mouse) {
-    this.time += dt;
     this.lines.clear();
     this.sprite.setVisible(this.owned && player.alive);
-    if (!this.owned || !player.alive) return;
+    if (!this.owned || !player.alive) {
+      this.fx.draw(dt, null, zoom, project);
+      return;
+    }
 
     const hand = project(player.angleAround, player.radius + HAND_HEIGHT);
     const { target } = this;
-    const grip = target && project(target.angle + this.grip / target.radius, target.radius - 5);
+    const spot = target && this.gripSpot()();
+    const grip = spot && project(spot.angle, spot.radius);
+    this.sprite.setActive(target !== null);
     const goal = grip ?? mouse;
     const muzzle = this.sprite.aim(hand, zoom, Math.atan2(goal.y - hand.y, goal.x - hand.x));
     player.setFlipX(goal.x < hand.x);
@@ -280,8 +294,10 @@ export class GravityGun {
     const aimed = target ?? this.hovered;
     const color = target ? (this.action === 'pull' ? PULL_COLOR : PUSH_COLOR) : 0xffffff;
     if (aimed) this.outline(aimed, color, target ? 1 : 0.7, zoom, project);
-    if (target) drawBeam(this.lines, muzzle, grip, { time: this.time, pull: this.action === 'pull', zoom });
-    drawReticle(this.lines, mouse.x, mouse.y, 15, this.empty || (this.tooFar && !target) ? DEAD_COLOR : aimed ? color : IDLE_COLOR);
+    const link = target && { from: muzzle, to: grip, pull: this.action === 'pull', held: true };
+    this.fx.draw(dt, link, zoom, project);
+    const dead = this.empty || (this.tooFar && !target);
+    drawReticle(this.lines, mouse.x, mouse.y, 15, dead ? DEAD_COLOR : aimed ? color : IDLE_COLOR);
     this.drawEnergy(mouse);
   }
 

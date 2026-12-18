@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
+import { GunFx } from '../gravitygun/GunFx.js';
 import { GunSprite, HAND_HEIGHT } from '../gravitygun/GunSprite.js';
-import { PULL_COLOR as CYAN, drawBeam, drawReticle } from '../gravitygun/beam.js';
+import { PULL_COLOR as CYAN, drawReticle } from '../gravitygun/reticle.js';
 import { playTone } from '../penrose/sound.js';
 import { STEP } from '../physics.js';
 import { EdgeBlur } from './EdgeBlur.js';
@@ -55,7 +56,8 @@ export class GunMoment {
 
     this.glow = scene.add.image(0, 0, 'glow').setTint(CYAN).setBlendMode(Phaser.BlendModes.ADD);
     this.lines = scene.add.graphics();
-    this.item = scene.add.image(0, 0, 'grapple-item'); // 임시 그림. 중력건 그림이 나오면 바꾼다
+    this.item = scene.add.image(0, 0, 'gravity-item');
+    this.fx = new GunFx(scene);
     this.sprite = new GunSprite(scene);
     scene.input.on('pointermove', () => (this.mouseMoved = true));
     scene.input.on('pointerdown', (pointer) => {
@@ -77,6 +79,7 @@ export class GunMoment {
     this.pulled = 0; // 주인공에게 끌려오는 정도(0~1)
     this.blur = 0; // 테두리 블러가 들어온 정도(0~1)
     this.edgeBlur.set(0);
+    this.fx.reset();
   }
 
   enter(state) {
@@ -177,6 +180,7 @@ export class GunMoment {
     // 가다가 손을 뗐다면 남은 거리만큼만 걸린다.
     const whole = this.target.start - this.spot.angle;
     this.share = Clamp((this.landing.angle - player.angleAround) / whole, 0.35, 1);
+    this.fx.burst('lock', () => this.anchor, true);
     this.scene.cameras.main.shake(140, 0.005);
     playTone(this.scene, 'triangle', PULL_TIME * this.share, 180, 720, 0.14);
   }
@@ -193,6 +197,7 @@ export class GunMoment {
   }
 
   arrive(player) {
+    this.fx.burst('release', () => this.anchor, true);
     player.speedAround = 150;
     player.fallSpeed = 200;
     player.peak = player.radius;
@@ -226,8 +231,10 @@ export class GunMoment {
     this.glow.setVisible(floating || this.state === 'offered');
     const aiming = this.busy && player.alive; // 그 뒤의 총은 GravityGun이 그린다
     this.sprite.setVisible(aiming);
+    this.link = null; // 이번 프레임에 그릴 빔
     if (floating) this.drawItem(zoom, project);
     else if (aiming) this.drawGun(player, zoom, project);
+    this.fx.draw(dt, this.link, zoom, project);
     this.drawBlur(dt, player, project);
   }
 
@@ -250,7 +257,7 @@ export class GunMoment {
     const y = at.y + shiver * Math.sin(this.clock * 120 + 1);
     const size = (150 + 25 * Math.sin(this.clock * 3) + 150 * pulled) * zoom;
     const lean = at.lean - 0.25 + 0.05 * shiver * Math.sin(this.clock * 80);
-    this.item.setPosition(x, y).setRotation(lean).setScale(zoom * (1.1 + 0.15 * pulled));
+    this.item.setPosition(x, y).setRotation(lean).setScale(zoom * (0.62 + 0.08 * pulled));
     this.glow.setPosition(x, y).setDisplaySize(size, size).setAlpha(0.75 + 0.25 * pulled);
   }
 
@@ -260,13 +267,14 @@ export class GunMoment {
     this.glow.setPosition(hand.x, hand.y).setDisplaySize(190 * zoom, 190 * zoom).setAlpha(0.5);
     const aim = this.state === 'offered' ? this.takeAim(hand, project) : angleTo(hand, anchor);
     const muzzle = this.sprite.aim(hand, zoom, aim);
+    this.sprite.setActive(this.state !== 'offered');
     if (this.state === 'offered') {
       this.drawLink(muzzle, anchor, zoom);
       return;
     }
     const reach = this.state === 'firing' ? Clamp(this.time / FIRE_TIME, 0, 1) : 1;
     const tip = { x: Linear(muzzle.x, anchor.x, reach), y: Linear(muzzle.y, anchor.y, reach) };
-    drawBeam(this.lines, muzzle, tip, { time: this.clock, pull: true, zoom });
+    this.link = { from: muzzle, to: tip, pull: true, held: reach === 1 };
   }
 
   // 총을 겨눌 화면 각도. 발판을 겨눈 채 좌클릭을 누르고 있으면 여기서 발사한다.
