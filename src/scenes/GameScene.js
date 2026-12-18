@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { PIECE_TOP, choosePieces, loadAssets } from '../assets.js';
+import { BackgroundDebris } from '../BackgroundDebris.js';
 import { speedToReach } from '../gravity.js';
 import { Opening } from '../opening/Opening.js';
 import { Booster } from '../penrose/Booster.js';
@@ -8,7 +9,7 @@ import { Impact } from '../penrose/Impact.js';
 import { ERGO_RADIUS } from '../penrose/tuning.js';
 import { STEP, hasPlatformBelow, jumpComesFirst } from '../physics.js';
 import { PLAYER_SCALE, Player } from '../Player.js';
-import { DEBRIS_SPOTS, PLATFORMS } from '../rings.js';
+import { DEBRIS_SPOTS, HOOK_SPOT, PLATFORMS } from '../rings.js';
 import backdropShader from '../shaders/backdrop.frag?raw';
 import blackHoleShader from '../shaders/blackhole.frag?raw';
 
@@ -43,6 +44,7 @@ export class GameScene extends Phaser.Scene {
     this.holeOnScreen = new Phaser.Geom.Circle();
 
     this.addShader('Backdrop', backdropShader);
+    this.backgroundDebris = new BackgroundDebris(this);
     this.world = this.add.container(); // 원점 = 블랙홀 중심
     const movers = PLATFORMS.map((platform, index) => this.createPlatform(platform, index));
     this.booster = this.createBooster();
@@ -149,6 +151,8 @@ export class GameScene extends Phaser.Scene {
     for (const object of [this.world, this.dust, this.front]) {
       object.setPosition(view.x, view.y).setRotation(-view.angle).setScale(view.zoom);
     }
+    const items = [...DEBRIS_SPOTS, HOOK_SPOT].map(({ angle, radius }) => this.project(angle, radius));
+    this.backgroundDebris.draw(this.clock, view, items);
     this.holeOnScreen.setTo(view.x, view.y, HOLE_SIZE * view.zoom);
 
     const lying = 12 * Math.abs(Math.sin(player.tilt)); // 누우면 몸 두께만큼 띄운다

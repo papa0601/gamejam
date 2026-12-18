@@ -56,6 +56,7 @@ http://localhost:5173 에서 열립니다.
 | `src/opening/CursorDemo.js` | 커서를 옮겨 좌클릭하는 시연 |
 | `src/opening/KeyPrompt.js` | 스페이스바 누르는 애니메이션 |
 | `src/assets.js`, `public/assets/` | 그림 파일, 프레임 구성, 발판 조각 조합 |
+| `src/BackgroundDebris.js` | 배경에 떠다니는 시설 조각. 개수, 밝기, 빠르기는 파일 맨 위 |
 | `src/physics.js`, `gravity.js` | 이동, 점프, 중력(궤적 미리보기도 같은 코드를 씀) |
 | `src/rings.js` | 발판, 잔해, 그래플링 훅 배치 |
 | `src/scenes/GameScene.js` | 카메라와 전체 연결 |

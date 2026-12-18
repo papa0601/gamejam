@@ -9,6 +9,14 @@ export function loadAssets(scene) {
   for (const part of ['item', 'body', 'head']) scene.load.image(`grapple-${part}`, `grapple_${part}.png`); // 그래플링 훅
   scene.load.spritesheet('penrose-particles', 'penrose_particles.png', { frameWidth: 16, frameHeight: 16 });
   scene.load.spritesheet('penrose-rings', 'penrose_rings.png', { frameWidth: 48, frameHeight: 48 });
+
+  // 배경에 떠다니는 조각과 거기 붙는 효과
+  scene.load.spritesheet('background-debris', 'background_debris.png', { frameWidth: 80, frameHeight: 60 });
+  for (const i of [1, 2, 3]) scene.load.image(`background-glass-${i}`, `background_glass_${i}.png`);
+  scene.load.spritesheet('micro-debris', 'micro_debris.png', { frameWidth: 16, frameHeight: 16 });
+  scene.load.spritesheet('flame-small', 'flame_small.png', { frameWidth: 12, frameHeight: 16 });
+  scene.load.spritesheet('flame-jet', 'flame_jet.png', { frameWidth: 24, frameHeight: 16 });
+  scene.load.spritesheet('electric-spark', 'electric_spark.png', { frameWidth: 16, frameHeight: 16 });
 }
 
 // 발판 조각: frame = platforms 시트의 번호, width = 밟을 수 있는 윗면 길이(px)
