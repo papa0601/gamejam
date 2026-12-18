@@ -1,0 +1,203 @@
+import * as Phaser from 'phaser';
+import { Player } from '../Player.js';
+import { ESCAPE_RADIUS, PLATFORMS, RINGS } from '../rings.js';
+import backdropShader from '../shaders/backdrop.frag?raw';
+import blackHoleShader from '../shaders/blackhole.frag?raw';
+
+const HOLE_SIZE = 310; // 블랙홀 반지름(px). 이 원에 닿으면 낙사한다.
+const START = { angle: 0, radius: RINGS[0].radius };
+const STEP = 1 / 60;
+
+// 카메라: 주인공을 따라 세상이 블랙홀을 축으로 돈다.
+// 바깥 고리로 갈수록 줌아웃해서 블랙홀이 늘 화면 아래에 남는다.
+const INNER_VIEW = { radius: RINGS[0].radius, zoom: 1, holeY: 690 };
+const OUTER_VIEW = { radius: RINGS.at(-1).radius, zoom: 0.76, holeY: 715 };
+const TURN_FOLLOW = 10; // 클수록 회전이 주인공에 바짝 붙는다
+const ZOOM_FOLLOW = 4;
+
+const PLATFORM_THICKNESS = 14;
+const SOLID_COLOR = 0x161a2e;
+const WARM_LIGHT = 0xff9a4a; // 블랙홀이 비추는 빛
+const COOL_LIGHT = 0xa9d4ff; // 탈출구가 비추는 빛
+
+export class GameScene extends Phaser.Scene {
+  constructor() {
+    super('GameScene');
+  }
+
+  create() {
+    this.createGlowTexture();
+    this.view = { x: this.scale.width / 2, y: 0, angle: 0, radius: 0, zoom: 1 };
+    this.holeOnScreen = new Phaser.Geom.Circle();
+
+    this.addShader('Backdrop', backdropShader, { uEscapeRadius: ESCAPE_RADIUS });
+    this.world = this.add.container(); // 원점 = 블랙홀 중심
+    PLATFORMS.forEach((platform) => this.createPlatform(platform));
+    this.addShader('BlackHole', blackHoleShader); // 발판보다 앞
+    this.createDust();
+
+    this.playerGlow = this.add
+      .image(0, 0, 'glow')
+      .setTint(COOL_LIGHT)
+      .setBlendMode(Phaser.BlendModes.ADD);
+    this.player = new Player(this);
+    this.leftover = 0;
+    this.restart();
+  }
+
+  update(time, delta) {
+    this.leftover += Math.min(delta / 1000, 0.1);
+    while (this.leftover >= STEP) {
+      this.leftover -= STEP;
+      this.simulate();
+    }
+    this.placeWorld();
+  }
+
+  simulate() {
+    const { player, view } = this;
+    if (player.alive) {
+      player.step(STEP, HOLE_SIZE);
+      if (player.centerRadius <= HOLE_SIZE) this.swallow();
+      else if (player.radius >= ESCAPE_RADIUS) this.restart(0xdcecff); // 탈출 성공. 다음 구역이 생기기 전까지는 처음으로.
+    }
+    view.angle += (player.angleAround - view.angle) * (1 - Math.exp(-TURN_FOLLOW * STEP));
+    if (player.alive) view.radius += (player.radius - view.radius) * (1 - Math.exp(-ZOOM_FOLLOW * STEP));
+  }
+
+  // 블랙홀 기준 위치를 화면 위치로 옮긴다.
+  placeWorld() {
+    const { view, player } = this;
+    const out = Phaser.Math.Clamp(
+      (view.radius - INNER_VIEW.radius) / (OUTER_VIEW.radius - INNER_VIEW.radius),
+      0,
+      1,
+    );
+    view.zoom = Phaser.Math.Linear(INNER_VIEW.zoom, OUTER_VIEW.zoom, out);
+    view.y = Phaser.Math.Linear(INNER_VIEW.holeY, OUTER_VIEW.holeY, out);
+
+    for (const object of [this.world, this.dust]) {
+      object.setPosition(view.x, view.y).setRotation(-view.angle).setScale(view.zoom);
+    }
+    this.holeOnScreen.setTo(view.x, view.y, HOLE_SIZE * view.zoom);
+
+    const lean = player.angleAround - view.angle;
+    const distance = player.centerRadius * view.zoom;
+    player.setPosition(view.x + Math.sin(lean) * distance, view.y - Math.cos(lean) * distance);
+    player.setRotation(lean);
+    player.setScale(view.zoom * player.stretch.x, view.zoom * player.stretch.y);
+    this.playerGlow
+      .setPosition(player.x, player.y)
+      .setDisplaySize(150 * view.zoom, 150 * view.zoom)
+      .setAlpha(0.45 * player.alpha);
+  }
+
+  // 낙사: 중심 쪽으로 길게 늘어나며 빨려 들어간다.
+  swallow() {
+    const { player } = this;
+    player.alive = false;
+    this.tweens.add({ targets: player.stretch, x: 0.1, y: 2.2, duration: 420, ease: 'Quad.easeIn' });
+    this.tweens.add({
+      targets: player,
+      radius: HOLE_SIZE * 0.5,
+      alpha: 0,
+      duration: 420,
+      ease: 'Quad.easeIn',
+      onComplete: () => this.restart(0x000000),
+    });
+  }
+
+  restart(fadeColor) {
+    this.player.respawn(START.angle, START.radius);
+    this.view.angle = START.angle;
+    this.view.radius = START.radius;
+    if (fadeColor === undefined) return;
+    const { red, green, blue } = Phaser.Display.Color.IntegerToColor(fadeColor);
+    this.cameras.main.fadeIn(350, red, green, blue);
+  }
+
+  addShader(name, fragmentSource, initialUniforms = {}) {
+    const { width, height } = this.scale;
+    const { view } = this;
+    const setupUniforms = (setUniform) => {
+      setUniform('uTime', this.time.now / 1000);
+      setUniform('uResolution', [width, height]);
+      setUniform('uCenter', [view.x, view.y]);
+      setUniform('uRadius', HOLE_SIZE);
+      setUniform('uZoom', view.zoom);
+      setUniform('uRotation', view.angle);
+    };
+    return this.add.shader(
+      { name, fragmentSource, initialUniforms, setupUniforms },
+      width / 2,
+      height / 2,
+      width,
+      height,
+    );
+  }
+
+  // 블랙홀로 빨려 들어가는 빛 먼지. 표면에 닿으면 사라진다.
+  createDust() {
+    const getRandomPoint = (point) => {
+      const angle = Math.random() * Math.PI * 2;
+      const radius = Phaser.Math.Between(450, 1000);
+      return point.setTo(Math.sin(angle) * radius, -Math.cos(angle) * radius);
+    };
+    this.dust = this.add.particles(0, 0, 'glow', {
+      emitZone: { type: 'random', source: { getRandomPoint } },
+      moveToX: 0,
+      moveToY: 0,
+      lifespan: { min: 5000, max: 9000 },
+      frequency: 45,
+      advance: 6000,
+      scale: { min: 0.03, max: 0.08 },
+      alpha: { values: [0, 0.7, 0.9] },
+      tint: [WARM_LIGHT, 0xffd9a8, COOL_LIGHT],
+      blendMode: Phaser.BlendModes.ADD,
+      deathZone: { type: 'onEnter', source: this.holeOnScreen },
+    });
+  }
+
+  createPlatform({ radius, start, end }) {
+    const bottom = radius - PLATFORM_THICKNESS;
+    // 블랙홀에 가까울수록 아랫면이 더 강하게 달궈진다.
+    const heat = Phaser.Math.Clamp(1.1 - (radius - HOLE_SIZE) / 400, 0.15, 1);
+
+    const glow = this.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
+    for (let i = 0; i < 10; i++) {
+      const inset = (i * 3) / radius; // 아래로 갈수록 좁혀 끝이 각지지 않게 한다
+      const alpha = heat * 0.4 * (1 - i / 10) ** 2;
+      this.fillBand(glow, bottom - 3 * (i + 1), bottom - 3 * i, start + inset, end - inset, WARM_LIGHT, alpha);
+    }
+
+    const solid = this.add.graphics();
+    this.fillBand(solid, bottom, radius, start, end, SOLID_COLOR, 1);
+    this.fillBand(solid, radius - 2, radius, start, end, COOL_LIGHT, 0.85);
+    this.fillBand(solid, bottom, bottom + 2, start, end, WARM_LIGHT, heat);
+    this.world.add([glow, solid]);
+  }
+
+  // 블랙홀을 감싼 호 모양의 띠
+  fillBand(graphics, inner, outer, start, end, color, alpha) {
+    const pieces = Math.ceil((end - start) / 0.04);
+    const at = (angle, radius) => [Math.sin(angle) * radius, -Math.cos(angle) * radius];
+    graphics.fillStyle(color, alpha);
+    for (let i = 0; i < pieces; i++) {
+      const from = start + ((end - start) * i) / pieces;
+      const to = start + ((end - start) * (i + 1)) / pieces;
+      graphics.fillTriangle(...at(from, inner), ...at(from, outer), ...at(to, outer));
+      graphics.fillTriangle(...at(from, inner), ...at(to, outer), ...at(to, inner));
+    }
+  }
+
+  createGlowTexture() {
+    const texture = this.textures.createCanvas('glow', 128, 128);
+    const gradient = texture.context.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gradient.addColorStop(0, 'rgba(255,255,255,1)');
+    gradient.addColorStop(0.3, 'rgba(255,255,255,0.35)');
+    gradient.addColorStop(1, 'rgba(255,255,255,0)');
+    texture.context.fillStyle = gradient;
+    texture.context.fillRect(0, 0, 128, 128);
+    texture.refresh();
+  }
+}
