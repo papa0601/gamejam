@@ -6,13 +6,13 @@ import { accelerate, limit, limitsAt, strengthToward } from './limits.js';
 import { PULL_COLOR, PUSH_COLOR, drawReticle } from './reticle.js';
 import {
   AIM_SLACK, BREAK_RANGE, CATCH_SPEED, CHARGE, DOCK_DROP, DOCK_GAP, DRAIN_AIR, DRAIN_GROUND, HOVER_FALL, JAM_SLOPE, JAM_UP,
-  PLATFORM_ACCEL, PLATFORM_SPEED, RANGE, RECOIL_ACCEL, RECOIL_SPEED, REEL_ACCEL, REEL_SPEED, STICKY_TIME,
+  PLATFORM_ACCEL, PLATFORM_SPEED, RANGE, RECOIL_ACCEL, RECOIL_SPEED, REEL_ACCEL, REEL_HOP, REEL_SAG, REEL_SIDE, REEL_SPEED, STICKY_TIME,
   WEAK_RANGE,
 } from './tuning.js';
 
 // 중력건. 발판을 겨누고 누르고 있는 동안 힘이 걸린다. 좌클릭은 당기기, 우클릭은 밀기.
-// - 땅에서: 발판이 움직인다. 당긴 가벼운 발판은 서 있는 발판 끝에 와서 붙는다.
-// - 공중에서: 무거운 발판이면 내가 끌려가거나 튕겨 나가고, 가벼운 발판이면 발밑으로 불러오거나 밀어낸다.
+// - 가벼운 조각: 조각이 움직인다. 땅에서 당기면 서 있는 발판 끝에 와서 붙고, 공중에서 당기면 발밑으로 온다.
+// - 나머지 모든 발판: 당기면 내가 끌려간다(땅에서도). 공중에서 밀면 내가 튕겨 나간다.
 // 에너지는 펜로즈를 쓰거나 에너지 셀을 주우면 찬다(charge). 펜로즈는 깊이 떨어질수록 많이 찬다.
 // 블랙홀에 가까우면 방향마다 힘이 약해진다(limits.js). 위로 끌어올리는 힘이 가장 먼저 꺾인다.
 // 팀원의 프로토타입(tina 폴더)에서 가져와 이 게임의 중력과 극좌표에 맞췄다.
@@ -126,7 +126,7 @@ export class GravityGun {
     if (!trigger) this.armed = true;
     this.look(dt, player, aim);
     if (this.target) {
-      const gone = this.reachTo(player, this.target) > this.rangeTo(this.target) * BREAK_RANGE;
+      const gone = !this.target.grabbable || this.reachTo(player, this.target) > this.rangeTo(this.target) * BREAK_RANGE;
       const boarded = player.grounded && player.standingOn === this.target;
       if (trigger !== this.action || gone || boarded) this.release(player, gone || boarded);
     } else if (trigger && this.armed && this.hovered && !this.empty) {
@@ -170,8 +170,8 @@ export class GravityGun {
     return Math.min(1, this.energy + CHARGE * strength);
   }
 
-  rangeTo({ weight }) {
-    return RANGE[weight] * Linear(WEAK_RANGE, 1, this.limits.side);
+  rangeTo({ weight, wave }) {
+    return RANGE[wave ? 'wave' : weight] * Linear(WEAK_RANGE, 1, this.limits.side);
   }
 
   reachTo(player, platform) {
@@ -246,13 +246,13 @@ export class GravityGun {
 
   pull(dt, player) {
     const { target } = this;
-    if (player.grounded) {
+    if (target.weight !== 'light') {
+      if (!(player.grounded && player.crouching)) this.reel(dt, player); // 낮은 터널 안에서는 끌려 올라가지 않는다
+    } else if (player.grounded) {
       const { around, out } = between(target, this.dock(player, target));
       this.drive(dt, around, out, PLATFORM_SPEED[target.weight] / Math.sqrt(target.mass), PLATFORM_ACCEL[target.weight]);
-    } else if (target.weight === 'light') {
-      this.callUnder(dt, player);
     } else {
-      this.reel(dt, player);
+      this.callUnder(dt, player);
     }
   }
 
@@ -297,7 +297,7 @@ export class GravityGun {
     this.drive(dt, around, out, CATCH_SPEED, PLATFORM_ACCEL.light * 3, speed);
   }
 
-  // 발판 위로 끌려간다. 제 힘이면 중력을 다 이기고, 위 출력이 약하면 그만큼 블랙홀 쪽으로 처진다.
+  // 발판 위로 끌려간다. 제 힘이면 중력을 다 이기고, 위 출력이 약하면 조금 처지고 위로는 오르지 못한다.
   reel(dt, player) {
     const feet = { angle: player.angleAround, radius: player.radius };
     const spot = nearestOn(this.target, feet, EDGE);
@@ -309,16 +309,18 @@ export class GravityGun {
       player.peak = player.radius;
       return;
     }
+    if (player.grounded) player.fallSpeed = -REEL_HOP;
     player.reeling = true;
     player.speedAround += player.carry;
     player.carry = 0;
-    player.glide = 1 - this.limits.up;
+    player.glide = Math.min(REEL_SAG, 1 - this.limits.up);
     player.launched = false;
     player.jumpHold = 0;
     const speed = Math.min(REEL_SPEED, 160 + distance * FOLLOW) / distance;
     this.heading = { around, out };
     const now = { around: player.speedAround, out: -player.fallSpeed };
-    const next = accelerate(now, { around: around * speed, out: out * speed }, REEL_ACCEL * dt, this.limits);
+    const limits = { ...this.limits, side: Math.max(REEL_SIDE, this.limits.side) };
+    const next = accelerate(now, { around: around * speed, out: out * speed }, REEL_ACCEL * dt, limits);
     player.speedAround = next.around;
     player.fallSpeed = -next.out;
   }

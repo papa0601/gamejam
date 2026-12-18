@@ -49,7 +49,8 @@ export class Opening {
     const reached = PLATFORMS.indexOf(this.checkpoint);
     for (const platform of PLATFORMS.slice(reached + 1)) {
       const open = platform.fork === this.checkpoint.name && (!platform.secret || this.scene.lab.found);
-      const near = platform.fork ? open : platform.home.angle - this.checkpoint.home.angle < AHEAD;
+      const close = platform.home.angle - this.checkpoint.home.angle < AHEAD && (!platform.veiled || this.scene.lab.opened);
+      const near = platform.fork ? open : close;
       if (near && platform.radius === Infinity) platform.reset();
       else if (!near) platform.vanish();
     }

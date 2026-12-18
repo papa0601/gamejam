@@ -17,7 +17,7 @@ export const WEAK_RANGE = 0.6; // 옆 출력이 0에 가까울 때 사거리가 
 export const JAM_UP = 0.3; // 위 출력이 이보다 약한 곳에서(저궤도)
 export const JAM_SLOPE = 0.5; // 힘의 방향이 이만큼 위를 향하면(0 = 옆, 1 = 바로 위). 0.5면 30도보다 가파를 때
 
-export const RANGE = { fixed: 600, heavy: 600, light: 740 }; // 제 힘일 때 겨눌 수 있는 거리(px). fixed는 중력파 발판이고, 나머지 움직이지 않는 발판은 잡히지 않는다
+export const RANGE = { fixed: 340, wave: 600, heavy: 600, light: 740 }; // 제 힘일 때 겨눌 수 있는 거리(px). wave = 중력파 발판, fixed = 나머지 움직이지 않는 발판. fixed를 늘리면 합치기와 펜로즈를 건너뛸 수 있게 된다
 export const BREAK_RANGE = 1.25; // 잡은 뒤 이 배율만큼 멀어지면 끊긴다
 export const AIM_SLACK = 110; // 조준이 발판에서 이만큼 벗어나도 잡는다(px)
 export const STICKY_TIME = 0.14; // 조준이 잠깐 벗어나도 겨눈 발판을 기억하는 시간(초)
@@ -33,6 +33,9 @@ export const HOVER_FALL = 240; // 가벼운 발판을 당기는 동안 주인공
 // 공중에서 무거운 발판으로 끌려갈 때
 export const REEL_SPEED = 660; // px/s
 export const REEL_ACCEL = 3600; // px/s²
+export const REEL_SIDE = 0.55; // 블랙홀 가까이에서도 옆으로는 적어도 이만큼의 힘으로 끌려간다(0~1). 위로 오르는 힘은 LIMITS 그대로다
+export const REEL_HOP = 230; // 땅에서 당기기 시작할 때 떠오르는 빠르기(px/s)
+export const REEL_SAG = 0.25; // 끌려가는 동안 남는 중력의 한도(비율). 크면 블랙홀 가까이에서 끌려가다 떨어진다
 
 // 공중에서 밀어낸 반동. 무거운 발판을 밀수록 세다
 export const RECOIL_ACCEL = { fixed: 2900, heavy: 2900, light: 1300 }; // px/s²

@@ -9,14 +9,16 @@ const RAD = Math.PI / 180;
 //   날아서 건너는 발판: after = 같은 틈을 각도로(도), width = 폭(도)
 //   radius = 블랙홀 중심에서 발판 윗면까지(px)
 //   aside = 길옆 발판. 다음 발판의 틈은 이 발판을 건너뛰고 잰다
-//   weight = 'light' | 'heavy', 없으면 움직이지 않고 중력건에 잡히지도 않는 발판
+//   weight = 'light' | 'heavy', 없으면 움직이지 않는 발판. 중력건에는 모두 잡힌다
 //   part = 잔해가 떠 있는 곳. 발판 오른쪽 끝에서 잰 거리(px) 목록. 없으면 여기서는 펜로즈를 쓸 수 없다
 //   cell = 에너지 셀이 떠 있는 곳(gimmicks/Cells.js). [발판 오른쪽 끝에서 잰 거리, 윗면에서 잰 높이](px)의 목록
 //   step = 징검다리. 밟아도 다시 시작할 곳이 되지 않는다
 //   orbit = 레일을 따라 도는 발판들(gimmicks/Orbit.js). cars = 개수, every = 발판과 발판의 왼쪽 끝 사이(px), rush = 빠르기의 배율(부푼 블랙홀에 쫓길 때는 더 빨리 돈다). 틈은 레일의 양 끝에서 잰다
 //   wave = 중력파에 밀리는 발판(gimmicks/GravityWave.js)
 //   shelter = 낮은 터널이 놓인 발판. sink = 올라서 있는 동안 가라앉는 빠르기(px/s), dive = 튀어 오르는 길에 잔해가 있는지(gimmicks/Shelter.js)
+//   wide = 건너편이 멀다. 여기서는 카메라가 물러나 있다
 //   fork = 이 발판에 서야 나타나는 출구(chase/endings.js), secret = 관측실의 기록도 찾아야 나타나는 출구
+//   veiled = 조각 셋을 합쳐야 나타나는 샛길(gimmicks/Lab.js)
 // 지나온 발판은 무너진다(opening/Opening.js). 그래서 한 바퀴 넘게 돌아도 다이빙할 길이 비어 있다.
 const ROUTE = [
   // 1. 점프와 펜로즈
@@ -42,7 +44,7 @@ const ROUTE = [
   // 3. 쉘터. 배우기: 가라앉지 않고, 튀어 오르면 넓은 발판에 내려앉는다
   { name: 'shelterA', radius: 560, after: 11, width: 36, shelter: { sink: 0 } },
   { name: 'landing', radius: 550, after: 2, width: 40, part: [-28] },
-  { name: 'shelf', radius: 590, after: 34, width: 24 }, // 펜로즈로 건넌다
+  { name: 'shelf', radius: 590, after: 42, width: 24 }, // 펜로즈로 건넌다
   { name: 'stepD1', radius: 585, gap: 130, long: 85, step: true },
   { name: 'stepD2', radius: 560, gap: 150, long: 75, step: true },
   { name: 'stepD3', radius: 600, gap: 130, long: 75, step: true },
@@ -59,21 +61,22 @@ const ROUTE = [
   { name: 'raftA', radius: 1100, after: 38, width: 4.5, weight: 'light' },
   { name: 'raftB', radius: 1140, after: 17, width: 4.5, weight: 'light' },
 
-  // 4. 조각 합치기. 배우기: 작은 조각 하나로는 힘이 모자라고, 둘을 합쳐야 다음 발판에 오른다
-  { name: 'blockC', radius: 1170, after: 13, width: 17.4, weight: 'heavy', cell: [[-110, 60]] },
-  { name: 'chipA', radius: 1150, gap: 110, long: 75, weight: 'light', aside: true, step: true },
-  { name: 'chipB', radius: 1175, gap: 250, long: 75, weight: 'light', aside: true, step: true },
-  { name: 'blockM', radius: 1265, gap: 345, long: 290, cell: [[-100, 60]] },
-  //    시험: 흩어진 조각이 셋. 둘이면 건너고, 셋을 다 합치면 더 높은 곳에 닿는다
-  { name: 'chipC', radius: 1215, gap: 90, long: 75, weight: 'light', aside: true, step: true },
-  { name: 'chipD', radius: 1270, gap: 150, long: 75, weight: 'light', aside: true, step: true },
-  { name: 'chipE', radius: 1195, gap: 215, long: 75, weight: 'light', aside: true, step: true },
-  { name: 'blockN', radius: 1350, gap: 350, long: 280 },
-  //    샛길: 셋을 합친 조각에서만 닿는다. 궤도 레일을 타고 관측실(gimmicks/Lab.js)에 들렀다가 blockW로 내려온다
-  { name: 'sideA', radius: 1418, gap: -740, long: 90, aside: true, step: true },
-  { name: 'sideB', radius: 1520, gap: -603, long: 90, aside: true, step: true },
-  { name: 'orbitS', radius: 1570, gap: -470, long: 100, aside: true, orbit: { cars: 3, every: 290, rush: 1.6 } },
-  { name: 'lab', radius: 1610, gap: 600, long: 380, aside: true },
+  // 4. 조각 합치기. 조각이 틈 아래에 숨어 있어, 끌어 올려 합쳐야 발판 끝이 길어진다. 거기서 뛰어야 중력건이 다음 발판에 닿는다
+  //    틈은 맨 끝에서 뛰어 당겨도(fixed 사거리) 닿지 않을 만큼 넓다
+  { name: 'blockC', radius: 1170, after: 13, width: 17.4, weight: 'heavy', cell: [[-110, 60]], wide: true },
+  { name: 'chipA', radius: 1060, gap: 40, long: 75, weight: 'light', aside: true, step: true },
+  { name: 'chipB', radius: 975, gap: 60, long: 75, weight: 'light', aside: true, step: true },
+  { name: 'blockM', radius: 1250, gap: 695, long: 290, cell: [[-100, 60]], wide: true },
+  //    시험: 흩어진 조각이 셋. 둘이면 건너고, 셋을 다 합치면 샛길이 드러난다
+  { name: 'chipC', radius: 1145, gap: 40, long: 75, weight: 'light', aside: true, step: true },
+  { name: 'chipD', radius: 1060, gap: 70, long: 75, weight: 'light', aside: true, step: true },
+  { name: 'chipE', radius: 985, gap: 20, long: 75, weight: 'light', aside: true, step: true },
+  { name: 'blockN', radius: 1335, gap: 710, long: 280 },
+  //    샛길: 셋을 다 합치면 드러난다. 궤도 레일을 타고 관측실(gimmicks/Lab.js)에 들렀다가 blockW로 내려온다
+  { name: 'sideA', radius: 1418, gap: -740, long: 90, aside: true, step: true, veiled: true },
+  { name: 'sideB', radius: 1520, gap: -603, long: 90, aside: true, step: true, veiled: true },
+  { name: 'orbitS', radius: 1570, gap: -470, long: 100, aside: true, veiled: true, orbit: { cars: 3, every: 290, rush: 1.6 } },
+  { name: 'lab', radius: 1610, gap: 600, long: 380, aside: true, veiled: true },
 
   // 5. 중력파. 배우기: 아래에 그물 발판이 있어 떨어져도 다시 올라온다
   { name: 'waveA', radius: 1190, gap: 170, long: 170, wave: true, step: true },
@@ -141,7 +144,7 @@ for (const { radius, after, width, gap, long, aside, part = [], cell = [], orbit
   if (orbit) {
     const cars = Array.from({ length: orbit.cars }, (_, i) => {
       const left = start + (i * orbit.every) / radius;
-      return new Platform({ name: `${rest.name}-${i}`, radius, arc: [left, left + long / radius], step: true });
+      return new Platform({ ...rest, name: `${rest.name}-${i}`, radius, arc: [left, left + long / radius], step: true });
     });
     PLATFORMS.push(...cars);
     ORBITS.push({ name: rest.name, radius, start, length, long, every: orbit.every, rush: orbit.rush ?? 1, cars });

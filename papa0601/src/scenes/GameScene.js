@@ -188,7 +188,7 @@ export class GameScene extends Phaser.Scene {
     );
     view.reach += (reach - view.reach) * (1 - Math.exp(-REACH_FOLLOW * STEP));
     view.lookDown += (Number(this.hole.swelling) - view.lookDown) * (1 - Math.exp(-LOOK_DOWN_FOLLOW * STEP));
-    const running = !player.launched && !player.flung && !booster.held && !this.hole.active;
+    const running = !player.launched && !player.flung && !booster.held && !this.hole.active && !opening.checkpoint.wide;
     view.close += (Number(running) - view.close) * (1 - Math.exp(-CLOSE_FOLLOW * STEP));
     if (player.alive) view.radius += (player.radius - view.radius) * (1 - Math.exp(-ZOOM_FOLLOW * STEP));
   }
