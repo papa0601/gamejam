@@ -3,6 +3,7 @@ import { choosePieces, loadAssets } from '../assets.js';
 import { BackgroundDebris } from '../BackgroundDebris.js';
 import { Chase } from '../chase/Chase.js';
 import { Ending } from '../chase/Ending.js';
+import { Exits } from '../chase/Exits.js';
 import { ReactionToggle } from '../ReactionToggle.js';
 import { GravityWave } from '../gimmicks/GravityWave.js';
 import { Shelter } from '../gimmicks/Shelter.js';
@@ -69,9 +70,11 @@ export class GameScene extends Phaser.Scene {
     this.waveStarts = ['blockC', 'waveA', 'waveB'].map(findPlatform); // 여기서 다시 시작하는 동안 물결이 보인다
     this.gun = new GravityGun(this, PLATFORMS);
     new ReactionToggle(this); // 테스트용
-    this.exitGlow = this.createExitGlow();
-    this.ending = new Ending(this, findPlatform('exit'));
+    this.fork = findPlatform('blockG'); // 세 출구로 갈라지는 발판
+    this.exits = new Exits(this, this.fork);
+    this.ending = new Ending(this);
     this.input.keyboard.addKey('R').on('down', () => this.beginAgain());
+    this.input.keyboard.addKey('SPACE').on('down', () => this.ending.ready && this.backToFork());
     this.leftover = 0;
     this.clock = 0; // 별과 블랙홀이 움직이는 시간(초). 중력건을 얻는 장면에서 함께 느려진다
     this.restart();
@@ -94,6 +97,7 @@ export class GameScene extends Phaser.Scene {
     const project = (angle, radius) => this.project(angle, radius);
     this.opening.draw(delta / 1000, this.player, this.booster, this.view.zoom, project);
     this.gun.draw(delta / 1000, this.player, this.view.zoom, project, this.mouse, this.booster.preview ? this.booster.power(this.player) : 0);
+    this.exits.draw(this.clock, this.view.zoom, this.ending.done ? null : this.opening.checkpoint, project);
     this.ending.draw(delta / 1000);
   }
 
@@ -209,7 +213,6 @@ export class GameScene extends Phaser.Scene {
       .setTint(danger > 0 ? DANGER_LIGHT : COOL_LIGHT)
       .setDisplaySize(glowSize, glowSize)
       .setAlpha(0.45 * player.alpha);
-    this.placeExitGlow();
     this.booster.draw(player, view.zoom, (angle, radius) => this.project(angle, radius));
   }
 
@@ -258,6 +261,13 @@ export class GameScene extends Phaser.Scene {
     this.hole.calm();
     this.ending.begin();
     this.restart();
+  }
+
+  // 끝 화면에서 갈림길로 돌아가 다른 출구를 고른다.
+  backToFork() {
+    this.ending.resume();
+    this.opening.checkpoint = this.fork;
+    this.restart(0x000000);
   }
 
   // 마지막으로 밟은 발판에서 다시
@@ -349,24 +359,6 @@ export class GameScene extends Phaser.Scene {
         image.setPosition(Math.sin(middle) * radius, -Math.cos(middle) * radius).setRotation(middle);
       }
     };
-  }
-
-  // 출구 발판 위로 솟은 빛기둥(임시 그림)
-  createExitGlow() {
-    return [1, 0.45].map((width) =>
-      this.add.image(0, 0, 'glow').setTint(width === 1 ? COOL_LIGHT : 0xffffff).setBlendMode(Phaser.BlendModes.ADD),
-    );
-  }
-
-  placeExitGlow() {
-    const exit = findPlatform('exit');
-    const { zoom } = this.view;
-    const { x, y, lean } = this.project(exit.angle, exit.radius + 120);
-    const pulse = 1 + 0.06 * Math.sin(this.clock * 3);
-    this.exitGlow.forEach((glow, i) => {
-      glow.setVisible(exit.radius !== Infinity).setPosition(x, y).setRotation(lean);
-      glow.setDisplaySize((i === 0 ? 260 : 90) * zoom * pulse, (i === 0 ? 620 : 480) * zoom).setAlpha(i === 0 ? 0.6 : 0.8);
-    });
   }
 
   createGlowTexture() {

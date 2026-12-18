@@ -48,7 +48,8 @@ http://localhost:5173 에서 열립니다.
 9. 그 위는 무거운 발판마다 잔해가 떠 있습니다. 깊이 떨어져 펜로즈로 솟으면 중력건 에너지가 차고, 그 에너지로 다음 무거운 발판까지 날아갑니다. 모자라면 중간의 가벼운 발판을 발밑으로 불러 한 번 더 뜁니다.
 10. 세 번째 무거운 발판(`blockC`)에는 잔해가 없습니다. 중력파가 발판 사이를 좁혀 줄 때 맞춰 뛰어 `waveA`, `waveB`를 지나 `blockD`로 건넙니다.
 11. `blockD`를 밟으면 블랙홀이 부풀어 올라 쫓아옵니다. 보라색 띠도 함께 올라와서, 그 띠에 뛰어들어 펜로즈로 도망칩니다.
-12. 빛기둥이 선 출구에 내려서면 걸린 시간과 죽은 횟수가 나오고, R로 처음부터 다시 합니다.
+12. 마지막 무거운 발판(`blockG`)에서 길이 세 출구로 갈라집니다. 위로 높이 솟으면 L2 귀환, 도는 방향 앞(오른쪽)은 L4 조우, 뒤(왼쪽)는 L5 종결입니다.
+13. 출구에 내려서면 결말, 걸린 시간, 죽은 횟수가 나옵니다. Space로 갈림길에 돌아가 다른 출구를 고르거나, R로 처음부터 다시 합니다.
 
 총을 얻은 뒤로 지나온 발판은 무너져 블랙홀로 떨어집니다. 되돌아갈 수 없고, 다이빙할 길은 늘 비어 있습니다.
 
@@ -74,7 +75,9 @@ http://localhost:5173 에서 열립니다.
 | `src/gravitygun/limits.js` | 높이별, 방향별 출력 계산. Phaser 없이도 쓸 수 있음 |
 | `src/gravitygun/GunSprite.js`, `GunFx.js`, `reticle.js` | 손에 든 총, 빔과 잡는 효과, 조준선 |
 | `src/chase/tuning.js` | **추격 조절값**: 시작 거리(`HEAD_START`), 쫓아오는 빠르기(`RISE_SPEED`), 멀어졌을 때 빠르기(`FAR_GAP`, `FAR_SPEED`) |
-| `src/chase/Chase.js`, `Ending.js` | 부풀어 오르는 블랙홀, 끝 화면 |
+| `src/chase/Chase.js` | 부풀어 오르는 블랙홀 |
+| `src/chase/endings.js` | **세 결말의 이름, 색, 글** |
+| `src/chase/Exits.js`, `Ending.js` | 출구의 빛과 이름표, 끝 화면 |
 | `src/gimmicks/tuning.js` | **조석, 쉘터, 중력파 조절값** |
 | `src/gimmicks/Shelter.js`, `tidal.js` | 웅크려 지나는 낮은 터널, 몸이 늘어나는 정도 |
 | `src/gimmicks/GravityWave.js` | 발판 사이를 좁혔다 넓히는 물결 |

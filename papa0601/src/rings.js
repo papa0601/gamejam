@@ -34,7 +34,10 @@ const MAP = {
   blockE: { radius: 1400, arc: [769.5, 784], weight: 'heavy' },
   blockF: { radius: 1580, arc: [826.5, 839], weight: 'heavy' },
   blockG: { radius: 1760, arc: [877.5, 888.7], weight: 'heavy' },
-  exit: { radius: 1940, arc: [922.5, 930.5] }, // 출구
+  // 갈림길: blockG에서 세 출구로 갈라진다(chase/endings.js)
+  exitBehind: { radius: 1940, arc: [835.7, 843.7] }, // 왼쪽으로 다이빙
+  exitHome: { radius: 2200, arc: [903, 909] }, // 위. 깊이 떨어져 높이 솟아야 닿는다
+  exitAhead: { radius: 1940, arc: [922.5, 930.5] }, // 오른쪽으로 다이빙
 };
 
 // 부스터에 쓰는 잔해: 각도(도), 높이의 기준이 되는 발판 높이, 무거운지
@@ -50,6 +53,7 @@ const DEBRIS = [
   { degrees: 783.2, radius: 1400 },
   { degrees: 838.3, radius: 1580 },
   { degrees: 888.1, radius: 1760 },
+  { degrees: 878.1, radius: 1760 }, // 왼쪽 출구로 가는 길
 ];
 
 // 중력건이 떠 있는 곳. 세 번째 발판에서 앞으로 뛰어내려 솟을 때 지나는 길 옆이고,
