@@ -29,6 +29,9 @@ const COOL_LIGHT = 0xa9d4ff; // 주인공 둘레의 빛
 const DANGER_TINT = 0xff7060; // 위험할 때 몸에 입히는 색
 const DANGER_LIGHT = 0xff5040; // 삼켜지기 직전
 
+// 발판 무게를 구분하는 임시 색. 무게별 그림이 나오면 뺀다.
+const WEIGHT_TINT = { fixed: 0xffffff, heavy: 0xe0955a, light: 0x8fe9ff };
+
 export class GameScene extends Phaser.Scene {
   constructor() {
     super('GameScene');
@@ -46,7 +49,7 @@ export class GameScene extends Phaser.Scene {
     this.addShader('Backdrop', backdropShader);
     this.backgroundDebris = new BackgroundDebris(this);
     this.world = this.add.container(); // 원점 = 블랙홀 중심
-    const movers = PLATFORMS.map((platform, index) => this.createPlatform(platform, index));
+    this.platformArt = PLATFORMS.map((platform, index) => this.createPlatform(platform, index));
     this.booster = this.createBooster();
     this.impact = new Impact(this);
     this.addShader('BlackHole', blackHoleShader, { uErgoRadius: ERGO_RADIUS }); // 발판보다 앞
@@ -60,7 +63,7 @@ export class GameScene extends Phaser.Scene {
     this.boostFx = new BoostFx(this, this.front);
     this.player = new Player(this);
     this.children.bringToTop(this.booster.hud);
-    this.opening = new Opening(this, movers[0]);
+    this.opening = new Opening(this);
     this.input.keyboard.addKey('R').on('down', () => this.beginAgain());
     this.leftover = 0;
     this.clock = 0; // 별과 블랙홀이 움직이는 시간(초). 훅 장면에서 함께 느려진다
@@ -95,6 +98,7 @@ export class GameScene extends Phaser.Scene {
       this.flightApex = boosted.apex ?? 0;
     }
     const carried = opening.step(dt, player);
+    this.stepPlatforms(dt);
     if (player.alive && !carried) {
       player.step(dt, HOLE_SIZE);
       if (player.centerRadius <= HOLE_SIZE) this.swallow();
@@ -113,6 +117,14 @@ export class GameScene extends Phaser.Scene {
     );
     view.reach += (reach - view.reach) * (1 - Math.exp(-REACH_FOLLOW * STEP));
     if (player.alive) view.radius += (player.radius - view.radius) * (1 - Math.exp(-ZOOM_FOLLOW * STEP));
+  }
+
+  stepPlatforms(dt) {
+    const { player } = this;
+    const landing = player.grounded && player.standingOn;
+    if (landing && landing !== this.landedOn) landing.landedOn();
+    this.landedOn = landing;
+    for (const platform of PLATFORMS) platform.step(dt, platform === landing);
   }
 
   createBooster() {
@@ -153,6 +165,7 @@ export class GameScene extends Phaser.Scene {
     }
     const items = [...DEBRIS_SPOTS, HOOK_SPOT].map(({ angle, radius }) => this.project(angle, radius));
     this.backgroundDebris.draw(this.clock, view, items);
+    for (const place of this.platformArt) place();
     this.holeOnScreen.setTo(view.x, view.y, HOLE_SIZE * view.zoom);
 
     const lying = 12 * Math.abs(Math.sin(player.tilt)); // 누우면 몸 두께만큼 띄운다
@@ -206,7 +219,9 @@ export class GameScene extends Phaser.Scene {
 
   // 마지막으로 밟은 발판에서 다시
   restart(fadeColor) {
+    for (const platform of PLATFORMS) if (platform.movable) platform.reset();
     const { start } = this.opening;
+    this.landedOn = null; // 지난 스텝에 서 있던 발판
     this.player.respawn(start.angle, start.radius);
     this.booster.reset();
     this.impact.reset();
@@ -265,32 +280,27 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  // 조각 그림을 호를 따라 이어 붙인다. 밟는 면이 radius에 오도록 놓는다.
-  // 돌려주는 함수에 새 radius를 주면 그림이 그 높이로 옮겨 간다.
-  createPlatform({ radius, start, end }, index) {
-    const { pieces, scale } = choosePieces((end - start) * radius, index);
-    const placed = [];
-    let angle = start;
-    for (const { frame, width } of pieces) {
-      const half = (width * scale) / radius / 2;
-      const middle = angle + half;
-      const piece = this.add
-        .image(0, 0, 'platforms', frame)
-        .setOrigin(0.5, PIECE_TOP)
-        .setRotation(middle)
-        .setScale(scale);
-      this.world.add(piece);
-      placed.push({ piece, middle });
-      angle += half * 2;
-    }
-    const moveTo = (height) => {
-      for (const { piece, middle } of placed) {
-        piece.setVisible(height !== Infinity);
-        if (piece.visible) piece.setPosition(Math.sin(middle) * height, -Math.cos(middle) * height);
+  // 조각 그림을 호를 따라 이어 붙인다. 돌려주는 함수를 부르면 발판의 지금 위치로 그림을 옮긴다.
+  createPlatform(platform, index) {
+    const { pieces, scale } = choosePieces(platform.length, index);
+    const tint = WEIGHT_TINT[platform.weight];
+    let left = -platform.length / 2;
+    const placed = pieces.map(({ frame, width }) => {
+      const image = this.add.image(0, 0, 'platforms', frame).setOrigin(0.5, PIECE_TOP).setScale(scale).setTint(tint);
+      this.world.add(image);
+      const offset = left + (width * scale) / 2; // 발판 가운데에서 조각 가운데까지(px)
+      left += width * scale;
+      return { image, offset };
+    });
+    return () => {
+      const { angle, radius } = platform;
+      for (const { image, offset } of placed) {
+        image.setVisible(radius !== Infinity);
+        if (!image.visible) continue;
+        const middle = angle + offset / radius;
+        image.setPosition(Math.sin(middle) * radius, -Math.cos(middle) * radius).setRotation(middle);
       }
     };
-    moveTo(radius);
-    return moveTo;
   }
 
   createGlowTexture() {

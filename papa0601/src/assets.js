@@ -43,6 +43,8 @@ const LAYOUTS = [
   [harvester, truss, harvester],
   [corridor, truss, harvester],
   [bridge, harvester, truss],
+  [truss, truss],
+  [walkway, truss],
 ];
 
 export function choosePieces(length, variant) {

@@ -36,6 +36,7 @@ export const centerRadius = (body) => body.radius + BODY_HEIGHT / 2;
 
 // input: { direction: -1 | 0 | 1, jumpHeld }
 export function stepBody(body, dt, holeSize, input) {
+  ride(body);
   control(body, dt, blackHolePull(holeSize, centerRadius(body)), input);
   move(body, dt);
 }
@@ -49,6 +50,14 @@ export function launchBody(body, speed) {
   body.coyote = 0;
   body.jumpBuffer = 0;
   body.jumpHold = 0;
+}
+
+// 움직이는 발판 위에 서 있으면 함께 움직인다.
+function ride(body) {
+  if (!body.grounded || !body.standingOn) return;
+  const { moved } = body.standingOn;
+  body.angleAround += moved.angle;
+  body.radius += moved.radius;
 }
 
 function control(body, dt, gravity, { direction, jumpHeld }) {
@@ -90,7 +99,8 @@ function move(body, dt) {
 
   // 발판은 위에서 내려올 때만 밟힌다. 아래에서는 뚫고 올라간다.
   for (const platform of PLATFORMS) {
-    const crossed = before >= platform.radius && body.radius <= platform.radius;
+    // 올라오는 발판이 발을 지나친 때도 밟은 것으로 친다.
+    const crossed = before >= Math.min(platform.radiusBefore, platform.radius) && body.radius <= platform.radius;
     if (crossed && isOver(platform, body.angleAround, BODY_WIDTH / 2)) {
       body.radius = platform.radius;
       body.peak = platform.radius;

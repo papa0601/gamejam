@@ -14,12 +14,9 @@ const HOOK_COLOR = 0x34e9ed;
 // 게임 첫 장면: 가라앉는 시설 조각에서 눈뜨기 → 첫 펜로즈 → 몇 번의 다이빙 → 그래플링 훅
 // 죽으면 마지막으로 밟은 발판에서 바로 다시 시작한다.
 export class Opening {
-  // moveWreck(radius): 가라앉는 조각의 그림을 옮기는 함수
-  constructor(scene, moveWreck) {
+  constructor(scene) {
     this.scene = scene;
-    this.moveWreck = moveWreck;
     this.wreck = findPlatform('wreck');
-    this.wreckHeight = this.wreck.radius;
     this.hook = new HookMoment(scene, HOOK_SPOT, findPlatform('beyond'));
     this.prompt = new KeyPrompt(scene);
     this.cursor = new CursorDemo(scene);
@@ -46,7 +43,7 @@ export class Opening {
   restart(player) {
     if (this.checkpoint === this.wreck) {
       this.sinking = 0;
-      this.placeWreck(this.wreckHeight);
+      this.wreck.reset();
     }
     if (this.hook.state !== 'done') this.hook.reset();
     player.radius = player.peak = this.start.radius;
@@ -92,13 +89,9 @@ export class Opening {
     if (this.waking !== null || this.wreck.radius === Infinity) return;
     this.sinking += dt;
     const t = this.sinking;
-    const radius = this.wreckHeight - SINK_SPEED * (t + t ** 3 / (3 * SINK_RAMP ** 2));
-    this.placeWreck(radius > 270 ? radius : Infinity); // 삼켜지면 없는 발판이 된다
-  }
-
-  placeWreck(radius) {
-    this.wreck.radius = radius;
-    this.moveWreck(radius);
+    const radius = this.wreck.home.radius - SINK_SPEED * (t + t ** 3 / (3 * SINK_RAMP ** 2));
+    this.wreck.radius = radius > 270 ? radius : Infinity; // 삼켜지면 없는 발판이 된다
+    this.wreck.radiusBefore = this.wreck.radius;
   }
 
   draw(dt, player, booster, zoom, project) {
