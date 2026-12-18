@@ -27,6 +27,8 @@ export class Platform {
     this.wave = wave;
     this.shelter = shelter;
     this.fork = fork;
+    this.drift = 0; // 늘 흘러가는 빠르기(px/s). 여기서 뛰면 물려받는다(gimmicks/Orbit.js)
+    this.path = null; // 정해진 길로 움직이면, 지금부터 몇 초 뒤의 각도를 알려 주는 함수
     this.length = (arc[1] - arc[0]) * radius;
     this.home = { angle: (arc[0] + arc[1]) / 2, radius };
     this.reset();
@@ -52,6 +54,11 @@ export class Platform {
   vanish() {
     this.reset();
     this.radius = this.radiusBefore = Infinity;
+  }
+
+  // ahead초 뒤의 각도. 궤적을 미리 그릴 때 쓴다
+  angleIn(ahead) {
+    return ahead > 0 && this.path ? this.path(ahead) : this.angle;
   }
 
   get start() {

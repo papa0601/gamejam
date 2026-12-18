@@ -61,6 +61,7 @@ export class Player extends Phaser.GameObjects.Sprite {
     this.radius = radius;
     this.peak = radius;
     this.speedAround = 0;
+    this.carry = 0; // 움직이는 발판에서 물려받은 속도(px/s)
     this.fallSpeed = 0; // 블랙홀 쪽이 +
     this.grounded = false;
     this.launched = false;
@@ -115,14 +116,16 @@ export class Player extends Phaser.GameObjects.Sprite {
   // isGoal(angle, centerRadius, dt): 스텝마다 차례로 불러, 목표를 이루면 true
   // end: 'land'(발판) | 'goal'(목표) | 'hole'(블랙홀) | 'far'(아직 공중)
   predictLaunch(speed, dtAt, holeSize, isGoal, maxSteps) {
-    const { angleAround, radius, speedAround, controls } = this;
-    const ghost = { angleAround, radius, speedAround, diving: false };
+    const { angleAround, radius, speedAround, carry, controls } = this;
+    const ghost = { angleAround, radius, speedAround, carry, diving: false };
     launchBody(ghost, speed);
     const points = [];
     let apex = 0; // 가장 높이 올라간 곳(몸 중심)
     let end = 'far';
+    let ahead = 0;
     for (let i = 0; i < maxSteps && end === 'far'; i++) {
-      stepBody(ghost, dtAt(i), holeSize, controls);
+      ahead += dtAt(i);
+      stepBody(ghost, dtAt(i), holeSize, controls, ahead);
       points.push({ angle: ghost.angleAround, radius: centerRadius(ghost), rising: ghost.fallSpeed < 0 });
       apex = Math.max(apex, centerRadius(ghost));
       if (ghost.grounded) end = 'land';

@@ -1,5 +1,10 @@
 // 구간 기믹의 조절값
 
+// 고정 궤도 발판: 레일을 따라 일정한 속도로 돈다
+export const ORBIT_SPEED = 100; // 높이 700에서 도는 빠르기(px/s)
+export const ORBIT_FALLOFF = 0.8; // 블랙홀에서 멀수록 느려지는 정도. 0이면 어디서나 같다
+export const ORBIT_WARN = 1.3; // 레일 끝에서 사라지기 전에 깜빡이는 시간(초)
+
 // 중력파: 물결이 지날 때마다 발판 사이가 좁아졌다 넓어진다
 export const WAVE_PERIOD = 5; // 한 번 좁아졌다 넓어지는 시간(초). 한 번 뛰면 1.2초쯤 떠 있으니 절반이 그보다 넉넉히 길어야 한다
 export const WAVE_EASE = 0.6; // 움직이는 데 걸리는 시간(초). 나머지 시간은 멈춰 있다

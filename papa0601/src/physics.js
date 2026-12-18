@@ -10,6 +10,7 @@ import { PLATFORMS, isOver } from './rings.js';
 //   flung = 중력건으로 날아가는 중인지. 땅을 밟을 때까지 기세가 줄지 않는다
 //   glide = 기세대로 흘러가는 중이면 그동안의 중력 비율, 아니면 null(수평 속도도 줄지 않는다)
 
+//   carry = 움직이는 발판에서 물려받아 공중에서도 흘러가는 속도(px/s)
 //   crouching = 웅크렸는지. 땅에서 천천히 걷는다
 
 // Celeste의 조작 수치(320×180 화면 기준)를 960×540에 맞춰 3배로 키운 값. 단위는 px, 초.
@@ -46,15 +47,18 @@ const pullOn = (body, holeSize) => {
 export const centerRadius = (body) => body.radius + BODY_HEIGHT / 2;
 
 // input: { direction: -1 | 0 | 1, jumpHeld }
-export function stepBody(body, dt, holeSize, input) {
+// ahead: 궤적을 미리 그릴 때, 지금부터 지난 시간(초). 발판이 그만큼 움직인 것으로 본다
+export function stepBody(body, dt, holeSize, input, ahead = 0) {
   ride(body);
   control(body, dt, pullOn(body, holeSize), input);
-  move(body, dt);
+  move(body, dt, ahead);
 }
 
 // 블랙홀 반대 방향으로 튀어 나간다.
 export function launchBody(body, speed) {
   body.fallSpeed = -speed;
+  body.speedAround += body.carry;
+  body.carry = 0;
   body.peak = body.radius;
   body.grounded = false;
   body.launched = true;
@@ -66,7 +70,8 @@ export function launchBody(body, speed) {
 // 움직이는 발판 위에 서 있으면 함께 움직인다.
 function ride(body) {
   if (!body.grounded || !body.standingOn) return;
-  const { moved } = body.standingOn;
+  const { moved, drift } = body.standingOn;
+  body.carry = drift;
   body.angleAround += moved.angle;
   body.radius += moved.radius;
 }
@@ -103,9 +108,10 @@ function control(body, dt, gravity, { direction, jumpHeld }) {
   }
 }
 
-function move(body, dt) {
+function move(body, dt, ahead) {
   const before = body.radius;
-  body.angleAround += (body.speedAround * dt) / body.radius;
+  const carry = body.grounded ? 0 : body.carry; // 땅에서는 ride가 이미 옮겼다
+  body.angleAround += ((body.speedAround + carry) * dt) / body.radius;
   body.radius -= body.fallSpeed * dt;
   body.peak = Math.max(body.peak, body.radius);
   body.grounded = false;
@@ -115,7 +121,7 @@ function move(body, dt) {
   for (const platform of PLATFORMS) {
     // 올라오는 발판이 발을 지나친 때도 밟은 것으로 친다.
     const crossed = before >= Math.min(platform.radiusBefore, platform.radius) && body.radius <= platform.radius;
-    if (crossed && isOver(platform, body.angleAround, BODY_WIDTH / 2)) {
+    if (crossed && isOver(platform, body.angleAround, BODY_WIDTH / 2, ahead)) {
       body.radius = platform.radius;
       body.peak = platform.radius;
       body.fallSpeed = 0;

@@ -10,6 +10,7 @@ import { Warning } from '../chase/Warning.js';
 import { ReactionToggle } from '../ReactionToggle.js';
 import { Title } from '../Title.js';
 import { GravityWave } from '../gimmicks/GravityWave.js';
+import { Orbits } from '../gimmicks/Orbit.js';
 import { Shelters } from '../gimmicks/Shelter.js';
 import { speedToReach } from '../gravity.js';
 import { GravityGun } from '../gravitygun/GravityGun.js';
@@ -62,6 +63,7 @@ export class GameScene extends Phaser.Scene {
     this.addShader('Backdrop', backdropShader);
     this.backgroundDebris = new BackgroundDebris(this);
     this.world = this.add.container(); // 원점 = 블랙홀 중심
+    this.orbits = new Orbits(this, this.world);
     this.platformArt = PLATFORMS.map((platform) => this.createPlatform(platform));
     this.booster = this.createBooster();
     this.impact = new Impact(this);
@@ -119,6 +121,7 @@ export class GameScene extends Phaser.Scene {
     this.boostFx.draw((delta / 1000) * timeScale, this.booster, this.player, this.player.shape(this.hole.size));
     this.ambience.draw(this.player.centerRadius - this.hole.size, this.hole.active, this.ending.done);
     const project = (angle, radius) => this.project(angle, radius);
+    this.orbits.draw(this.player, this.view.zoom);
     this.wave.draw(this.player, this.view, this.hole.size, project);
     this.shelters.draw(delta / 1000, this.player, this.view.zoom, project);
     this.warning.draw(this.hole, this.player, this.view, project);
@@ -196,6 +199,7 @@ export class GameScene extends Phaser.Scene {
     this.fellAt = player.fallSpeed; // 내려앉으면 0이 되므로 바로 전 값을 기억한다
     this.landedOn = landing;
     this.wave.step(dt);
+    this.orbits.step(dt);
     this.shelters.sink(dt, player);
     for (const platform of PLATFORMS) {
       platform.step(dt, platform === landing);
@@ -333,6 +337,7 @@ export class GameScene extends Phaser.Scene {
     this.boostFx.reset();
     this.gun.reset();
     this.wave.reset();
+    this.orbits.reset();
     this.shelters.reset();
     this.opening.restart(this.player);
     this.view.angle = start.angle;

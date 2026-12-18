@@ -310,6 +310,8 @@ export class GravityGun {
       return;
     }
     player.reeling = true;
+    player.speedAround += player.carry;
+    player.carry = 0;
     player.glide = 1 - this.limits.up;
     player.launched = false;
     player.jumpHold = 0;

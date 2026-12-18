@@ -19,6 +19,7 @@ export class GravityWave {
     this.platforms = platforms;
     this.base = platforms[0].home.radius; // 물결의 때를 재는 높이
     this.lines = scene.add.graphics();
+    for (const platform of platforms) platform.path = (ahead) => this.angleAt(platform, this.spread(platform, ahead));
     this.reset();
   }
 
@@ -27,15 +28,15 @@ export class GravityWave {
     this.warned = false;
   }
 
-  // 그 발판에서 본 주기 안의 시간(초). 물결이 늦게 닿는 높은 발판일수록 늦게 움직인다.
-  phase(platform) {
+  // ahead초 뒤, 그 발판에서 본 주기 안의 시간(초). 물결이 늦게 닿는 높은 발판일수록 늦게 움직인다.
+  phase(platform, ahead = 0) {
     const late = (platform.home.radius - this.base) / WAVE_SPEED;
-    return Phaser.Math.Wrap(this.time - late, 0, WAVE_PERIOD);
+    return Phaser.Math.Wrap(this.time + ahead - late, 0, WAVE_PERIOD);
   }
 
   // 밀려난 정도 0(가까움) ~ 1(멂)
-  spread(platform) {
-    const t = this.phase(platform);
+  spread(platform, ahead = 0) {
+    const t = this.phase(platform, ahead);
     const moved = Easing.Sine.InOut(Clamp((t % HALF) / WAVE_EASE, 0, 1));
     return t < HALF ? 1 - moved : moved;
   }

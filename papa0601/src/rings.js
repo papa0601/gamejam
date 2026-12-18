@@ -12,6 +12,7 @@ const RAD = Math.PI / 180;
 //   weight = 'light' | 'heavy', 없으면 움직이지 않고 중력건에 잡히지도 않는 발판
 //   part = 잔해가 떠 있는 곳. 발판 오른쪽 끝에서 잰 거리(px) 목록. 없으면 여기서는 펜로즈를 쓸 수 없다
 //   step = 징검다리. 밟아도 다시 시작할 곳이 되지 않는다
+//   orbit = 레일을 따라 도는 발판들(gimmicks/Orbit.js). cars = 개수, every = 발판과 발판의 왼쪽 끝 사이(px), rush = 빠르기의 배율(부푼 블랙홀에 쫓길 때는 더 빨리 돈다). 틈은 레일의 양 끝에서 잰다
 //   wave = 중력파에 밀리는 발판(gimmicks/GravityWave.js)
 //   shelter = 낮은 터널이 놓인 발판. sink = 올라서 있는 동안 가라앉는 빠르기(px/s), dive = 튀어 오르는 길에 잔해가 있는지(gimmicks/Shelter.js)
 //   fork = 이 발판에 서야 나타나는 출구(chase/endings.js)
@@ -25,9 +26,7 @@ const ROUTE = [
   { name: 'stepA3', radius: 605, gap: 80, long: 90, step: true }, // 꾹 눌러 뛰어야 오른다
   { name: 'second', radius: 540, gap: 140, long: 230, part: [-28] }, // 점프로는 닿지 않는 틈
   { name: 'ledge', radius: 600, after: 38, width: 24 },
-  { name: 'stepB1', radius: 635, gap: 130, long: 90, step: true },
-  { name: 'stepB2', radius: 590, gap: 165, long: 80, step: true },
-  { name: 'stepB3', radius: 620, gap: 140, long: 80, step: true },
+  { name: 'orbitB', radius: 620, gap: 50, long: 130, orbit: { cars: 3, every: 270 } }, // 궤도 발판 배우기: 가만히 타고만 있어도 건넌다
   { name: 'third', radius: 610, gap: 150, long: 300 }, // 여기서 길이 끊긴다. 솟는 길에 중력건이 떠 있다(GUN_SPOT)
   { name: 'perchA', radius: 720, gap: -250, long: 80, part: [-40], aside: true, step: true }, // 부품을 주우러 올라갔다 온다
 
@@ -35,8 +34,8 @@ const ROUTE = [
   { name: 'beyond', radius: 780, after: 72, width: 17.5, part: [-15] }, // 총 없이는 왼쪽 끝에 살짝 못 미친다
   { name: 'blockA', radius: 830, after: 59.5, width: 20, weight: 'heavy' },
   { name: 'stepC1', radius: 860, gap: 170, long: 100, step: true },
-  { name: 'stepC2', radius: 810, gap: 200, long: 85, step: true },
-  { name: 'stepC3', radius: 850, gap: 180, long: 80, step: true },
+  { name: 'orbitC1', radius: 910, gap: 90, long: 95, orbit: { cars: 3, every: 290 } },
+  { name: 'orbitC2', radius: 820, gap: -250, long: 90, orbit: { cars: 3, every: 300 } }, // 안쪽 궤도가 더 빠르다
   { name: 'stepC4', radius: 760, gap: 170, long: 80, step: true },
 
   // 3. 쉘터. 배우기: 가라앉지 않고, 튀어 오르면 넓은 발판에 내려앉는다
@@ -49,9 +48,9 @@ const ROUTE = [
   //    시험: 가라앉는 쉘터. 터널에서 충분히 눌려야 높은 발판에 오른다
   { name: 'shelterB', radius: 590, gap: 150, long: 430, shelter: { sink: 16 } },
   { name: 'highB', radius: 800, after: 14, width: 13 },
-  { name: 'stepE1', radius: 850, gap: 180, long: 85, step: true },
-  { name: 'stepE2', radius: 880, gap: 195, long: 75, step: true },
-  { name: 'stepE3', radius: 820, gap: 215, long: 75, step: true },
+  { name: 'orbitE1', radius: 875, gap: 70, long: 90, orbit: { cars: 2, every: 300 } },
+  { name: 'orbitE2', radius: 780, gap: -220, long: 80, orbit: { cars: 3, every: 310 } },
+  { name: 'orbitE3', radius: 870, gap: -220, long: 80, orbit: { cars: 2, every: 300 } },
   { name: 'stepE4', radius: 740, gap: 190, long: 75, step: true },
   //    조합: 더 빨리 가라앉는다. 튀어 오른 높이로 다이빙하고 총으로 마무리한다
   { name: 'shelterC', radius: 560, after: 11, width: 34, shelter: { sink: 26, dive: true } },
@@ -79,16 +78,14 @@ const ROUTE = [
   // 5. 추격. 배우기: 경고 뒤에 블랙홀이 부풀고, 천천히 쫓아온다. 뛰어서 달아난다(chase/tuning.js의 STAGES)
   { name: 'blockD', radius: 1290, gap: 335, long: 330 },
   { name: 'stepG1', radius: 1345, gap: 160, long: 110, step: true },
-  { name: 'stepG2', radius: 1400, gap: 170, long: 100, step: true },
-  { name: 'stepG3', radius: 1460, gap: 170, long: 90, step: true },
-  { name: 'stepG4', radius: 1515, gap: 180, long: 90, step: true },
+  { name: 'orbitG', radius: 1410, gap: 80, long: 100, orbit: { cars: 3, every: 290, rush: 1.9 } },
+  { name: 'stepG2', radius: 1485, gap: 110, long: 95, step: true },
   { name: 'blockE', radius: 1560, gap: 180, long: 290, part: [-20] },
   //    시험: 빨라지고, 점프로 안 되는 틈에서 쫓아온 블랙홀로 다이빙한다
   { name: 'blockF', radius: 1540, after: 28, width: 18 },
   { name: 'stepH1', radius: 1600, gap: 180, long: 85, step: true },
-  { name: 'stepH2', radius: 1665, gap: 180, long: 80, step: true },
-  { name: 'stepH3', radius: 1650, gap: 225, long: 75, step: true },
-  { name: 'stepH4', radius: 1720, gap: 180, long: 75, step: true },
+  { name: 'orbitH1', radius: 1660, gap: 40, long: 95, orbit: { cars: 2, every: 290, rush: 2.1 } },
+  { name: 'orbitH2', radius: 1735, gap: -230, long: 90, orbit: { cars: 2, every: 290, rush: 2.1 } },
   { name: 'blockG', radius: 1785, gap: 190, long: 290, part: [-20] },
   { name: 'blockH', radius: 1885, after: 38, width: 9, weight: 'heavy' },
   //    조합: 쫓기면서 중력파를 건너고, 쉘터를 지나 다이빙한다
@@ -115,12 +112,23 @@ const SHELTER_DEBRIS = { x: -38, up: 60 };
 
 export const PLATFORMS = [];
 export const DEBRIS_SPOTS = [];
+export const ORBITS = []; // [{ name, radius, start(rad), length(레일 길이, px), long, every, cars: [발판] }]
 
 let edge = -13 * RAD; // 앞 발판의 오른쪽 끝(rad). 주인공은 0도에서 눈을 뜬다
-for (const { radius, after, width, gap, long, aside, part = [], ...rest } of ROUTE) {
+for (const { radius, after, width, gap, long, aside, part = [], orbit, ...rest } of ROUTE) {
   const start = edge + (gap === undefined ? after * RAD : gap / radius);
-  const end = start + (long === undefined ? width * RAD : long / radius);
+  const length = orbit ? orbit.cars * orbit.every + long : long; // 레일이면 레일의 길이(px)
+  const end = start + (length === undefined ? width * RAD : length / radius);
   if (!aside) edge = end;
+  if (orbit) {
+    const cars = Array.from({ length: orbit.cars }, (_, i) => {
+      const left = start + (i * orbit.every) / radius;
+      return new Platform({ name: `${rest.name}-${i}`, radius, arc: [left, left + long / radius], step: true });
+    });
+    PLATFORMS.push(...cars);
+    ORBITS.push({ name: rest.name, radius, start, length, long, every: orbit.every, rush: orbit.rush ?? 1, cars });
+    continue;
+  }
   const platform = new Platform({ ...rest, radius, arc: [start, end] });
   PLATFORMS.push(platform);
   for (const x of part) DEBRIS_SPOTS.push({ angle: end + x / radius, radius, heavy: false });
@@ -136,9 +144,9 @@ export const findPlatform = (name) => PLATFORMS.find((platform) => platform.name
 
 export const GUN_SPOT = { angle: findPlatform('third').end + GUN.after * RAD, radius: GUN.radius };
 
-// 폭이 halfWidth × 2인 몸이 angle 위치에서 발판 위에 걸치는지
-export function isOver(platform, angle, halfWidth) {
-  const offset = angle - platform.angle;
+// 폭이 halfWidth × 2인 몸이 angle 위치에서 ahead초 뒤의 발판 위에 걸치는지
+export function isOver(platform, angle, halfWidth, ahead = 0) {
+  const offset = angle - platform.angleIn(ahead);
   const wrapped = Math.atan2(Math.sin(offset), Math.cos(offset));
   return Math.abs(wrapped) <= (platform.length / 2 + halfWidth) / platform.radius;
 }
