@@ -10,8 +10,9 @@ const CAPTIONS = {
   shelterA: { name: '조석 쉘터', line: 'S를 누른 채 낮은 터널을 지나면, 나올 때 튀어 오릅니다', color: '#82f6f4' },
   blockC: { name: '조각 합치기', line: '작은 조각은 꺼져서 높이 못 뜁니다. 밀거나 당겨 부딪쳐 합치세요', color: '#8ff3c8' },
   blockN: { name: '중력파', line: '발판이 깜빡이면 곧 움직입니다. 가까워졌을 때 뛰세요', color: '#c4b2ff' },
+  lab: { name: '버려진 관측실', line: '지도에 없는 시설입니다. 안에 무언가 남아 있습니다', color: '#ffc46b' },
   blockD: { name: '추격', line: '블랙홀이 붉은 점선까지 부풀어 오릅니다. 위로 달아나세요', color: '#ff8a7a' },
-  blockJ: { name: '갈림길', line: '세 출구 가운데 하나를 고르세요', color: '#f4f8ff' },
+  blockJ: { name: '갈림길', line: '출구 하나를 고르세요. 어디로 나가느냐에 따라 결말이 다릅니다', color: '#f4f8ff' },
 };
 
 export class Captions {
@@ -37,9 +38,14 @@ export class Captions {
     const caption = CAPTIONS[platform.name];
     if (!caption || this.seen.has(platform)) return;
     this.seen.add(platform);
+    this.show(caption);
+  }
+
+  // caption: { name, line, color }
+  show({ name, line, color }) {
     this.left = SHOW_TIME;
-    this.name.setText(caption.name).setColor(caption.color);
-    this.line.setText(caption.line);
+    this.name.setText(name).setColor(color);
+    this.line.setText(line);
   }
 
   draw(dt) {

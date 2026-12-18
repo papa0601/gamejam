@@ -60,10 +60,11 @@ http://localhost:5173 에서 열립니다.
 | 궤도 발판 | `orbitB`: 가만히 타고만 있어도 건너감 | `orbitC1`, `orbitC2`: 안쪽으로 갈아타기 | `orbitE1`~`orbitE3`: 안팎으로 두 번 갈아타기. `orbitG`, `orbitH1`, `orbitH2`: 쫓기며 갈아타기 |
 | 중력건 | `beyond`→`blockA`: 펜로즈로 솟고 모자란 만큼 당김 | | |
 | 쉘터 | `shelterA`: 가라앉지 않음. 아래가 넓은 발판 | `shelterB`: 가라앉음. 충분히 눌려야 높은 발판에 오름 | `shelterC`: 튀어 올라 다이빙, 펜로즈, 중력건. 이어서 가벼운 발판 불러오기 |
-| 조각 합치기 | `blockC`→`blockM`: 조각 둘을 밀거나 당겨 합친 뒤 뜀 | `blockM`→`blockN`: 높이가 다른 조각 셋 | |
+| 조각 합치기 | `blockC`→`blockM`: 조각 둘을 밀거나 당겨 합친 뒤 뜀 | `blockM`→`blockN`: 높이가 다른 조각 셋 | 셋을 모두 합치면 왼쪽 위의 샛길(`sideA`)에 닿음 |
 | 중력파 | `waveA`: 떨어져도 아래 그물 발판이 받아 줌 | `waveB`~`waveD`: 그물 없음 | `waveE`: 펜로즈로 솟아 움직이는 발판을 중력건으로 잡기 |
 | 추격 | `blockD`~`blockE`: 천천히 쫓아옴. 뛰어서 올라감 | `blockE`~`blockH`: 빨라지고, 쫓아온 블랙홀로 다이빙 | `blockH`~`blockJ`: 중력파와 쉘터 |
-| 갈림길 | `blockJ`에서 세 출구. 위는 L2 귀환, 도는 방향 앞(오른쪽)은 L4 조우, 뒤(왼쪽)는 L5 종결 | | |
+| 샛길 | `sideA`→`sideB`→`orbitS`→`lab`: 버려진 관측실에서 기록을 찾고 `blockW`로 내려옴. 본길로 가도 됨 | | |
+| 갈림길 | `blockJ`에서 세 출구. 위는 L2 귀환, 도는 방향 앞(오른쪽)은 L4 조우, 뒤(왼쪽)는 L5 종결. 관측실의 기록을 찾았으면 왼쪽 위에 L3 이탈이 열림 | | |
 
 사이사이는 모두 뛰어서 건너는 징검다리(`step...`)와 궤도 발판(`orbit...`)입니다. 큰 발판은 멈춰 있어 쉬는 자리이자 다시 시작하는 자리입니다. 징검다리에서 죽으면 그 앞의 큰 발판에서 다시 시작합니다.
 
@@ -97,10 +98,11 @@ http://localhost:5173 에서 열립니다.
 | `src/chase/tuning.js` | **추격 조절값**: 경고 시간(`WARN_TIME`), 단계별 시작 거리와 빠르기(`STAGES`), 멀어졌을 때 빠르기(`FAR_GAP`, `FAR_SPEED`) |
 | `src/chase/Chase.js`, `Warning.js` | 부풀어 오르는 블랙홀, 그 전의 경고 |
 | `src/Captions.js` | 기믹이 처음 나올 때의 안내 글 |
-| `src/chase/endings.js` | **세 결말의 이름, 색, 글** |
+| `src/chase/endings.js` | **네 결말의 이름, 색, 글** |
 | `src/chase/Exits.js`, `Ending.js` | 출구의 빛과 이름표, 끝 화면 |
 | `src/gimmicks/tuning.js` | **조각, 에너지 셀, 궤도, 조석, 쉘터, 중력파 조절값** |
 | `src/gimmicks/Chips.js` | 가벼운 조각 합치기 |
+| `src/gimmicks/Lab.js` | 샛길 끝의 관측실(임시 그림)과 숨은 출구를 여는 기록 |
 | `src/gimmicks/Cells.js` | 에너지 셀. 놓는 곳은 `rings.js`의 `cell` |
 | `src/gimmicks/Orbit.js` | 레일을 따라 도는 발판과 레일 그림. 구간별 개수, 간격, 빠르기는 `rings.js`의 `orbit` |
 | `src/gimmicks/Shelter.js`, `tidal.js` | 웅크려 지나는 낮은 터널, 몸이 늘어나는 정도 |

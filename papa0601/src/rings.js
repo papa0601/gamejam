@@ -16,7 +16,7 @@ const RAD = Math.PI / 180;
 //   orbit = 레일을 따라 도는 발판들(gimmicks/Orbit.js). cars = 개수, every = 발판과 발판의 왼쪽 끝 사이(px), rush = 빠르기의 배율(부푼 블랙홀에 쫓길 때는 더 빨리 돈다). 틈은 레일의 양 끝에서 잰다
 //   wave = 중력파에 밀리는 발판(gimmicks/GravityWave.js)
 //   shelter = 낮은 터널이 놓인 발판. sink = 올라서 있는 동안 가라앉는 빠르기(px/s), dive = 튀어 오르는 길에 잔해가 있는지(gimmicks/Shelter.js)
-//   fork = 이 발판에 서야 나타나는 출구(chase/endings.js)
+//   fork = 이 발판에 서야 나타나는 출구(chase/endings.js), secret = 관측실의 기록도 찾아야 나타나는 출구
 // 지나온 발판은 무너진다(opening/Opening.js). 그래서 한 바퀴 넘게 돌아도 다이빙할 길이 비어 있다.
 const ROUTE = [
   // 1. 점프와 펜로즈
@@ -69,6 +69,11 @@ const ROUTE = [
   { name: 'chipD', radius: 1270, gap: 150, long: 75, weight: 'light', aside: true, step: true },
   { name: 'chipE', radius: 1195, gap: 215, long: 75, weight: 'light', aside: true, step: true },
   { name: 'blockN', radius: 1350, gap: 350, long: 280 },
+  //    샛길: 셋을 합친 조각에서만 닿는다. 궤도 레일을 타고 관측실(gimmicks/Lab.js)에 들렀다가 blockW로 내려온다
+  { name: 'sideA', radius: 1418, gap: -740, long: 90, aside: true, step: true },
+  { name: 'sideB', radius: 1520, gap: -603, long: 90, aside: true, step: true },
+  { name: 'orbitS', radius: 1570, gap: -470, long: 100, aside: true, orbit: { cars: 3, every: 290, rush: 1.6 } },
+  { name: 'lab', radius: 1610, gap: 600, long: 380, aside: true },
 
   // 5. 중력파. 배우기: 아래에 그물 발판이 있어 떨어져도 다시 올라온다
   { name: 'waveA', radius: 1190, gap: 170, long: 170, wave: true, step: true },
@@ -108,9 +113,10 @@ const ROUTE = [
   { name: 'shelterD', radius: 1905, gap: 70, long: 420, shelter: { sink: 0, dive: true } },
   { name: 'blockJ', radius: 2035, after: 28, width: 11, part: [-22, -375] },
 
-  // 7. 갈림길: blockJ에서 세 출구로 갈라진다
+  // 7. 갈림길: blockJ에서 출구로 갈라진다
   { name: 'exitBehind', radius: 2215, after: -46, width: 6.5, weight: 'heavy', aside: true, fork: 'blockJ' }, // 왼쪽으로 다이빙
   { name: 'exitHome', radius: 2475, after: 12, width: 5, weight: 'heavy', aside: true, fork: 'blockJ' }, // 위. 깊이 떨어져 높이 솟아야 닿는다
+  { name: 'exitFar', radius: 2475, after: -28, width: 5, weight: 'heavy', aside: true, fork: 'blockJ', secret: true }, // 왼쪽 위. 관측실의 기록이 있어야 나타난다
   { name: 'exitAhead', radius: 2215, after: 27, width: 6.5, weight: 'heavy', fork: 'blockJ' }, // 오른쪽으로 다이빙
 ];
 

@@ -21,13 +21,14 @@ export const reaction = { mode: 'drift' };
 export class Platform {
   // arc = [시작, 끝] 각도(rad)
   // 나머지 값의 뜻은 rings.js의 ROUTE에 있다.
-  constructor({ name, radius, arc, weight = 'fixed', step = false, wave = false, shelter = null, fork = null }) {
+  constructor({ name, radius, arc, weight = 'fixed', step = false, wave = false, shelter = null, fork = null, secret = false }) {
     this.name = name;
     this.weight = weight;
     this.stone = step; // 징검다리인지
     this.wave = wave;
     this.shelter = shelter;
     this.fork = fork;
+    this.secret = secret;
     this.drift = 0; // 늘 흘러가는 빠르기(px/s). 여기서 뛰면 물려받는다(gimmicks/Orbit.js)
     this.path = null; // 정해진 길로 움직이면, 지금부터 몇 초 뒤의 각도를 알려 주는 함수
     this.home = { angle: (arc[0] + arc[1]) / 2, radius, length: (arc[1] - arc[0]) * radius, mass: 1 }; // mass = 합쳐진 조각의 수(gimmicks/Chips.js)

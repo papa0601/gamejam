@@ -10,7 +10,7 @@ export const FONT = '"Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
 
 const cssColor = (color) => `#${color.toString(16).padStart(6, '0')}`;
 
-// 세 출구의 빛기둥(임시 그림)과 이름표. 출구가 화면 밖이면 이름표가 가장자리에서 방향을 가리킨다.
+// 출구의 빛기둥(임시 그림)과 이름표. 출구가 화면 밖이면 이름표가 가장자리에서 방향을 가리킨다.
 export class Exits {
   // fork: 여기에 서면 이름표가 나타나는 발판
   constructor(scene, fork) {

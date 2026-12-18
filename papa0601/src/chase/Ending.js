@@ -1,4 +1,4 @@
-// 끝 화면: 세 출구 가운데 하나에 닿으면 게임을 멈추고 결말과 걸린 시간을 보여 준다.
+// 끝 화면: 출구에 닿으면 게임을 멈추고 결말과 걸린 시간을 보여 준다.
 import { playEscape } from '../penrose/sound.js';
 import { findPlatform } from '../rings.js';
 import { ENDINGS } from './endings.js';

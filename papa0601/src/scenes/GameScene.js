@@ -12,6 +12,7 @@ import { Title } from '../Title.js';
 import { GravityWave } from '../gimmicks/GravityWave.js';
 import { Cells } from '../gimmicks/Cells.js';
 import { Chips } from '../gimmicks/Chips.js';
+import { Lab } from '../gimmicks/Lab.js';
 import { Orbits } from '../gimmicks/Orbit.js';
 import { Shelters } from '../gimmicks/Shelter.js';
 import { speedToReach } from '../gravity.js';
@@ -65,6 +66,7 @@ export class GameScene extends Phaser.Scene {
     this.addShader('Backdrop', backdropShader);
     this.backgroundDebris = new BackgroundDebris(this);
     this.world = this.add.container(); // 원점 = 블랙홀 중심
+    this.lab = new Lab(this, this.world);
     this.orbits = new Orbits(this, this.world);
     this.platformArt = PLATFORMS.map((platform) => this.createPlatform(platform));
     this.cells = new Cells(this, this.world, CELL_SPOTS);
@@ -99,7 +101,7 @@ export class GameScene extends Phaser.Scene {
     this.opening = new Opening(this);
     this.gun = new GravityGun(this, PLATFORMS);
     new ReactionToggle(this); // 테스트용
-    this.fork = findPlatform('blockJ'); // 세 출구로 갈라지는 발판
+    this.fork = findPlatform('blockJ'); // 출구로 갈라지는 발판
     this.exits = new Exits(this, this.fork);
     this.ending = new Ending(this);
     this.title = new Title(this);
@@ -127,6 +129,7 @@ export class GameScene extends Phaser.Scene {
     const project = (angle, radius) => this.project(angle, radius);
     this.orbits.draw(this.player, this.view.zoom);
     this.cells.draw(this.clock, this.view.zoom);
+    this.lab.draw(this.clock, this.view.zoom);
     this.wave.draw(this.player, this.view, this.hole.size, project);
     this.shelters.draw(delta / 1000, this.player, this.view.zoom, project);
     this.chips.draw(this.player, this.view.zoom, project, this.gun);
@@ -168,6 +171,7 @@ export class GameScene extends Phaser.Scene {
         this.flightApex = snap.apex;
       }
       this.cells.step(dt, player, this.gun);
+      this.lab.step(player);
       if (player.centerRadius <= this.hole.size) this.swallow();
     }
     view.angle += (player.angleAround - view.angle) * (1 - Math.exp(-TURN_FOLLOW * STEP));
@@ -323,6 +327,7 @@ export class GameScene extends Phaser.Scene {
     this.hole.calm();
     this.ending.begin();
     this.captions.begin();
+    this.lab.begin();
     this.restart();
   }
 
