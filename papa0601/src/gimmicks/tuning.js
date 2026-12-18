@@ -1,5 +1,10 @@
 // 구간 기믹의 조절값
 
+// 에너지 셀: 지나가면 중력건 에너지가 찬다
+export const CELL_GAIN = 0.5; // 차는 양(가득 = 1)
+export const CELL_BACK = 5; // 다시 나타나는 데 걸리는 시간(초)
+export const CELL_REACH = 42; // 몸 중심이 이만큼 가까우면 줍는다(px)
+
 // 고정 궤도 발판: 레일을 따라 일정한 속도로 돈다
 export const ORBIT_SPEED = 100; // 높이 700에서 도는 빠르기(px/s)
 export const ORBIT_FALLOFF = 0.8; // 블랙홀에서 멀수록 느려지는 정도. 0이면 어디서나 같다

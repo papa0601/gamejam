@@ -10,6 +10,7 @@ import { Warning } from '../chase/Warning.js';
 import { ReactionToggle } from '../ReactionToggle.js';
 import { Title } from '../Title.js';
 import { GravityWave } from '../gimmicks/GravityWave.js';
+import { Cells } from '../gimmicks/Cells.js';
 import { Orbits } from '../gimmicks/Orbit.js';
 import { Shelters } from '../gimmicks/Shelter.js';
 import { speedToReach } from '../gravity.js';
@@ -22,7 +23,7 @@ import { playJump, playLand, playSwallow } from '../penrose/sound.js';
 import { ERGO_WIDTH } from '../penrose/tuning.js';
 import { STEP, hasPlatformBelow, jumpComesFirst } from '../physics.js';
 import { PLAYER_SCALE, Player } from '../Player.js';
-import { DEBRIS_SPOTS, GUN_SPOT, PLATFORMS, findPlatform } from '../rings.js';
+import { CELL_SPOTS, DEBRIS_SPOTS, GUN_SPOT, PLATFORMS, findPlatform } from '../rings.js';
 import backdropShader from '../shaders/backdrop.frag?raw';
 import blackHoleShader from '../shaders/blackhole.frag?raw';
 import { viewAt } from '../view.js';
@@ -65,6 +66,7 @@ export class GameScene extends Phaser.Scene {
     this.world = this.add.container(); // 원점 = 블랙홀 중심
     this.orbits = new Orbits(this, this.world);
     this.platformArt = PLATFORMS.map((platform) => this.createPlatform(platform));
+    this.cells = new Cells(this, this.world, CELL_SPOTS);
     this.booster = this.createBooster();
     this.impact = new Impact(this);
     this.addShader('BlackHole', blackHoleShader); // 발판보다 앞
@@ -122,6 +124,7 @@ export class GameScene extends Phaser.Scene {
     this.ambience.draw(this.player.centerRadius - this.hole.size, this.hole.active, this.ending.done);
     const project = (angle, radius) => this.project(angle, radius);
     this.orbits.draw(this.player, this.view.zoom);
+    this.cells.draw(this.clock, this.view.zoom);
     this.wave.draw(this.player, this.view, this.hole.size, project);
     this.shelters.draw(delta / 1000, this.player, this.view.zoom, project);
     this.warning.draw(this.hole, this.player, this.view, project);
@@ -161,6 +164,7 @@ export class GameScene extends Phaser.Scene {
         this.boostFx.play(boost, player);
         this.flightApex = snap.apex;
       }
+      this.cells.step(dt, player, this.gun);
       if (player.centerRadius <= this.hole.size) this.swallow();
     }
     view.angle += (player.angleAround - view.angle) * (1 - Math.exp(-TURN_FOLLOW * STEP));
@@ -338,6 +342,7 @@ export class GameScene extends Phaser.Scene {
     this.gun.reset();
     this.wave.reset();
     this.orbits.reset();
+    this.cells.reset();
     this.shelters.reset();
     this.opening.restart(this.player);
     this.view.angle = start.angle;

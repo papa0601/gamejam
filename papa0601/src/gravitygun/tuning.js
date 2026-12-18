@@ -38,7 +38,7 @@ export const REEL_ACCEL = 3600; // px/s²
 export const RECOIL_ACCEL = { fixed: 2900, heavy: 2900, light: 1300 }; // px/s²
 export const RECOIL_SPEED = 520; // 반동으로 낼 수 있는 최고 속도(px/s)
 
-// 에너지(가득 = 1). 펜로즈를 쓸 때만 찬다. 높은 데서 떨어져 블랙홀에 가까이서 쓸수록 많이 찬다
+// 에너지(가득 = 1). 펜로즈를 쓰거나 에너지 셀을 주우면 찬다. 펜로즈는 높은 데서 떨어져 블랙홀에 가까이서 쓸수록 많이 찬다
 export const CHARGE = 1; // 펜로즈 세기(0~1)에 곱해 더하는 양
 export const DRAIN_GROUND = 0.2; // 초당 닳는 양
 export const DRAIN_AIR = 0.6; // 가득 차면 공중에서 1.7초쯤 쓸 수 있다

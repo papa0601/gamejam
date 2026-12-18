@@ -11,6 +11,7 @@ const RAD = Math.PI / 180;
 //   aside = 길옆 발판. 다음 발판의 틈은 이 발판을 건너뛰고 잰다
 //   weight = 'light' | 'heavy', 없으면 움직이지 않고 중력건에 잡히지도 않는 발판
 //   part = 잔해가 떠 있는 곳. 발판 오른쪽 끝에서 잰 거리(px) 목록. 없으면 여기서는 펜로즈를 쓸 수 없다
+//   cell = 에너지 셀이 떠 있는 곳(gimmicks/Cells.js). [발판 오른쪽 끝에서 잰 거리, 윗면에서 잰 높이](px)의 목록
 //   step = 징검다리. 밟아도 다시 시작할 곳이 되지 않는다
 //   orbit = 레일을 따라 도는 발판들(gimmicks/Orbit.js). cars = 개수, every = 발판과 발판의 왼쪽 끝 사이(px), rush = 빠르기의 배율(부푼 블랙홀에 쫓길 때는 더 빨리 돈다). 틈은 레일의 양 끝에서 잰다
 //   wave = 중력파에 밀리는 발판(gimmicks/GravityWave.js)
@@ -32,8 +33,8 @@ const ROUTE = [
 
   // 2. 중력건: 펜로즈로 솟아도 모자란 만큼을 당긴다
   { name: 'beyond', radius: 780, after: 72, width: 17.5, part: [-15] }, // 총 없이는 왼쪽 끝에 살짝 못 미친다
-  { name: 'blockA', radius: 830, after: 59.5, width: 20, weight: 'heavy' },
-  { name: 'stepC1', radius: 860, gap: 170, long: 100, step: true },
+  { name: 'blockA', radius: 830, after: 59.5, width: 20, weight: 'heavy', cell: [[85, 110]] },
+  { name: 'stepC1', radius: 860, gap: 170, long: 100, step: true, cell: [[480, 185]] },
   { name: 'orbitC1', radius: 910, gap: 90, long: 95, orbit: { cars: 3, every: 290 } },
   { name: 'orbitC2', radius: 820, gap: -250, long: 90, orbit: { cars: 3, every: 300 } }, // 안쪽 궤도가 더 빠르다
   { name: 'stepC4', radius: 760, gap: 170, long: 80, step: true },
@@ -47,7 +48,7 @@ const ROUTE = [
   { name: 'stepD3', radius: 600, gap: 130, long: 75, step: true },
   //    시험: 가라앉는 쉘터. 터널에서 충분히 눌려야 높은 발판에 오른다
   { name: 'shelterB', radius: 590, gap: 150, long: 430, shelter: { sink: 16 } },
-  { name: 'highB', radius: 800, after: 14, width: 13 },
+  { name: 'highB', radius: 800, after: 14, width: 13, cell: [[430, 195]] },
   { name: 'orbitE1', radius: 875, gap: 70, long: 90, orbit: { cars: 2, every: 300 } },
   { name: 'orbitE2', radius: 780, gap: -220, long: 80, orbit: { cars: 3, every: 310 } },
   { name: 'orbitE3', radius: 870, gap: -220, long: 80, orbit: { cars: 2, every: 300 } },
@@ -79,7 +80,7 @@ const ROUTE = [
   { name: 'blockD', radius: 1290, gap: 335, long: 330 },
   { name: 'stepG1', radius: 1345, gap: 160, long: 110, step: true },
   { name: 'orbitG', radius: 1410, gap: 80, long: 100, orbit: { cars: 3, every: 290, rush: 1.9 } },
-  { name: 'stepG2', radius: 1485, gap: 110, long: 95, step: true },
+  { name: 'stepG2', radius: 1485, gap: 110, long: 95, step: true, cell: [[95, 135]] },
   { name: 'blockE', radius: 1560, gap: 180, long: 290, part: [-20] },
   //    시험: 빨라지고, 점프로 안 되는 틈에서 쫓아온 블랙홀로 다이빙한다
   { name: 'blockF', radius: 1540, after: 28, width: 18 },
@@ -90,7 +91,7 @@ const ROUTE = [
   { name: 'blockH', radius: 1885, after: 38, width: 9, weight: 'heavy' },
   //    조합: 쫓기면서 중력파를 건너고, 쉘터를 지나 다이빙한다
   { name: 'waveG', radius: 1905, gap: 175, long: 150, wave: true, step: true },
-  { name: 'stepI1', radius: 1955, gap: 330, long: 85, step: true },
+  { name: 'stepI1', radius: 1955, gap: 330, long: 85, step: true, cell: [[95, 140]] },
   { name: 'stepI2', radius: 2005, gap: 190, long: 80, step: true },
   { name: 'waveH', radius: 1995, gap: 190, long: 150, wave: true, step: true },
   { name: 'blockI', radius: 2015, gap: 330, long: 270 },
@@ -112,10 +113,11 @@ const SHELTER_DEBRIS = { x: -38, up: 60 };
 
 export const PLATFORMS = [];
 export const DEBRIS_SPOTS = [];
+export const CELL_SPOTS = [];
 export const ORBITS = []; // [{ name, radius, start(rad), length(레일 길이, px), long, every, cars: [발판] }]
 
 let edge = -13 * RAD; // 앞 발판의 오른쪽 끝(rad). 주인공은 0도에서 눈을 뜬다
-for (const { radius, after, width, gap, long, aside, part = [], orbit, ...rest } of ROUTE) {
+for (const { radius, after, width, gap, long, aside, part = [], cell = [], orbit, ...rest } of ROUTE) {
   const start = edge + (gap === undefined ? after * RAD : gap / radius);
   const length = orbit ? orbit.cars * orbit.every + long : long; // 레일이면 레일의 길이(px)
   const end = start + (length === undefined ? width * RAD : length / radius);
@@ -132,6 +134,7 @@ for (const { radius, after, width, gap, long, aside, part = [], orbit, ...rest }
   const platform = new Platform({ ...rest, radius, arc: [start, end] });
   PLATFORMS.push(platform);
   for (const x of part) DEBRIS_SPOTS.push({ angle: end + x / radius, radius, heavy: false });
+  for (const [x, up] of cell) CELL_SPOTS.push({ angle: end + x / radius, radius: radius + up, floor: platform });
   if (!rest.shelter) continue;
   if (rest.shelter.dive) {
     DEBRIS_SPOTS.push({ angle: end + SHELTER_DEBRIS.x / radius, radius: radius + SHELTER_DEBRIS.up, heavy: false, floor: platform });
