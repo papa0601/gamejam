@@ -2,6 +2,7 @@
 //   fixed = 움직이지 않음, heavy = 거의 꿈쩍하지 않음, light = 쉽게 끌려옴
 // 위치는 가운데 angle(rad)과 radius(중심에서 윗면까지, px). 높이가 바뀌어도 길이(px)는 그대로다.
 // 한번 움직인 발판은 그 자리에 남고, 죽어서 다시 시작할 때 처음 자리로 돌아간다.
+// 지나온 발판은 무너져(collapse) 블랙홀로 떨어진다. radius가 Infinity면 없는 발판이다.
 
 const JUMP_KICK = 80; // 가벼운 발판에서 뛰면 그 반작용으로 발판이 블랙홀 쪽으로 밀리는 세기(px/s). 점프 높이는 그대로다
 const LANDING_SHARE = 0.7; // 내려앉을 때는 뛸 때의 이만큼만 밀린다
@@ -9,7 +10,9 @@ const SINK_DRAG = 1; // 뛰고 난 발판이 가라앉다 멈추는 정도. 작�
 const DRAG = 3.2; // 손을 떼면 멈추는 정도. 클수록 금방 선다
 const DIP_SPRING = 60; // 출렁이는 방식에서 다시 떠오르는 힘
 const LOWEST = 480; // 발판이 있을 수 있는 높이의 범위(px)
-const HIGHEST = 1900;
+const HIGHEST = 3000;
+const COLLAPSE_PULL = 260; // 무너진 발판이 떨어지는 가속(px/s²)
+const SWALLOWED = 270; // 이보다 낮아지면 삼켜진다(px)
 
 // 반작용 방식: 'drift' = 실제로 밀려 가라앉음, 'bounce' = 출렁였다 제자리로 돌아옴(비교용, ReactionToggle.js)
 export const reaction = { mode: 'drift' };
@@ -33,6 +36,17 @@ export class Platform {
     this.held = false; // 이번 스텝에 중력건이 붙잡고 있는지
     this.rest = null; // 출렁이는 동안 되돌아올 높이
     this.sinking = false; // 뛰고 난 반작용으로 가라앉는 중인지
+    this.collapsing = 0; // 무너져 떨어지는 속도(px/s). 0이면 멀쩡하다
+  }
+
+  collapse() {
+    if (this.collapsing === 0 && this.radius !== Infinity) this.collapsing = 20;
+  }
+
+  // 이미 삼켜져서 없는 발판으로 만든다.
+  vanish() {
+    this.reset();
+    this.radius = this.radiusBefore = Infinity;
   }
 
   get start() {
@@ -67,6 +81,11 @@ export class Platform {
 
   // ridden: 주인공이 위에 서 있는지
   step(dt, ridden) {
+    if (this.radius === Infinity) return;
+    if (this.collapsing > 0) {
+      this.fall(dt);
+      return;
+    }
     if (!this.movable) return;
     if (this.held || ridden) this.sinking = false;
     if (this.held) this.rest = null;
@@ -79,6 +98,15 @@ export class Platform {
     this.radius = Math.min(Math.max(radius + this.speedOut * dt, LOWEST), HIGHEST);
     this.moved.angle = this.angle - angle;
     this.moved.radius = this.radius - radius;
+  }
+
+  fall(dt) {
+    this.collapsing += COLLAPSE_PULL * dt;
+    this.radiusBefore = this.radius;
+    this.radius -= this.collapsing * dt;
+    this.moved.radius = this.radius - this.radiusBefore;
+    this.moved.angle = 0;
+    if (this.radius <= SWALLOWED) this.vanish();
   }
 
   slowDown(dt) {

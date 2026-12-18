@@ -5,14 +5,15 @@ import { GunSprite, HAND_HEIGHT } from './GunSprite.js';
 import { accelerate, limit, limitsAt, strengthToward } from './limits.js';
 import { PULL_COLOR, PUSH_COLOR, drawReticle } from './reticle.js';
 import {
-  AIM_SLACK, BREAK_RANGE, CATCH_SPEED, DOCK_DROP, DOCK_GAP, DRAIN_AIR, DRAIN_GROUND, HOVER_FALL, JAM_SLOPE, JAM_UP,
-  PLATFORM_ACCEL, PLATFORM_SPEED, RANGE, RECOIL_ACCEL, RECOIL_SPEED, RECOVERED, REEL_ACCEL, REEL_SPEED, REGEN, STICKY_TIME,
+  AIM_SLACK, BREAK_RANGE, CATCH_SPEED, CHARGE, DOCK_DROP, DOCK_GAP, DRAIN_AIR, DRAIN_GROUND, HOVER_FALL, JAM_SLOPE, JAM_UP,
+  PLATFORM_ACCEL, PLATFORM_SPEED, RANGE, RECOIL_ACCEL, RECOIL_SPEED, REEL_ACCEL, REEL_SPEED, STICKY_TIME,
   WEAK_RANGE,
 } from './tuning.js';
 
 // 중력건. 발판을 겨누고 누르고 있는 동안 힘이 걸린다. 좌클릭은 당기기, 우클릭은 밀기.
 // - 땅에서: 발판이 움직인다. 당긴 가벼운 발판은 서 있는 발판 끝에 와서 붙는다.
 // - 공중에서: 무거운 발판이면 내가 끌려가거나 튕겨 나가고, 가벼운 발판이면 발밑으로 불러오거나 밀어낸다.
+// 에너지는 펜로즈를 쓸 때만 찬다(charge). 높이 날려면 먼저 깊이 떨어져야 한다.
 // 블랙홀에 가까우면 방향마다 힘이 약해진다(limits.js). 위로 끌어올리는 힘이 가장 먼저 꺾인다.
 // 팀원의 프로토타입(tina 폴더)에서 가져와 이 게임의 중력과 극좌표에 맞췄다.
 // 위치는 블랙홀 기준이고, 방향은 around(오른쪽이 +, px)와 out(블랙홀 반대쪽이 +, px)으로 나타낸다.
@@ -20,6 +21,7 @@ import {
 const DEAD_COLOR = 0xff6a6a;
 const IDLE_COLOR = 0xa9b8c8;
 const JAMMED_COLOR = 0xa98bff; // 블랙홀이 방해하는 만큼의 눈금. 보라 띠와 같은 색
+const GAIN_COLOR = 0xc9a6ff; // 지금 펜로즈를 쓰면 찰 에너지
 const POWER_BARS = 5;
 const EDGE = 40; // 끌려가서 내려앉는 곳은 발판 끝에서 이만큼 안쪽(px)
 const ARRIVE = 24; // 이만큼 가까우면 도착한 것으로 친다(px)
@@ -82,13 +84,14 @@ export class GravityGun {
     this.tooFar = false; // 겨눈 발판이 사거리 밖인지
     this.sticky = 0;
     this.target = null; // 잡고 있는 발판
-    this.energy = 1;
+    this.energy = 0;
+    this.shown = 0; // 화면에 보이는 에너지. 찰 때 부드럽게 따라온다
+    this.sinceCharge = Infinity; // 마지막으로 찬 뒤 지난 시간(초)
     this.limits = limitsAt(Infinity); // 지금 높이에서 방향별로 나오는 출력 { up, side, down }(0~1)
     this.heading = null; // 이번 스텝에 힘을 쓰는 방향 { around, out }
     this.strength = 1; // 그 방향으로 나오는 출력(0~1). 약하면 빔이 가늘어진다
     this.jammed = false; // 블랙홀 가까이에서 위로 억지로 당기는 중인지
     this.freeFor = Infinity; // 억지로 당기지 않은 채 지난 시간(초)
-    this.empty = false; // 바닥나서 다시 차기를 기다리는 중인지
     this.armed = false; // 버튼을 새로 눌러야 다시 잡는다
     this.sinceHum = 0;
     this.fx.reset();
@@ -152,6 +155,21 @@ export class GravityGun {
     this.freeFor = this.jammed ? 0 : this.freeFor + dt;
   }
 
+  get empty() {
+    return this.energy <= 0;
+  }
+
+  // 펜로즈를 쓴 순간. strength = 펜로즈 세기(0~1)
+  charge(strength) {
+    this.energy = this.after(strength);
+    this.sinceCharge = 0;
+  }
+
+  // 그 세기로 펜로즈를 쓰면 차 있을 에너지
+  after(strength) {
+    return Math.min(1, this.energy + CHARGE * strength);
+  }
+
   rangeTo({ weight }) {
     return RANGE[weight] * Linear(WEAK_RANGE, 1, this.limits.side);
   }
@@ -204,18 +222,13 @@ export class GravityGun {
   }
 
   spend(dt, player) {
-    if (this.target) {
-      this.energy -= (player.grounded ? DRAIN_GROUND : DRAIN_AIR) * dt;
-      this.hum(dt);
-      if (this.energy > 0) return;
-      this.energy = 0;
-      this.empty = true;
-      playTone(this.scene, 'sawtooth', 0.2, 240, 85, 0.06);
-      this.release(player, true);
-    } else if (player.grounded) {
-      this.energy = Math.min(1, this.energy + REGEN * dt);
-      if (this.energy >= RECOVERED) this.empty = false;
-    }
+    if (!this.target) return;
+    this.energy -= (player.grounded ? DRAIN_GROUND : DRAIN_AIR) * dt;
+    this.hum(dt);
+    if (this.energy > 0) return;
+    this.energy = 0;
+    playTone(this.scene, 'sawtooth', 0.2, 240, 85, 0.06);
+    this.release(player, true);
   }
 
   hum(dt) {
@@ -251,18 +264,20 @@ export class GravityGun {
     return { angle: floor.angle + (side * reach) / floor.radius, radius: floor.radius - DOCK_DROP };
   }
 
-  // 발판을 (around, out)만큼 떨어진 곳으로 몰아간다. 가까워지면 느려진다. base = 함께 움직일 속도
+  // 발판을 (around, out)만큼 떨어진 곳으로 몰아간다. 가까워지면 느려진다.
+  // base = 함께 움직일 속도. 여기에는 출력 제한을 걸지 않는다. 걸면 움직이는 주인공을 영영 못 따라잡는다.
   drive(dt, around, out, speed, accel, base = { around: 0, out: 0 }) {
     const distance = Math.hypot(around, out) || 1;
     const wanted = Math.min(speed, distance * FOLLOW) / distance;
     this.heading = { around, out };
-    this.steer(this.target, { around: base.around + around * wanted, out: base.out + out * wanted }, accel * dt);
+    const toward = limit({ around: around * wanted, out: out * wanted }, this.limits);
+    this.steer(this.target, { around: base.around + toward.around, out: base.out + toward.out }, accel * dt);
   }
 
-  // 발판의 속도를 goal 쪽으로 최대 change(px/s)만큼 바꾼다. 출력이 약한 방향으로는 느리게, 약하게 움직인다.
+  // 발판의 속도를 goal 쪽으로 최대 change(px/s)만큼 바꾼다. 출력이 약한 방향으로는 느리게 바뀐다.
   steer(platform, goal, change) {
     const now = { around: platform.speedAround, out: platform.speedOut };
-    const next = accelerate(now, limit(goal, this.limits), change, this.limits);
+    const next = accelerate(now, goal, change, this.limits);
     platform.speedAround = next.around;
     platform.speedOut = next.out;
   }
@@ -273,8 +288,12 @@ export class GravityGun {
     player.fallSpeed = Math.min(player.fallSpeed, HOVER_FALL / this.limits.up);
     const under = { angle: player.angleAround, radius: player.radius - UNDER_FEET };
     const { around, out, distance } = between(this.target, under);
-    if (distance < SNAP) player.fallSpeed = Math.min(HOVER_FALL, player.fallSpeed + REEL_ACCEL * this.limits.down * dt);
     const speed = { around: player.speedAround, out: -player.fallSpeed };
+    if (distance < SNAP) {
+      // 다 왔으면 발판은 함께 떨어지지 않고 버텨서 받쳐 준다. 같은 속도로 떨어지면 영영 밟히지 않는다.
+      player.fallSpeed = Math.min(HOVER_FALL, player.fallSpeed + REEL_ACCEL * this.limits.down * dt);
+      speed.out = 0;
+    }
     this.drive(dt, around, out, CATCH_SPEED, PLATFORM_ACCEL.light * 3, speed);
   }
 
@@ -309,7 +328,8 @@ export class GravityGun {
     const away = { around: around / (distance || 1), out: out / (distance || 1) };
     const speed = PLATFORM_SPEED[target.weight];
     this.heading = away;
-    this.steer(target, { around: away.around * speed, out: away.out * speed }, PLATFORM_ACCEL[target.weight] * dt);
+    const goal = limit({ around: away.around * speed, out: away.out * speed }, this.limits);
+    this.steer(target, goal, PLATFORM_ACCEL[target.weight] * dt);
     if (player.grounded) return;
 
     // 반동은 미는 쪽의 반대로 튄다. 위로 튀는 힘이 약하면 옆으로 눕는다.
@@ -325,8 +345,11 @@ export class GravityGun {
   }
 
   // project(angle, radius) → 화면 위치, mouse: 화면에서의 마우스 위치
-  draw(dt, player, zoom, project, mouse) {
+  // gain: 지금 펜로즈를 쓰면 얻을 세기(0~1). 떨어지는 중이 아니면 0
+  draw(dt, player, zoom, project, mouse, gain) {
     this.lines.clear();
+    this.sinceCharge += dt;
+    this.shown += (this.energy - this.shown) * (1 - Math.exp(-14 * dt));
     this.sprite.setVisible(this.owned && player.alive);
     if (!this.owned || !player.alive) {
       this.fx.draw(dt, null, zoom, project);
@@ -353,6 +376,7 @@ export class GravityGun {
     drawReticle(this.lines, mouse.x, mouse.y, 15, dead ? DEAD_COLOR : aimed ? color : IDLE_COLOR);
     this.drawEnergy(mouse);
     this.drawPower(mouse);
+    this.drawTank(project(player.angleAround, player.centerRadius), zoom, gain);
   }
 
   // 겨눈 발판의 윗면과 양 끝을 밝힌다.
@@ -382,10 +406,25 @@ export class GravityGun {
 
   // 조준선 둘레의 고리가 남은 에너지다.
   drawEnergy({ x, y }) {
-    if (this.energy >= 1) return;
     const top = -Math.PI / 2;
     this.lines.lineStyle(4, 0x0e1f3e, 0.7).strokeCircle(x, y, 31);
     this.lines.lineStyle(4, this.empty ? DEAD_COLOR : PULL_COLOR, 1);
-    this.lines.beginPath().arc(x, y, 31, top, top + Math.PI * 2 * this.energy).strokePath();
+    this.lines.beginPath().arc(x, y, 31, top, top + Math.PI * 2 * this.shown).strokePath();
+  }
+
+  // 주인공 왼쪽의 휜 막대도 남은 에너지다. 떨어지는 동안에는 지금 튀면 찰 만큼이 보라색으로 차오른다.
+  drawTank({ x, y }, zoom, gain) {
+    const radius = 46 * zoom;
+    const bottom = Math.PI * 0.72;
+    const span = Math.PI * 0.56;
+    const bar = (from, to, width, color, alpha) => {
+      if (to - from < 0.01) return;
+      this.lines.lineStyle(width * zoom, color, alpha);
+      this.lines.beginPath().arc(x, y, radius, bottom + span * from, bottom + span * to).strokePath();
+    };
+    bar(-0.03, 1.03, 13, 0x0a1428, 0.75);
+    if (gain > 0) bar(this.shown, this.after(gain), 7, GAIN_COLOR, 0.95);
+    const flash = Math.max(0, 1 - this.sinceCharge / 0.5);
+    bar(0, this.shown, 7 + 7 * flash, flash > 0.4 ? 0xffffff : PULL_COLOR, 1);
   }
 }

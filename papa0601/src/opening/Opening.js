@@ -17,7 +17,8 @@ export class Opening {
   constructor(scene) {
     this.scene = scene;
     this.wreck = findPlatform('wreck');
-    this.pickup = new GunMoment(scene, GUN_SPOT, findPlatform('beyond'));
+    this.gunPlatform = findPlatform('beyond');
+    this.pickup = new GunMoment(scene, GUN_SPOT, this.gunPlatform);
     this.prompt = new KeyPrompt(scene);
     this.cursor = new CursorDemo(scene);
     this.anyKey = false;
@@ -33,6 +34,12 @@ export class Opening {
     this.pickup.reset();
   }
 
+  // 총을 얻은 뒤로 지나온 발판들. 무너져서 되돌아갈 수 없고, 다이빙할 길도 막지 않는다.
+  get passed() {
+    const reached = PLATFORMS.indexOf(this.checkpoint);
+    return reached < PLATFORMS.indexOf(this.gunPlatform) ? [] : PLATFORMS.slice(0, reached);
+  }
+
   // 다시 시작할 곳. 발판 왼쪽이라 오른쪽 다이빙까지 달릴 자리가 있다.
   get start() {
     const { start, end, radius } = this.checkpoint;
@@ -41,10 +48,10 @@ export class Opening {
 
   // 주인공이 다시 나타날 때. 바로 전에 begin을 불렀으면 눈뜨는 장면부터 시작한다.
   restart(player) {
-    if (this.checkpoint === this.wreck) {
-      this.sinking = 0;
-      this.wreck.reset();
-    }
+    for (const platform of PLATFORMS) platform.reset();
+    for (const passed of this.passed) passed.vanish();
+    if (this.checkpoint === this.wreck) this.sinking = 0;
+    else this.wreck.vanish();
     if (this.pickup.state !== 'done') this.pickup.reset();
     player.radius = player.peak = this.start.radius;
     this.anyKey = false;
@@ -67,10 +74,11 @@ export class Opening {
     player.locked = this.waking !== null || this.pickup.busy;
 
     const platform = player.grounded && player.standingOn;
-    // 위에서 떨어져 낮은 발판에 내려앉아도, 다시 시작할 곳은 가장 멀리 간 발판이다.
-    if (platform && PLATFORMS.indexOf(platform) > PLATFORMS.indexOf(this.checkpoint)) {
+    // 다시 시작할 곳은 가장 멀리 간 발판이다. 가벼운 발판은 잔해가 없어 다시 오를 수 없으므로 뺀다.
+    if (platform && platform.weight !== 'light' && PLATFORMS.indexOf(platform) > PLATFORMS.indexOf(this.checkpoint)) {
       this.checkpoint = platform;
       this.learned = true;
+      for (const passed of this.passed) passed.collapse();
     }
     return carried;
   }

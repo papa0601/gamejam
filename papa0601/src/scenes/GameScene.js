@@ -83,7 +83,7 @@ export class GameScene extends Phaser.Scene {
     this.boostFx.draw((delta / 1000) * timeScale, this.booster, this.player);
     const project = (angle, radius) => this.project(angle, radius);
     this.opening.draw(delta / 1000, this.player, this.booster, this.view.zoom, project);
-    this.gun.draw(delta / 1000, this.player, this.view.zoom, project, this.mouse);
+    this.gun.draw(delta / 1000, this.player, this.view.zoom, project, this.mouse, this.booster.preview ? this.booster.power(this.player) : 0);
   }
 
   simulate() {
@@ -96,6 +96,7 @@ export class GameScene extends Phaser.Scene {
       this.boostFx.play(boosted, player);
       this.flightApex = boosted.apex ?? 0;
       this.gun.release(player, true);
+      if (boosted.kind === 'penrose') this.gun.charge(boosted.strength);
     }
     const carried = opening.step(dt, player);
     const { x, y } = this.mouse;
@@ -230,7 +231,6 @@ export class GameScene extends Phaser.Scene {
 
   // 마지막으로 밟은 발판에서 다시
   restart(fadeColor) {
-    for (const platform of PLATFORMS) if (platform.movable) platform.reset();
     const { start } = this.opening;
     this.landedOn = null; // 지난 스텝에 서 있던 발판
     this.player.respawn(start.angle, start.radius);

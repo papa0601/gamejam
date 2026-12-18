@@ -9,6 +9,7 @@ export const CLOSENESS_CURVE = 1.5; // 클수록 마지막 순간까지 버텨�
 // 튀어 오르는 정점의 목표, 블랙홀 중심에서의 거리(px). 물리 스텝 오차로 실제 정점은 조금 낮다.
 export const WEAK_REACH = 460;
 export const FULL_REACH = 1080;
+export const MAX_LIFT = 2; // 아주 높은 데서 떨어졌을 때 FULL_REACH를 넘어서는 한도(FULL_DROP의 몇 배까지 쳐 주는지)
 
 // 밀기(에르고스피어 밖)
 export const PUSH_SPEED = 250; // 무게 1인 잔해를 밀었을 때의 반동(px/s)
@@ -23,7 +24,7 @@ export const CRAWL_SPEED = 35; // 작을수록 더 느려진다(px/s)
 export const RELEASE_STEPS = 10; // 쏜 뒤 원래 속도로 풀리는 길이(물리 스텝, 60 = 1초)
 
 // 궤적 미리보기
-export const PREVIEW_STEPS = 200; // 미리 보는 길이(물리 스텝)
+export const PREVIEW_STEPS = 280; // 미리 보는 길이(물리 스텝)
 export const DOT_GAP = 17; // 점선 간격(px)
 
 // 신호와 반동

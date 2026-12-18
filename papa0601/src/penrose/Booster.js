@@ -126,7 +126,7 @@ export class Booster {
   }
 
   // 순서: 물리 스텝마다 step → 주인공 이동 → afterMove
-  // 키를 썼으면 { kind: 'penrose' | 'push', power: 연출 세기 0~1, apex: 펜로즈일 때 정점 }, 아니면 null을 돌려준다.
+  // 키를 썼으면 { kind: 'penrose' | 'push', power: 연출 세기 0~1, apex, strength: 펜로즈일 때 정점과 규칙상의 세기 0~1 }, 아니면 null을 돌려준다.
   step(dt, player) {
     this.time += dt;
     this.debris.forEach((item) => this.stepDebris(item, dt, player));
@@ -161,7 +161,7 @@ export class Booster {
   // 지금 펜로즈 부스트를 쓰면 튀어 나갈 속도(px/s)
   penroseSpeed(player) {
     const from = player.centerRadius;
-    return this.speedToReach(from, boostReach(this.power(player), from));
+    return this.speedToReach(from, boostReach(player.drop, this.closeness(player), from));
   }
 
   predict(player) {
@@ -170,10 +170,11 @@ export class Booster {
   }
 
   penrose(player) {
-    const power = Math.sqrt(this.power(player)); // 약한 부스트도 손맛은 나게
+    const strength = this.power(player);
+    const power = Math.sqrt(strength); // 약한 부스트도 손맛은 나게
     const { apex } = this.predict(player);
     player.launch(this.penroseSpeed(player));
-    return { kind: 'penrose', power, apex };
+    return { kind: 'penrose', power, apex, strength };
   }
 
   // 솟는 중이면 에너지를 더한다. 그래서 언제 눌러도 닿는 높이가 거의 같다.
