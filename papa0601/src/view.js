@@ -7,6 +7,7 @@ const VIEWS = [
   { radius: 920, zoom: 0.68, holeY: 725 }, // 여기까지는 블랙홀이 화면 아래에 보인다
   { radius: 1150, zoom: 0.6, holeY: 860 }, // 중력건으로 날아다니는 구간
   { radius: 1500, zoom: 0.52, holeY: 990 },
+  { radius: 2400, zoom: 0.52, holeY: 1458 }, // 추격 구간. 쫓아오는 블랙홀이 화면 아래에 걸친다
 ];
 
 export function viewAt(radius) {

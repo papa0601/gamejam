@@ -25,7 +25,11 @@ const MAP = {
   blockB: { radius: 1000, arc: [464, 484.4], weight: 'heavy' },
   raftB: { radius: 1090, arc: [523, 527.5], weight: 'light' },
   raftC: { radius: 1130, arc: [545, 549.4], weight: 'light' },
-  blockC: { radius: 1170, arc: [563, 580.4], weight: 'heavy' },
+  blockC: { radius: 1170, arc: [563, 580.4], weight: 'heavy' }, // 밟으면 블랙홀이 부풀어 쫓아온다(chase/Chase.js)
+  blockD: { radius: 1340, arc: [625, 640], weight: 'heavy' },
+  blockE: { radius: 1520, arc: [685, 698], weight: 'heavy' },
+  blockF: { radius: 1700, arc: [736, 748], weight: 'heavy' },
+  exit: { radius: 1880, arc: [784, 795] }, // 출구
 };
 
 // 부스터에 쓰는 잔해: 각도(도), 높이의 기준이 되는 발판 높이, 무거운지
@@ -38,6 +42,9 @@ const DEBRIS = [
   { degrees: 387.4, radius: 830 },
   { degrees: 483.4, radius: 1000 },
   { degrees: 579.5, radius: 1170 },
+  { degrees: 639.2, radius: 1340 },
+  { degrees: 697.3, radius: 1520 },
+  { degrees: 747.4, radius: 1700 },
 ];
 
 // 중력건이 떠 있는 곳. 세 번째 발판에서 앞으로 뛰어내려 솟을 때 지나는 길 옆이고,

@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import { DiveTime, boostHeat, boostPower, boostReach, closeness, dangerLevel } from './rules.js';
 import {
-  DOT_GAP, EFFECT_SCALE, ERGO_RADIUS, HEAVY_WEIGHT, HOVER, LIGHT_WEIGHT, PICKUP_DISTANCE, PREVIEW_STEPS, PUSH_SPEED, RETURN_TIME,
+  DOT_GAP, EFFECT_SCALE, ERGO_WIDTH, HEAVY_WEIGHT, HOVER, LIGHT_WEIGHT, PICKUP_DISTANCE, PREVIEW_STEPS, PUSH_SPEED, RETURN_TIME,
 } from './tuning.js';
 
 // 잔해를 던져 튀어 오르는 부스터. 잔해를 들고 떨어지는 중에 Space를 누르면 쓴다. 있는 곳에 따라 물리가 바뀐다.
@@ -30,14 +30,14 @@ export class Booster {
   // world: 원점이 블랙홀 중심인 컨테이너. 
   // 필요한 텍스처: 'glow'(둥근 빛), 'debris'와 'penrose-particles'(시트)
   // options:
-  //   holeSize                     블랙홀 반지름(px)
+  //   hole                         size = 블랙홀의 지금 반지름(px). 커지거나 작아져도 된다
   //   spots                        잔해를 둘 곳 [{ angle(rad), radius(발판 윗면, px), heavy }]
   //   speedToReach(from, to)       거리 from에서 쏘아 정점이 to가 되는 속도(px/s). 게임의 중력에 맞춘다
   //   blocked(player)              키를 눌러도 쓰면 안 되는 순간인지(점프가 먼저이거나 연출 중)
   //   inShaft(player)              블랙홀까지 막는 발판 없이 떨어지는 중인지
   //   predict(speed, scaleAt, n)   그 속도로 쏘면 날아갈 n스텝의 궤적 { points, end, apex }
-  constructor(scene, world, { holeSize, spots, speedToReach, blocked, inShaft, predict }) {
-    this.holeSize = holeSize;
+  constructor(scene, world, { hole, spots, speedToReach, blocked, inShaft, predict }) {
+    this.hole = hole;
     this.speedToReach = speedToReach;
     this.blocked = blocked;
     this.inShaft = inShaft;
@@ -78,6 +78,10 @@ export class Booster {
     this.reset();
   }
 
+  get holeSize() {
+    return this.hole.size;
+  }
+
   reset() {
     this.held = null;
     this.time = 0;
@@ -95,7 +99,7 @@ export class Booster {
   // 지금 키를 누르면 쓰게 될 모드: 'penrose', 'push', 또는 잔해가 없으면 null
   mode(player) {
     if (!this.held || !player.alive) return null;
-    return player.centerRadius <= ERGO_RADIUS ? 'penrose' : 'push';
+    return player.centerRadius <= this.holeSize + ERGO_WIDTH ? 'penrose' : 'push';
   }
 
   // 점프와 같은 키라서, 떨어지는 중이고 점프할 순간이 아닐 때만 쓸 수 있다.
@@ -161,7 +165,7 @@ export class Booster {
   // 지금 펜로즈 부스트를 쓰면 튀어 나갈 속도(px/s)
   penroseSpeed(player) {
     const from = player.centerRadius;
-    return this.speedToReach(from, boostReach(player.drop, this.closeness(player), from));
+    return this.speedToReach(from, boostReach(player.drop, this.closeness(player), from, this.holeSize));
   }
 
   predict(player) {

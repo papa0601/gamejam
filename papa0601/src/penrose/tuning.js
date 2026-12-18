@@ -1,14 +1,14 @@
 // 펜로즈 부스터의 조절값. 손맛은 전부 여기서 바꾼다.
 
-// 에르고스피어 바깥 경계, 블랙홀 중심에서의 거리(px). 몸 중심이 이 안이면 펜로즈, 밖이면 밀기
-export const ERGO_RADIUS = 450;
+// 에르고스피어(보라색 띠)의 두께, 블랙홀 표면에서부터(px). 몸 중심이 이 안이면 펜로즈, 밖이면 밀기
+export const ERGO_WIDTH = 140;
 
 // 펜로즈 세기 = 떨어진 높이 × 누른 순간 블랙홀과의 가까움. 정답 거리는 없고, 버틸수록 이득이다.
 export const FULL_DROP = 520; // 이만큼 떨어지면 높이 쪽은 최대(px). 오프닝에서 가장 높은 발판은 350 안팎이다
 export const CLOSENESS_CURVE = 1.5; // 클수록 마지막 순간까지 버텨야 이득이 커진다
-// 튀어 오르는 정점의 목표, 블랙홀 중심에서의 거리(px). 물리 스텝 오차로 실제 정점은 조금 낮다.
-export const WEAK_REACH = 460;
-export const FULL_REACH = 1080;
+// 튀어 오르는 정점의 목표, 블랙홀 표면에서의 거리(px). 물리 스텝 오차로 실제 정점은 조금 낮다.
+export const WEAK_REACH = 150;
+export const FULL_REACH = 770;
 export const MAX_LIFT = 2; // 아주 높은 데서 떨어졌을 때 FULL_REACH를 넘어서는 한도(FULL_DROP의 몇 배까지 쳐 주는지)
 
 // 밀기(에르고스피어 밖)
