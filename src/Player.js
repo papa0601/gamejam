@@ -63,8 +63,9 @@ export class Player extends Phaser.GameObjects.Rectangle {
   }
 
   // 지금 이 속도로 튀어 나가면 그릴 궤적. 누르고 있는 방향키를 계속 누른다고 본다.
+  // dtAt(i): i번째 스텝에 흐르는 게임 시간(초)
   // end: 'land'(발판) | 'escape'(탈출) | 'hole'(블랙홀) | 'far'(아직 공중)
-  predictLaunch(speed, firstDt, dt, holeSize, escapeRadius, maxSteps) {
+  predictLaunch(speed, dtAt, holeSize, escapeRadius, maxSteps) {
     const { angleAround, radius, speedAround, controls } = this;
     const ghost = { angleAround, radius, speedAround, diving: false };
     launchBody(ghost, speed);
@@ -72,7 +73,7 @@ export class Player extends Phaser.GameObjects.Rectangle {
     let apex = 0; // 가장 높이 올라간 곳(몸 중심)
     let end = 'far';
     for (let i = 0; i < maxSteps && end === 'far'; i++) {
-      stepBody(ghost, i === 0 ? firstDt : dt, holeSize, controls);
+      stepBody(ghost, dtAt(i), holeSize, controls);
       points.push({ angle: ghost.angleAround, radius: centerRadius(ghost), rising: ghost.fallSpeed < 0 });
       apex = Math.max(apex, centerRadius(ghost));
       if (ghost.grounded) end = 'land';

@@ -20,11 +20,12 @@ const PUSH_SPEED = 400; // 무게 1인 잔해를 밀었을 때의 반동(px/s)
 const LIGHT = { weight: 1, width: 13, height: 11, color: 0xd9ccff, glow: 64 };
 const HEAVY = { weight: 1.6, width: 23, height: 20, color: 0x9c8fd0, glow: 96 };
 
-// 잔해를 들고 틈으로 다이빙하면 블랙홀에 가까울수록 시간이 느려진다.
-// 코앞에서 화면상 CRAWL_SPEED로 다가가도록 맞춰서, 높은 데서 빠르게 떨어져도 고민할 시간은 비슷하다.
-const CRAWL_SPEED = 40; // 작을수록 더 느려진다(px/s)
-const SLOW_CURVE = 0.35; // 작을수록 띠에 들어오자마자 느려진다
-const SLOW_FOLLOW = 50; // 느려지는 정도가 바뀌는 빠르기
+// 잔해를 들고 틈으로 다이빙하면, 삼켜지기 직전에만 시간이 부드럽게 느려진다.
+// 가장 느릴 때 화면상 CRAWL_SPEED로 다가가도록 맞춰서, 높은 데서 빠르게 떨어져도 고민할 시간은 비슷하다.
+const SLOW_GAP = 70; // 블랙홀 표면까지 이만큼 남았을 때부터 느려진다(px). 확 느껴지는 건 40px쯤부터
+const SLOWEST_GAP = 4; // 여기서 가장 느리다(px)
+const CRAWL_SPEED = 35; // 작을수록 더 느려진다(px/s)
+const RELEASE_STEPS = 10; // 쏜 뒤 원래 속도로 풀리는 길이(물리 스텝, 60 = 1초)
 
 const PREVIEW_STEPS = 200; // 궤적을 미리 보는 길이(물리 스텝, 60 = 1초)
 const DOT_GAP = 17; // 점선 간격(px)
@@ -39,7 +40,7 @@ const ERGO_LIGHT = 0xa98bff;
 const PUSH_COLOR = 0xa9d4ff;
 const ESCAPE_COLOR = 0xffe08a; // 이대로 쏘면 탈출한다
 
-const { Clamp, Linear } = Phaser.Math;
+const { Clamp, Linear, SmoothStep } = Phaser.Math;
 const { KeyCodes } = Phaser.Input.Keyboard;
 
 export class Booster {
@@ -77,6 +78,8 @@ export class Booster {
     this.trailing = false;
     this.preview = null;
     this.timeScale = 1; // 지금 게임 시간의 빠르기
+    this.slowedTo = 1; // 마지막 다이빙에서 느려진 정도
+    this.released = 0; // 슬로우가 풀리기 시작하고 지난 스텝
     this.debris.forEach((item) => this.float(item));
   }
 
@@ -121,14 +124,21 @@ export class Booster {
   }
 
   updateTimeScale(player) {
-    const closeness = this.closeness(player);
-    if (closeness === 0 || player.fallSpeed <= 0) {
-      this.timeScale = 1; // 쏘거나 삼켜지면 바로 원래 속도로
-      return;
+    if (this.mode(player) === 'penrose' && this.inShaft(player)) {
+      const gap = player.centerRadius - this.holeSize;
+      const slowest = Math.min(1, CRAWL_SPEED / player.fallSpeed);
+      this.timeScale = Linear(1, slowest, 1 - SmoothStep(gap, SLOWEST_GAP, SLOW_GAP));
+      this.slowedTo = this.timeScale;
+      this.released = 0;
+    } else {
+      this.released += 1;
+      this.timeScale = this.releaseScale(this.released);
     }
-    const slowest = Math.min(1, CRAWL_SPEED / player.fallSpeed);
-    const target = this.inShaft(player) ? Linear(1, slowest, closeness ** SLOW_CURVE) : 1;
-    this.timeScale += (target - this.timeScale) * (1 - Math.exp(-SLOW_FOLLOW * STEP));
+  }
+
+  // 슬로우가 풀리기 시작하고 steps 스텝 뒤의 시간 빠르기
+  releaseScale(steps) {
+    return Linear(this.slowedTo, 1, SmoothStep(steps, 0, RELEASE_STEPS));
   }
 
   // 키를 썼으면 { kind: 'penrose' | 'push', power: 연출 세기 0~1, apex: 펜로즈일 때 정점 }, 아니면 null을 돌려준다.
@@ -172,10 +182,8 @@ export class Booster {
   }
 
   predict(player) {
-    const firstDt = STEP * this.timeScale;
-    return player.predictLaunch(
-      this.penroseSpeed(player), firstDt, STEP, this.holeSize, ESCAPE_RADIUS, PREVIEW_STEPS,
-    );
+    const dtAt = (step) => STEP * this.releaseScale(this.released + step);
+    return player.predictLaunch(this.penroseSpeed(player), dtAt, this.holeSize, ESCAPE_RADIUS, PREVIEW_STEPS);
   }
 
   // 솟는 중이면 에너지를 더한다. 그래서 언제 눌러도 닿는 높이가 거의 같다.
