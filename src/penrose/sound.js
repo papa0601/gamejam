@@ -29,6 +29,12 @@ export function playHit(scene) {
   if (context) tone(context, 'square', context.currentTime, 0.05, 220, 70, 0.08);
 }
 
+// 음높이가 from에서 to로 미끄러지는 짧은 소리
+export function playTone(scene, type, length, from, to, volume) {
+  const context = ready(scene);
+  if (context) tone(context, type, context.currentTime, length, from, to, volume);
+}
+
 function ready(scene) {
   const { context } = scene.sound;
   if (!context || scene.sound.mute) return null;

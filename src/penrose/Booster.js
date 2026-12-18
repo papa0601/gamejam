@@ -16,7 +16,7 @@ const TRAIL_SPEED = 350; // 이보다 빠르게 솟는 동안 빛 꼬리를 남�
 
 const ERGO_LIGHT = 0xa98bff;
 const PUSH_COLOR = 0xa9d4ff;
-const ESCAPE_COLOR = 0xffe08a; // 이대로 쏘면 탈출한다
+const GOAL_COLOR = 0xffe08a; // 이대로 쏘면 목표에 닿는다
 
 // 'penrose-particles' 시트: 한 줄에 점, 마름모, 십자 빛, 파편, 긴 꼬리, 부스러기. 줄은 주황, 파랑, 보라
 const SPARK_FRAMES = [0, 1, 2, 3, 5, 6, 7, 8, 12, 13, 15];
@@ -241,7 +241,7 @@ export class Booster {
   drawPreview(player, zoom, project) {
     const { points, end } = this.preview;
     const heat = this.heat(player);
-    const color = end === 'escape' ? ESCAPE_COLOR : heat > 0.6 ? 0xffffff : LIGHT.color;
+    const color = end === 'goal' ? GOAL_COLOR : heat > 0.6 ? 0xffffff : LIGHT.color;
     const flow = (this.time * 150) % DOT_GAP;
     let untilDot = DOT_GAP + flow;
     let before = { angle: player.angleAround, radius: player.centerRadius };
@@ -260,8 +260,8 @@ export class Booster {
       before = point;
     }
 
-    // 도착하는 곳: 발판에 내려앉거나 탈출선을 넘는 자리
-    if (end !== 'land' && end !== 'escape') return;
+    // 도착하는 곳: 발판에 내려앉거나 목표에 닿는 자리
+    if (end !== 'land' && end !== 'goal') return;
     const spot = project(before.angle, before.radius);
     const size = (13 + 2 * Math.sin(this.time * 12)) * zoom;
     this.hud.lineStyle(2.5, color, 0.95);

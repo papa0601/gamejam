@@ -16,6 +16,8 @@ http://localhost:5173 에서 열립니다.
 | ← → 또는 A D | 이동 |
 | Space, C, Z | 점프(길게 누르면 높이) |
 | X 또는 J | 든 잔해 쓰기 |
+| E | 그래플링 훅(훅을 잡은 장면에서 한 번) |
+| R | 눈뜨는 장면부터 다시 |
 
 잔해는 닿으면 저절로 집습니다.
 
@@ -23,11 +25,20 @@ http://localhost:5173 에서 열립니다.
 
 - **펜로즈 부스트(보라 띠 안):** 세기 = 떨어진 높이 × 누른 순간 블랙홀과의 가까움. 버틸수록 이득이고, 표면에 닿으면 죽습니다.
 - **밀기(보라 띠 밖):** 잔해를 아래로 민 반동으로 떠오릅니다. 타이밍은 없고, 무거운 잔해일수록 높이 뜹니다.
-- **누르기 전:** 지금 누르면 날아갈 길이 점선으로 보입니다. 금색이면 그대로 탈출입니다.
+- **누르기 전:** 지금 누르면 날아갈 길이 점선으로 보입니다. 금색이면 그대로 그래플링 훅에 닿습니다.
 - **삼켜지기 직전:** 시간이 부드럽게 느려지고 몸이 빨갛게 번쩍입니다.
 - **누른 직후:** 잠깐 멈췄다가 흔들림, 줌, 효과음과 함께 튑니다.
 
-시연 경로: 출발 → 오른쪽 디딤판 → 다이빙대 → 꼭대기 → 탈출. 통로로 떨어지며 X를 누르기를 세 번 반복합니다.
+## 오프닝 흐름
+
+1. 블랙홀로 가라앉는 시설 조각 위에서 눈을 뜹니다(아무 키나 누르면 바로 일어남).
+2. 오른쪽 가장자리 밖의 잔해를 잡으며 뛰어내리고, 오른쪽을 누른 채 X로 첫 발판에 올라갑니다.
+3. 같은 방법으로 두 번째, 세 번째 발판까지 올라갑니다. 발판은 갈수록 높습니다.
+4. 길이 끊긴 세 번째 발판에서 다이빙하면 궤적 정점 부근에 그래플링 훅이 떠 있습니다.
+5. 훅을 잡으면 시간이 느려지고, 먼 발판까지 점선이 이어진 뒤 E 버튼이 나타납니다.
+6. E를 누르면 슬로우가 풀리며 그 발판으로 끌려갑니다. 지금은 여기까지입니다.
+
+죽으면 마지막으로 밟은 발판에서 바로 다시 시작합니다.
 
 ## 파일
 
@@ -38,9 +49,13 @@ http://localhost:5173 에서 열립니다.
 | `src/penrose/Booster.js` | 잔해, 키 입력, 점선 궤적 |
 | `src/penrose/Impact.js`, `sound.js` | 히트스톱, 흔들림, 줌, 임시 효과음 |
 | `src/penrose/BoostFx.js` | 모으기와 터지기 고리 이펙트 |
+| `src/opening/tuning.js` | **오프닝 조절값 전부** |
+| `src/opening/Opening.js` | 눈뜨기, 가라앉는 조각, 다시 시작할 발판 |
+| `src/opening/HookMoment.js` | 훅을 잡고 끌려가는 장면 |
+| `src/opening/KeyPrompt.js` | 버튼 누르는 애니메이션 |
 | `src/assets.js`, `public/assets/` | 그림 파일, 프레임 구성, 발판 조각 조합 |
 | `src/physics.js`, `gravity.js` | 이동, 점프, 중력(궤적 미리보기도 같은 코드를 씀) |
-| `src/rings.js` | 발판과 잔해 배치, 탈출선 |
+| `src/rings.js` | 발판, 잔해, 그래플링 훅 배치 |
 | `src/scenes/GameScene.js` | 카메라와 전체 연결 |
 
 자주 만질 조절값:
@@ -52,6 +67,21 @@ http://localhost:5173 에서 열립니다.
 | `SLOW_GAP` | 줄이면 슬로우가 더 늦게 걸림 |
 | `CRAWL_SPEED` | 줄이면 마지막 순간이 더 느려짐 |
 | `PUSH_SPEED` | 밀기로 뜨는 높이 |
+
+오프닝에서 자주 만질 값(`src/opening/tuning.js`):
+
+| 값 | 바꾸면 |
+|---|---|
+| `SINK_SPEED`, `SINK_RAMP` | 시설 조각이 가라앉는 빠르기 |
+| `CATCH_DISTANCE` | 훅이 잡히는 거리 |
+| `SLOW_SCALE`, `SLOW_IN_TIME` | 잡았을 때 느려지는 정도와 걸리는 시간 |
+| `LINK_DELAY`, `LINK_TIME`, `PROMPT_DELAY` | 점선과 버튼이 나타나는 박자 |
+| `PULL_TIME` | 끌려가는 시간 |
+| `HOOK_KEY` | 그래플링 키. 다른 글자로 바꾸면 `KeyPrompt.js`의 `LETTERS`에 글자 그림도 추가 |
+
+## 진짜 그래플링 훅과 합치기
+
+`HookMoment.js`의 훅은 이 장면 전용 흉내입니다. `fire()`가 불리는 순간(E를 누른 때)에 실제 훅 코드로 `target` 발판에 훅을 걸고, `firing`과 `pulling` 상태를 빼면 됩니다. 그때 `timeScale`을 1로, `state`를 `'done'`으로 바꿔야 슬로우와 조작 잠금이 풀립니다.
 
 ## 다른 코드로 옮기기
 
@@ -84,7 +114,7 @@ centerRadius = Math.hypot(x - holeX, y - holeY);
 | `spots` | 잔해 위치 `[{ angle, radius, heavy }]` |
 | `speedToReach(from, to)` | 그 게임의 중력에서 `to`까지 오르는 데 필요한 속도 |
 | `inShaft(player)` | 아래에 발판 없이 떨어지는 중인지(슬로우 조건) |
-| `predict(speed, scaleAt, steps)` | 점선 궤적 `{ points: [{ angle, radius, rising }], end, apex }`. `end`는 `'land'`, `'escape'`, `'hole'`, `'far'` 중 하나 |
+| `predict(speed, scaleAt, steps)` | 점선 궤적 `{ points: [{ angle, radius, rising }], end, apex }`. `end`는 `'land'`, `'goal'`(목표에 닿음), `'hole'`, `'far'` 중 하나 |
 
 원점이 블랙홀 중심인 컨테이너와 텍스처 `'glow'`(둥근 빛, `GameScene.js`에서 만듦), `'debris'`, `'penrose-particles'`, `'penrose-rings'`도 필요합니다.
 
@@ -98,7 +128,7 @@ if (boosted) {
   impact.play(boosted, player.stretch);
   boostFx.play(boosted, player);
 }
-// ... dt만큼 주인공 이동, 죽음과 탈출 판정 ...
+// ... dt만큼 주인공 이동, 죽음 판정 ...
 booster.afterMove(player);                 // 슬로우와 점선 갱신
 ```
 

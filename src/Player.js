@@ -26,7 +26,9 @@ export class Player extends Phaser.GameObjects.Sprite {
     this.rightKeys = [KEYS.RIGHT, KEYS.D].map((code) => keyboard.addKey(code));
     this.jumpKeys = [KEYS.SPACE, KEYS.C, KEYS.Z].map((code) => keyboard.addKey(code));
     for (const key of this.jumpKeys) {
-      key.setEmitOnRepeat(false).on('down', () => (this.jumpBuffer = JUMP_BUFFER_TIME));
+      key.setEmitOnRepeat(false).on('down', () => {
+        if (!this.locked) this.jumpBuffer = JUMP_BUFFER_TIME;
+      });
     }
   }
 
@@ -41,6 +43,7 @@ export class Player extends Phaser.GameObjects.Sprite {
   }
 
   get controls() {
+    if (this.locked) return { direction: 0, jumpHeld: false };
     const held = (keys) => keys.some((key) => key.isDown);
     return { direction: held(this.rightKeys) - held(this.leftKeys), jumpHeld: held(this.jumpKeys) };
   }
@@ -50,6 +53,10 @@ export class Player extends Phaser.GameObjects.Sprite {
     this.stretch = { x: 1, y: 1 }; // 빨려 들어갈 때 늘어나는 비율
     this.alive = true;
     this.diving = false; // Booster가 정한다
+    this.locked = false; // 연출 중이라 조작할 수 없는지. Opening이 정한다
+    this.crouching = false;
+    this.tilt = 0; // 쓰러져 있을 때 기우는 각도(rad)
+    this.standingOn = null;
     this.angleAround = angle;
     this.radius = radius;
     this.peak = radius;
@@ -74,7 +81,7 @@ export class Player extends Phaser.GameObjects.Sprite {
 
   // 지금 움직임에 맞는 그림을 고른다. braced: 부스트 직전에 웅크린 순간
   updatePose(braced) {
-    if (braced) this.setTexture('jump', POSE.crouch);
+    if (braced || this.crouching) this.setTexture('jump', POSE.crouch);
     else if (!this.grounded) this.setTexture('jump', this.airPose());
     else if (Math.abs(this.speedAround) > 20) this.setTexture('walk', Math.floor(this.walked / STRIDE) % 8);
     else this.setTexture('jump', LANDING.find(([until]) => this.inPose < until)?.[1] ?? POSE.idle);
@@ -92,8 +99,9 @@ export class Player extends Phaser.GameObjects.Sprite {
 
   // 지금 이 속도로 튀어 나가면 그릴 궤적. 누르고 있는 방향키를 계속 누른다고 본다.
   // dtAt(i): i번째 스텝에 흐르는 게임 시간(초)
-  // end: 'land'(발판) | 'escape'(탈출) | 'hole'(블랙홀) | 'far'(아직 공중)
-  predictLaunch(speed, dtAt, holeSize, escapeRadius, maxSteps) {
+  // isGoal(angle, centerRadius): 거기 닿으면 목표를 이룬 것인지
+  // end: 'land'(발판) | 'goal'(목표) | 'hole'(블랙홀) | 'far'(아직 공중)
+  predictLaunch(speed, dtAt, holeSize, isGoal, maxSteps) {
     const { angleAround, radius, speedAround, controls } = this;
     const ghost = { angleAround, radius, speedAround, diving: false };
     launchBody(ghost, speed);
@@ -105,7 +113,7 @@ export class Player extends Phaser.GameObjects.Sprite {
       points.push({ angle: ghost.angleAround, radius: centerRadius(ghost), rising: ghost.fallSpeed < 0 });
       apex = Math.max(apex, centerRadius(ghost));
       if (ghost.grounded) end = 'land';
-      else if (centerRadius(ghost) >= escapeRadius) end = 'escape';
+      else if (isGoal(ghost.angleAround, centerRadius(ghost))) end = 'goal';
       else if (centerRadius(ghost) <= holeSize) end = 'hole';
     }
     return { points, end, apex };

@@ -1,30 +1,30 @@
 import * as Phaser from 'phaser';
 import { PIECE_TOP, choosePieces, loadAssets } from '../assets.js';
 import { speedToReach } from '../gravity.js';
+import { Opening } from '../opening/Opening.js';
 import { Booster } from '../penrose/Booster.js';
 import { BoostFx } from '../penrose/BoostFx.js';
 import { Impact } from '../penrose/Impact.js';
 import { ERGO_RADIUS } from '../penrose/tuning.js';
 import { STEP, hasPlatformBelow } from '../physics.js';
 import { PLAYER_SCALE, Player } from '../Player.js';
-import { DEBRIS_SPOTS, ESCAPE_RADIUS, PLATFORMS, RINGS } from '../rings.js';
+import { DEBRIS_SPOTS, PLATFORMS } from '../rings.js';
 import backdropShader from '../shaders/backdrop.frag?raw';
 import blackHoleShader from '../shaders/blackhole.frag?raw';
 
 const HOLE_SIZE = 310; // 블랙홀 반지름(px). 이 원에 닿으면 낙사한다.
-const START = { angle: 0, radius: RINGS[0].radius };
 
 // 카메라: 주인공을 따라 세상이 블랙홀을 축으로 돈다.
 // 바깥 고리로 갈수록 줌아웃해서 블랙홀이 늘 화면 아래에 남는다.
-const INNER_VIEW = { radius: RINGS[0].radius, zoom: 1, holeY: 690 };
-const OUTER_VIEW = { radius: RINGS.at(-1).radius, zoom: 0.76, holeY: 715 };
+const INNER_VIEW = { radius: 400, zoom: 1, holeY: 690 };
+const OUTER_VIEW = { radius: 720, zoom: 0.76, holeY: 715 };
 const TURN_FOLLOW = 10; // 클수록 회전이 주인공에 바짝 붙는다
 const ZOOM_FOLLOW = 4;
 const REACH_FOLLOW = 14; // 부스트 궤적 끝이 보이게 물러나는 빠르기
 const TOP_MARGIN = 70; // 크게 튀어 올라도 주인공 위로 남기는 화면 여백(px)
 
 const WARM_LIGHT = 0xff9a4a; // 블랙홀이 비추는 빛
-const COOL_LIGHT = 0xa9d4ff; // 탈출구가 비추는 빛
+const COOL_LIGHT = 0xa9d4ff; // 주인공 둘레의 빛
 const DANGER_TINT = 0xff7060; // 위험할 때 몸에 입히는 색
 const DANGER_LIGHT = 0xff5040; // 삼켜지기 직전
 
@@ -42,9 +42,9 @@ export class GameScene extends Phaser.Scene {
     this.view = { x: this.scale.width / 2, y: 0, angle: 0, radius: 0, reach: 0, zoom: 1 };
     this.holeOnScreen = new Phaser.Geom.Circle();
 
-    this.addShader('Backdrop', backdropShader, { uEscapeRadius: ESCAPE_RADIUS });
+    this.addShader('Backdrop', backdropShader);
     this.world = this.add.container(); // 원점 = 블랙홀 중심
-    PLATFORMS.forEach((platform, index) => this.createPlatform(platform, index));
+    const movers = PLATFORMS.map((platform, index) => this.createPlatform(platform, index));
     this.booster = this.createBooster();
     this.impact = new Impact(this);
     this.addShader('BlackHole', blackHoleShader, { uErgoRadius: ERGO_RADIUS }); // 발판보다 앞
@@ -58,6 +58,8 @@ export class GameScene extends Phaser.Scene {
     this.boostFx = new BoostFx(this, this.front);
     this.player = new Player(this);
     this.children.bringToTop(this.booster.hud);
+    this.opening = new Opening(this, movers[0]);
+    this.input.keyboard.addKey('R').on('down', () => this.beginAgain());
     this.leftover = 0;
     this.restart();
   }
@@ -71,29 +73,38 @@ export class GameScene extends Phaser.Scene {
     this.placeWorld();
     this.player.updatePose(this.impact.freeze > 0);
     this.boostFx.draw(delta / 1000, this.booster, this.player);
+    this.opening.draw(delta / 1000, this.player, this.booster, this.view.zoom, (angle, radius) =>
+      this.project(angle, radius),
+    );
   }
 
   simulate() {
-    const { player, view, booster, impact } = this;
+    const { player, view, booster, impact, opening } = this;
     if (impact.holds(STEP)) return;
-    const dt = STEP * booster.timeScale;
+    const dt = STEP * booster.timeScale * opening.timeScale;
     const boosted = booster.step(dt, player);
     if (boosted) {
       impact.play(boosted, player.stretch);
       this.boostFx.play(boosted, player);
       this.flightApex = boosted.apex ?? 0;
     }
-    if (player.alive) {
+    const carried = opening.step(dt, player);
+    if (player.alive && !carried) {
       player.step(dt, HOLE_SIZE);
       if (player.centerRadius <= HOLE_SIZE) this.swallow();
-      else if (player.centerRadius >= ESCAPE_RADIUS) this.restart(0xdcecff); // 탈출 성공. 다음 구역이 생기기 전까지는 처음으로.
     }
     view.angle += (player.angleAround - view.angle) * (1 - Math.exp(-TURN_FOLLOW * STEP));
     booster.afterMove(player);
     if (player.fallSpeed >= 0) this.flightApex = 0;
     // 잔해를 들고 떨어지는 동안에는 뛰어내린 높이까지 계속 보여 준다. 궤적이 그려질 자리다.
     const diveTop = booster.held && !player.grounded ? player.peak : 0;
-    const reach = Math.max(player.centerRadius, this.flightApex, diveTop, booster.preview?.apex ?? 0);
+    const reach = Math.max(
+      player.centerRadius,
+      this.flightApex,
+      diveTop,
+      booster.preview?.apex ?? 0,
+      opening.hook.viewReach,
+    );
     view.reach += (reach - view.reach) * (1 - Math.exp(-REACH_FOLLOW * STEP));
     if (player.alive) view.radius += (player.radius - view.radius) * (1 - Math.exp(-ZOOM_FOLLOW * STEP));
   }
@@ -105,7 +116,13 @@ export class GameScene extends Phaser.Scene {
       speedToReach: (from, to) => speedToReach(HOLE_SIZE, from, to),
       inShaft: (player) => player.fallSpeed > 0 && !player.grounded && !hasPlatformBelow(player),
       predict: (speed, scaleAt, steps) =>
-        this.player.predictLaunch(speed, (step) => STEP * scaleAt(step), HOLE_SIZE, ESCAPE_RADIUS, steps),
+        this.player.predictLaunch(
+          speed,
+          (step) => STEP * scaleAt(step),
+          HOLE_SIZE,
+          (angle, radius) => this.opening.hook.touches(angle, radius),
+          steps,
+        ),
     });
   }
 
@@ -129,10 +146,11 @@ export class GameScene extends Phaser.Scene {
     }
     this.holeOnScreen.setTo(view.x, view.y, HOLE_SIZE * view.zoom);
 
-    const feet = this.project(player.angleAround, player.radius);
+    const lying = 12 * Math.abs(Math.sin(player.tilt)); // 누우면 몸 두께만큼 띄운다
+    const feet = this.project(player.angleAround, player.radius + lying);
     const middle = this.project(player.angleAround, player.centerRadius);
     const size = view.zoom * PLAYER_SCALE;
-    player.setPosition(feet.x, feet.y).setRotation(feet.lean);
+    player.setPosition(feet.x, feet.y).setRotation(feet.lean + player.tilt);
     player.setScale(size * player.stretch.x, size * player.stretch.y);
     const danger = this.booster.danger(player);
     const blink = danger > 0 && Math.sin(this.time.now * 0.038) > -0.2;
@@ -170,14 +188,24 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
+  // 눈뜨는 장면부터 다시
+  beginAgain() {
+    this.tweens.killTweensOf([this.player, this.player.stretch]);
+    this.opening.begin();
+    this.restart();
+  }
+
+  // 마지막으로 밟은 발판에서 다시
   restart(fadeColor) {
-    this.player.respawn(START.angle, START.radius);
+    const { start } = this.opening;
+    this.player.respawn(start.angle, start.radius);
     this.booster.reset();
     this.impact.reset();
     this.boostFx.reset();
-    this.view.angle = START.angle;
-    this.view.radius = START.radius;
-    this.view.reach = START.radius;
+    this.opening.restart(this.player);
+    this.view.angle = start.angle;
+    this.view.radius = this.player.radius;
+    this.view.reach = this.player.radius;
     this.flightApex = 0; // 펜로즈로 솟는 동안 도착할 정점
     if (fadeColor === undefined) return;
     const { red, green, blue } = Phaser.Display.Color.IntegerToColor(fadeColor);
@@ -229,20 +257,31 @@ export class GameScene extends Phaser.Scene {
   }
 
   // 조각 그림을 호를 따라 이어 붙인다. 밟는 면이 radius에 오도록 놓는다.
+  // 돌려주는 함수에 새 radius를 주면 그림이 그 높이로 옮겨 간다.
   createPlatform({ radius, start, end }, index) {
     const { pieces, scale } = choosePieces((end - start) * radius, index);
+    const placed = [];
     let angle = start;
     for (const { frame, width } of pieces) {
       const half = (width * scale) / radius / 2;
       const middle = angle + half;
       const piece = this.add
-        .image(Math.sin(middle) * radius, -Math.cos(middle) * radius, 'platforms', frame)
+        .image(0, 0, 'platforms', frame)
         .setOrigin(0.5, PIECE_TOP)
         .setRotation(middle)
         .setScale(scale);
       this.world.add(piece);
+      placed.push({ piece, middle });
       angle += half * 2;
     }
+    const moveTo = (height) => {
+      for (const { piece, middle } of placed) {
+        piece.setVisible(height !== Infinity);
+        if (piece.visible) piece.setPosition(Math.sin(middle) * height, -Math.cos(middle) * height);
+      }
+    };
+    moveTo(radius);
+    return moveTo;
   }
 
   createGlowTexture() {

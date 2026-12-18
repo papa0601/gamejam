@@ -1,37 +1,41 @@
 const RAD = Math.PI / 180;
 
-// 블랙홀을 감싼 발판. 가장 안쪽 고리의 틈 여섯 개는 위가 뻥 뚫린 다이빙 통로다.
-// 발판은 통로 사이에만 있어서, 뛰어내리고 튀어 오를 때마다 블랙홀을 돌며 한 단씩 올라간다.
-//   디딤판 → (통로) → 다이빙대 → (통로) → 꼭대기 → (통로) → 탈출
-// radius = 블랙홀 중심에서 발판 윗면까지(px).
-// arcs = [시작, 끝] 각도(도). 0이 출발 지점이고 오른쪽으로 걸을수록 커진다.
-export const RINGS = [
-  // 가장 안쪽: 틈만 조심하면 한 바퀴를 돌 수 있다.
-  { radius: 400, arcs: [[-19, 19], [41, 79], [101, 139], [161, 199], [221, 259], [281, 319]] },
-  { radius: 465, arcs: [[51, 69], [231, 249]] }, // 디딤판: 점프로 올라간다
-  { radius: 590, arcs: [[111, 129], [291, 309]] }, // 다이빙대
-  { radius: 720, arcs: [[172, 188], [352, 368]] }, // 꼭대기
+// 오프닝 구간의 발판. 블랙홀을 오른쪽으로 돌며 한 단씩 높아지고, 발판 사이는 모두 다이빙 통로다.
+// 걸어서 점프하는 것만으로는 다음 발판에 닿지 않는다.
+// radius = 블랙홀 중심에서 발판 윗면까지(px), arc = [시작, 끝] 각도(도). 0이 출발 지점이다.
+const MAP = {
+  wreck: { radius: 400, arc: [-13, 13] }, // 눈을 뜨는 시설 조각. 블랙홀로 가라앉는다
+  first: { radius: 480, arc: [42, 64] },
+  second: { radius: 590, arc: [98, 114] },
+  third: { radius: 720, arc: [147, 169] }, // 여기서 길이 끊긴다
+  beyond: { radius: 1010, arc: [236, 254] }, // 그래플링 훅으로만 닿는 곳
+};
+
+// 부스터에 쓰는 잔해: 각도(도), 높이의 기준이 되는 발판 높이, 무거운지
+const DEBRIS = [
+  { degrees: 19, radius: 400 }, // 가장자리 밖에 떠 있어서, 잡으려고 뛰면 그대로 첫 다이빙이 된다
+  { degrees: 58, radius: 480 },
+  { degrees: 108, radius: 590 },
+  { degrees: 163, radius: 720 },
 ];
 
-export const ESCAPE_RADIUS = 1016; // 몸 중심이 여기까지 올라가면 탈출. 꼭대기에서 잔해를 밀어 뛰는 것만으로는 닿지 않는 높이
+// 그래플링 훅이 떠 있는 곳. 마지막 다이빙의 정점 부근이다. radius = 중심에서 훅까지(px)
+export const HOOK_SPOT = { angle: 203 * RAD, radius: 975 };
 
-export const PLATFORMS = RINGS.flatMap(({ radius, arcs }) =>
-  arcs.map(([start, end]) => ({ radius, start: start * RAD, end: end * RAD })),
-);
+export const PLATFORMS = Object.entries(MAP).map(([name, { radius, arc }]) => ({
+  name,
+  radius,
+  start: arc[0] * RAD,
+  end: arc[1] * RAD,
+}));
 
-// 부스터에 쓰는 잔해가 떠 있는 곳: [각도(도), 고리 번호(0이 가장 안쪽), 무거운지]
-export const DEBRIS_SPOTS = [
-  [12, 0, false],
-  [120, 0, true], // 무거운 잔해를 밀면 바로 위 다이빙대까지 닿는 지름길
-  [192, 0, false],
-  [300, 0, true],
-  [60, 1, false],
-  [240, 1, false],
-  [120, 2, false],
-  [300, 2, false],
-  [180, 3, false],
-  [0, 3, false],
-].map(([degrees, ring, heavy]) => ({ angle: degrees * RAD, radius: RINGS[ring].radius, heavy }));
+export const findPlatform = (name) => PLATFORMS.find((platform) => platform.name === name);
+
+export const DEBRIS_SPOTS = DEBRIS.map(({ degrees, radius, heavy = false }) => ({
+  angle: degrees * RAD,
+  radius,
+  heavy,
+}));
 
 // 폭이 halfWidth × 2인 몸이 angle 위치에서 발판 위에 걸치는지
 export function isOver(platform, angle, halfWidth) {

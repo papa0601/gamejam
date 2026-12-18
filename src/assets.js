@@ -6,6 +6,7 @@ export function loadAssets(scene) {
   scene.load.spritesheet('jump', 'researcher_jump.png', { frameWidth: 64, frameHeight: 96 }); // 서기와 점프 12장
   scene.load.spritesheet('debris', 'debris.png', { frameWidth: 40, frameHeight: 36 }); // 작은 것 4개, 큰 것 8개
   scene.load.spritesheet('platforms', 'platforms.png', { frameWidth: 96, frameHeight: 24 });
+  for (const part of ['item', 'body', 'head']) scene.load.image(`grapple-${part}`, `grapple_${part}.png`); // 그래플링 훅
   scene.load.spritesheet('penrose-particles', 'penrose_particles.png', { frameWidth: 16, frameHeight: 16 });
   scene.load.spritesheet('penrose-rings', 'penrose_rings.png', { frameWidth: 48, frameHeight: 48 });
 }

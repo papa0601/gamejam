@@ -88,6 +88,7 @@ function move(body, dt) {
       body.peak = platform.radius;
       body.fallSpeed = 0;
       body.grounded = true;
+      body.standingOn = platform;
       return;
     }
   }

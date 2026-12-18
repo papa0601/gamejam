@@ -6,7 +6,6 @@ uniform vec2 uResolution;
 uniform vec2 uCenter; // 블랙홀 중심(px, 왼쪽 위 기준)
 uniform float uRadius; // 블랙홀 반지름(px, 줌 적용 전)
 uniform float uZoom;
-uniform float uEscapeRadius; // 여기를 넘으면 탈출(px)
 uniform float uRotation; // 세상이 돌아간 각도(rad)
 
 varying vec2 outTexCoord;
@@ -55,11 +54,6 @@ void main() {
   vec3 color = mix(vec3(0.016, 0.018, 0.040), vec3(0.024, 0.032, 0.070), smoothstep(1.2, 3.0, d));
   color += stars(sky);
   color += vec3(0.16, 0.06, 0.02) * exp(-max(d - 1.0, 0.0) * 3.0); // 블랙홀이 번지는 빛
-
-  // 탈출 고리: 얇은 빛의 선과 바깥으로 더 멀리 번지는 빛
-  float beyond = d * uRadius - uEscapeRadius;
-  color += vec3(0.66, 0.83, 1.0) * 0.30 * exp(-abs(beyond) / (beyond > 0.0 ? 45.0 : 20.0));
-  color += 1.0 - smoothstep(1.0, 2.2, abs(beyond * uZoom));
 
   color += (hash(px) - 0.5) / 255.0;
   gl_FragColor = vec4(color, 1.0);
