@@ -1,5 +1,7 @@
 import * as Phaser from 'phaser';
 import { speedToReach } from './gravity.js';
+import { STEP } from './physics.js';
+import { ESCAPE_RADIUS } from './rings.js';
 
 // 잔해를 던져 튀어 오르는 부스터. 키는 하나이고, 있는 곳에 따라 물리가 바뀐다.
 // - 에르고스피어 안: 펜로즈 부스트. 높은 데서 떨어져 블랙홀에 바짝 붙어 누를수록 크게 튄다. 늦으면 삼켜진다.
@@ -20,6 +22,9 @@ const HEAVY = { weight: 1.6, width: 23, height: 20, color: 0x9c8fd0, glow: 96 };
 
 const SLOWEST = 0.4; // 잔해를 들고 떨어질 때, 블랙홀 코앞에서 시간이 느려지는 정도(1이면 안 느려짐)
 
+const PREVIEW_STEPS = 150; // 궤적을 미리 보는 길이(물리 스텝, 60 = 1초)
+const DOT_GAP = 17; // 점선 간격(px)
+
 const HOVER = 28; // 고리 위로 떠 있는 높이
 const CARRY_SIDE = 30; // 든 잔해가 몸 왼쪽으로 떨어진 거리
 const PICKUP_DISTANCE = 32;
@@ -28,6 +33,7 @@ const TRAIL_SPEED = 350; // 이보다 빠르게 솟는 동안 빛 꼬리를 남�
 
 const ERGO_LIGHT = 0xa98bff;
 const PUSH_COLOR = 0xa9d4ff;
+const ESCAPE_COLOR = 0xffe08a; // 이대로 쏘면 탈출한다
 
 const { Clamp, Linear } = Phaser.Math;
 const { KeyCodes } = Phaser.Input.Keyboard;
@@ -65,6 +71,7 @@ export class Booster {
     this.time = 0;
     this.pressed = false;
     this.trailing = false;
+    this.preview = null;
     this.debris.forEach((item) => this.float(item));
   }
 
@@ -104,7 +111,7 @@ export class Booster {
     return player.fallSpeed > 0 ? Linear(1, SLOWEST, this.closeness(player)) : 1;
   }
 
-  // 키를 썼으면 { kind: 'penrose' | 'push', power: 연출 세기 0~1 }, 아니면 null을 돌려준다.
+  // 키를 썼으면 { kind: 'penrose' | 'push', power: 연출 세기 0~1, apex: 펜로즈일 때 정점 }, 아니면 null을 돌려준다.
   step(dt, player) {
     this.time += dt;
     this.debris.forEach((item) => this.stepDebris(item, dt, player));
@@ -124,12 +131,31 @@ export class Booster {
     return result;
   }
 
-  penrose(player) {
-    const power = this.power(player);
+  // 지금 펜로즈 부스트를 쓰면 튀어 나갈 속도(px/s)
+  penroseSpeed(player) {
     const from = player.centerRadius;
-    const reach = Math.max(Linear(WEAK_REACH, FULL_REACH, power), from + 40);
-    player.launch(speedToReach(this.holeSize, from, reach));
-    return { kind: 'penrose', power: Math.sqrt(power) }; // 약한 부스트도 손맛은 나게
+    const reach = Math.max(Linear(WEAK_REACH, FULL_REACH, this.power(player)), from + 40);
+    return speedToReach(this.holeSize, from, reach);
+  }
+
+  penrose(player) {
+    const power = Math.sqrt(this.power(player)); // 약한 부스트도 손맛은 나게
+    const { apex } = this.predict(player);
+    player.launch(this.penroseSpeed(player));
+    return { kind: 'penrose', power, apex };
+  }
+
+  // 다이빙 중에 "지금 누르면 이렇게 날아간다"를 미리 계산한다.
+  updatePreview(player) {
+    const diving = this.mode(player) === 'penrose' && !player.grounded && player.fallSpeed > 0;
+    this.preview = diving ? this.predict(player) : null;
+  }
+
+  predict(player) {
+    const firstDt = STEP * this.timeScale(player);
+    return player.predictLaunch(
+      this.penroseSpeed(player), firstDt, STEP, this.holeSize, ESCAPE_RADIUS, PREVIEW_STEPS,
+    );
   }
 
   // 솟는 중이면 에너지를 더한다. 그래서 언제 눌러도 닿는 높이가 거의 같다.
@@ -194,7 +220,41 @@ export class Booster {
     }
 
     this.hud.clear();
+    if (this.preview) this.drawPreview(player, zoom, project);
     if (this.mode(player) === 'push') this.drawArrow(zoom, project);
+  }
+
+  // 점선 궤적. 점은 날아갈 방향으로 흐르고, 세게 튈수록 밝고 굵다.
+  drawPreview(player, zoom, project) {
+    const { points, end } = this.preview;
+    const heat = this.heat(player);
+    const color = end === 'escape' ? ESCAPE_COLOR : heat > 0.6 ? 0xffffff : LIGHT.color;
+    const flow = (this.time * 150) % DOT_GAP;
+    let untilDot = DOT_GAP + flow;
+    let before = { angle: player.angleAround, radius: player.centerRadius };
+
+    for (const point of points) {
+      const across = (point.angle - before.angle) * point.radius;
+      const length = Math.hypot(across, point.radius - before.radius);
+      while (untilDot <= length) {
+        const t = untilDot / length;
+        const dot = project(Linear(before.angle, point.angle, t), Linear(before.radius, point.radius, t));
+        this.hud.fillStyle(color, (point.rising ? 1 : 0.4) * (0.55 + 0.45 * heat));
+        this.hud.fillCircle(dot.x, dot.y, (point.rising ? 2.2 + 1.8 * heat : 2) * zoom);
+        untilDot += DOT_GAP;
+      }
+      untilDot -= length;
+      before = point;
+    }
+
+    // 도착하는 곳: 발판에 내려앉거나 탈출선을 넘는 자리
+    if (end !== 'land' && end !== 'escape') return;
+    const spot = project(before.angle, before.radius);
+    const size = (13 + 2 * Math.sin(this.time * 12)) * zoom;
+    this.hud.lineStyle(2.5, color, 0.95);
+    this.hud.strokeCircle(spot.x, spot.y, size);
+    this.hud.fillStyle(color, 0.35);
+    this.hud.fillCircle(spot.x, spot.y, size * 0.6);
   }
 
   // 밀기 모드: 든 잔해 아래에 블랙홀 쪽을 가리키는 화살표. 무거우면 두 개.

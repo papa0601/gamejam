@@ -1,0 +1,94 @@
+import { blackHolePull } from './gravity.js';
+import { PLATFORMS, isOver } from './rings.js';
+
+// 주인공의 움직임. 실제 주인공과 궤적 미리보기가 같은 코드를 쓴다.
+// body: { angleAround, radius, peak, speedAround, fallSpeed, grounded, diving, coyote, jumpBuffer, jumpHold }
+//   angleAround = 블랙홀 둘레의 각도(라디안, 오른쪽이 +), radius = 중심에서 발까지(px)
+//   peak = 땅을 떠난 뒤 가장 높았던 radius, diving = 잔해를 들고 있는지
+
+// Celeste의 조작 수치(320×180 화면 기준)를 960×540에 맞춰 3배로 키운 값. 단위는 px, 초.
+const RUN_SPEED = 270;
+const RUN_ACCEL = 3000;
+const OVERSPEED_DECEL = 1200; // 최고 속도를 넘었을 때 줄어드는 정도
+const AIR_CONTROL = 0.65;
+const JUMP_SPEED = 315;
+const JUMP_BOOST = 120; // 달리면서 점프할 때 더해지는 수평 속도
+const JUMP_HOLD_TIME = 0.2; // 점프를 누르고 있으면 상승이 유지되는 시간
+const COYOTE_TIME = 0.1; // 발판에서 떨어진 직후에도 점프할 수 있는 시간
+const APEX_SPEED = 120; // 정점 부근에서 점프를 누르고 있으면 중력 절반
+const MAX_FALL = 480;
+// 잔해를 들고 다이빙하면 떨어진 높이만큼 최고 낙하 속도가 올라간다.
+const DIVE_GAIN = 1; // 1px 떨어질 때마다 늘어나는 속도(px/s)
+const DIVE_MAX_FALL = 880;
+
+export const STEP = 1 / 60;
+export const BODY_WIDTH = 24;
+export const BODY_HEIGHT = 33;
+
+const approach = (value, target, step) =>
+  value < target ? Math.min(value + step, target) : Math.max(value - step, target);
+
+export const centerRadius = (body) => body.radius + BODY_HEIGHT / 2;
+
+// input: { direction: -1 | 0 | 1, jumpHeld }
+export function stepBody(body, dt, holeSize, input) {
+  control(body, dt, blackHolePull(holeSize, centerRadius(body)), input);
+  move(body, dt);
+}
+
+// 블랙홀 반대 방향으로 튀어 나간다.
+export function launchBody(body, speed) {
+  body.fallSpeed = -speed;
+  body.peak = body.radius;
+  body.grounded = false;
+  body.coyote = 0;
+  body.jumpBuffer = 0;
+  body.jumpHold = 0;
+}
+
+function control(body, dt, gravity, { direction, jumpHeld }) {
+  body.coyote = body.grounded ? COYOTE_TIME : body.coyote - dt;
+  body.jumpBuffer -= dt;
+  body.jumpHold -= dt;
+
+  const overspeed = direction !== 0 && body.speedAround * direction > RUN_SPEED;
+  const accel = (overspeed ? OVERSPEED_DECEL : RUN_ACCEL) * (body.grounded ? 1 : AIR_CONTROL);
+  body.speedAround = approach(body.speedAround, direction * RUN_SPEED, accel * dt);
+
+  const nearApex = jumpHeld && Math.abs(body.fallSpeed) < APEX_SPEED;
+  const drop = body.peak - body.radius;
+  const maxFall = body.diving ? Math.min(MAX_FALL + drop * DIVE_GAIN, DIVE_MAX_FALL) : MAX_FALL;
+  body.fallSpeed = Math.min(body.fallSpeed + gravity * (nearApex ? 0.5 : 1) * dt, maxFall);
+
+  if (body.jumpBuffer > 0 && body.coyote > 0) {
+    body.jumpBuffer = 0;
+    body.coyote = 0;
+    body.jumpHold = JUMP_HOLD_TIME;
+    body.speedAround += direction * JUMP_BOOST;
+    body.fallSpeed = -JUMP_SPEED;
+  } else if (body.jumpHold > 0) {
+    if (jumpHeld) body.fallSpeed = -JUMP_SPEED;
+    else body.jumpHold = 0;
+  }
+}
+
+function move(body, dt) {
+  const before = body.radius;
+  body.angleAround += (body.speedAround * dt) / body.radius;
+  body.radius -= body.fallSpeed * dt;
+  body.peak = Math.max(body.peak, body.radius);
+  body.grounded = false;
+  if (body.fallSpeed < 0) return;
+
+  // 발판은 위에서 내려올 때만 밟힌다. 아래에서는 뚫고 올라간다.
+  for (const platform of PLATFORMS) {
+    const crossed = before >= platform.radius && body.radius <= platform.radius;
+    if (crossed && isOver(platform, body.angleAround, BODY_WIDTH / 2)) {
+      body.radius = platform.radius;
+      body.peak = platform.radius;
+      body.fallSpeed = 0;
+      body.grounded = true;
+      return;
+    }
+  }
+}
