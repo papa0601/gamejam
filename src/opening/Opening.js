@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { STEP } from '../physics.js';
 import { HOOK_SPOT, findPlatform } from '../rings.js';
+import { CursorDemo } from './CursorDemo.js';
 import { HookMoment } from './HookMoment.js';
 import { KeyPrompt } from './KeyPrompt.js';
 import { LIE_TIME, RISE_TIME, SINK_RAMP, SINK_SPEED, WAKE_ZOOM } from './tuning.js';
@@ -21,6 +22,7 @@ export class Opening {
     this.wreckHeight = this.wreck.radius;
     this.hook = new HookMoment(scene, HOOK_SPOT, findPlatform('beyond'));
     this.prompt = new KeyPrompt(scene);
+    this.cursor = new CursorDemo(scene);
     this.anyKey = false;
     scene.input.keyboard.on('keydown', () => (this.anyKey = true));
     this.begin();
@@ -101,14 +103,10 @@ export class Opening {
 
   draw(dt, player, booster, zoom, project) {
     this.hook.draw(dt, player, zoom, project);
+    const { alive } = player;
+    this.cursor.draw(dt, alive && this.hook.prompting ? this.hook.aimPath : null, HOOK_COLOR);
+    const teach = !this.learned && booster.preview && booster.closeness(player) > PROMPT_CLOSENESS;
     const beside = project(player.angleAround, player.centerRadius);
-    if (this.hook.prompting && player.alive) {
-      const { x, y } = this.hook.promptSpot(project); // 조준할 발판 옆에 띄운다
-      this.prompt.draw(dt, 'mouse', x, y, HOOK_COLOR);
-    } else if (!this.learned && booster.preview && booster.closeness(player) > PROMPT_CLOSENESS) {
-      this.prompt.draw(dt, 'space', beside.x + 84 * zoom, beside.y - 8, PENROSE_COLOR);
-    } else {
-      this.prompt.draw(dt, null);
-    }
+    this.prompt.draw(dt, teach ? { x: beside.x + 84 * zoom, y: beside.y - 8 } : null, PENROSE_COLOR);
   }
 }

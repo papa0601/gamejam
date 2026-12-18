@@ -5,22 +5,22 @@ const RAD = Math.PI / 180;
 // radius = 블랙홀 중심에서 발판 윗면까지(px), arc = [시작, 끝] 각도(도). 0이 출발 지점이다.
 const MAP = {
   wreck: { radius: 400, arc: [-13, 13] }, // 눈을 뜨는 시설 조각. 블랙홀로 가라앉는다
-  first: { radius: 480, arc: [42, 64] },
-  second: { radius: 590, arc: [98, 114] },
-  third: { radius: 720, arc: [147, 169] }, // 여기서 길이 끊긴다
-  beyond: { radius: 1010, arc: [236, 254] }, // 그래플링 훅으로만 닿는 곳
+  first: { radius: 460, arc: [43, 62] },
+  second: { radius: 540, arc: [92, 109] },
+  third: { radius: 610, arc: [140, 159] }, // 여기서 길이 끊긴다
+  beyond: { radius: 900, arc: [221, 239] }, // 그래플링 훅으로만 닿는 곳
 };
 
 // 부스터에 쓰는 잔해: 각도(도), 높이의 기준이 되는 발판 높이, 무거운지
 const DEBRIS = [
   { degrees: 19, radius: 400 }, // 가장자리 밖에 떠 있어서, 잡으려고 뛰면 그대로 첫 다이빙이 된다
-  { degrees: 58, radius: 480 },
-  { degrees: 108, radius: 590 },
-  { degrees: 163, radius: 720 },
+  { degrees: 57, radius: 460 },
+  { degrees: 104, radius: 540 },
+  { degrees: 154, radius: 610 },
 ];
 
-// 그래플링 훅이 떠 있는 곳. 마지막 다이빙의 정점 부근이다. radius = 중심에서 훅까지(px)
-export const HOOK_SPOT = { angle: 203 * RAD, radius: 975 };
+// 그래플링 훅이 떠 있는 곳. 마지막 다이빙으로 솟는 길목이라, 속도가 남은 채로 잡게 된다. radius = 중심에서 훅까지(px)
+export const HOOK_SPOT = { angle: 186 * RAD, radius: 745 };
 
 export const PLATFORMS = Object.entries(MAP).map(([name, { radius, arc }]) => ({
   name,

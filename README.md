@@ -34,8 +34,8 @@ http://localhost:5173 에서 열립니다.
 1. 블랙홀로 가라앉는 시설 조각 위에서 눈을 뜹니다(아무 키나 누르면 바로 일어남).
 2. 오른쪽 가장자리 밖의 잔해를 잡으며 뛰어내리고, D를 누른 채 공중에서 Space로 첫 발판에 올라갑니다.
 3. 같은 방법으로 두 번째, 세 번째 발판까지 올라갑니다. 발판은 갈수록 높습니다.
-4. 길이 끊긴 세 번째 발판에서 다이빙하면 궤적 정점 부근에 그래플링 훅이 떠 있습니다.
-5. 훅을 잡으면 시간이 아주 느리게 흐르며 화면 테두리가 흐려지고, 먼 발판까지 점선이 이어진 뒤 마우스 좌클릭 그림이 나타납니다.
+4. 길이 끊긴 세 번째 발판에서 다이빙하면 솟아오르는 길목에 그래플링 훅이 떠 있습니다.
+5. 훅을 잡으면 날아가던 기세로 밀려가며 시간이 느려지고 화면 테두리가 흐려집니다. 먼 발판까지 점선이 이어진 뒤, 가짜 커서가 발판으로 옮겨 가 좌클릭하는 시연이 되풀이됩니다.
 6. 발판 쪽을 겨누고 좌클릭하면 슬로우가 풀리며 그 발판으로 끌려갑니다. 지금은 여기까지입니다.
 
 죽으면 마지막으로 밟은 발판에서 바로 다시 시작합니다.
@@ -53,7 +53,8 @@ http://localhost:5173 에서 열립니다.
 | `src/opening/Opening.js` | 눈뜨기, 가라앉는 조각, 다시 시작할 발판 |
 | `src/opening/HookMoment.js` | 훅을 잡고 끌려가는 장면 |
 | `src/opening/EdgeBlur.js`, `edgeBlur.frag` | 슬로우 동안의 테두리 블러 |
-| `src/opening/KeyPrompt.js` | 키와 마우스 좌클릭 애니메이션 |
+| `src/opening/CursorDemo.js` | 커서를 옮겨 좌클릭하는 시연 |
+| `src/opening/KeyPrompt.js` | 스페이스바 누르는 애니메이션 |
 | `src/assets.js`, `public/assets/` | 그림 파일, 프레임 구성, 발판 조각 조합 |
 | `src/physics.js`, `gravity.js` | 이동, 점프, 중력(궤적 미리보기도 같은 코드를 씀) |
 | `src/rings.js` | 발판, 잔해, 그래플링 훅 배치 |
@@ -67,7 +68,9 @@ http://localhost:5173 에서 열립니다.
 | `CLOSENESS_CURVE` | 키우면 마지막까지 버틴 보상이 커짐 |
 | `SLOW_GAP` | 줄이면 슬로우가 더 늦게 걸림 |
 | `CRAWL_SPEED` | 줄이면 마지막 순간이 더 느려짐 |
-| `PUSH_SPEED` | 밀기로 뜨는 높이 |
+| `PUSH_SPEED` | 밀기로 뜨는 높이. `FULL_REACH`를 바꾸면 함께 바꿔야 밀기가 펜로즈보다 높이 뜨지 않음 |
+
+`FULL_REACH`나 `PUSH_SPEED`를 바꾸면 `src/rings.js`의 발판과 훅 위치도 다시 맞춰야 합니다.
 
 오프닝에서 자주 만질 값(`src/opening/tuning.js`):
 
@@ -75,10 +78,11 @@ http://localhost:5173 에서 열립니다.
 |---|---|
 | `SINK_SPEED`, `SINK_RAMP` | 시설 조각이 가라앉는 빠르기 |
 | `CATCH_DISTANCE` | 훅이 잡히는 거리 |
-| `SLOW_SCALE`, `SLOW_IN_TIME` | 잡았을 때 느려지는 정도와 걸리는 시간 |
+| `SLOW_SCALE`, `SLOW_IN_TIME` | 잡았을 때 느려지는 정도와 감속 시간 |
+| `GLIDE_SPEED`, `GLIDE_GRAVITY` | 잡은 뒤 날아가던 방향으로 흘러가는 빠르기와 오래가는 정도 |
 | `BLUR_STRENGTH`, `BLUR_START` | 테두리 블러의 세기와 시작 위치 |
 | `BLUR_IN_TIME`, `BLUR_OUT_TIME` | 블러가 들어오고 빠지는 시간 |
-| `LINK_DELAY`, `LINK_TIME`, `PROMPT_DELAY` | 점선과 버튼이 나타나는 박자 |
+| `LINK_DELAY`, `LINK_TIME`, `PROMPT_DELAY` | 점선과 커서 시연이 나타나는 박자 |
 | `PULL_TIME` | 끌려가는 시간 |
 | `AIM_SLACK` | 조준이 빗나가도 봐주는 각도 |
 

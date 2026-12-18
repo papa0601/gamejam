@@ -11,15 +11,17 @@ export const SINK_RAMP = 6; // 작을수록 빨리 빨라진다(초)
 
 // 그래플링 훅
 export const CATCH_DISTANCE = 60; // 이만큼 가까우면 잡는다(px)
-export const SLOW_SCALE = 0.07; // 잡은 뒤의 시간 빠르기(1이 보통). 멈추지 않고 계속 이 속도로 흐른다
-export const SLOW_IN_TIME = 0.22; // 느려지는 데 걸리는 시간(초)
+export const SLOW_SCALE = 0.1; // 잡은 뒤의 시간 빠르기(1이 보통). 멈추지 않고 계속 이 속도로 흐른다
+export const SLOW_IN_TIME = 0.8; // 감속 시간(초). 길수록 날아가던 기세로 더 멀리 밀려가며 느려진다
+export const GLIDE_SPEED = [320, 420]; // 잡는 순간 솟는 속도의 최소, 최대(px/s). 약하게 잡아도 기세가 보이게
+export const GLIDE_GRAVITY = 0.4; // 잡은 뒤의 중력 비율. 작을수록 날아가던 방향으로 오래 흘러간다
 export const BLUR_STRENGTH = 9; // 화면 맨 가장자리가 흐려지는 폭(px). 0이면 블러 없음
 export const BLUR_START = 0.55; // 흐려지기 시작하는 곳(화면 가운데 0, 옆 끝 1). 작을수록 안쪽까지 흐리다
 export const BLUR_IN_TIME = 0.6; // 블러가 서서히 들어오는 시간(초)
 export const BLUR_OUT_TIME = 0.08; // 발사하면 블러가 빠지는 시간(초)
-export const LINK_DELAY = 0.3; // 잡고 나서 점선이 이어지기까지(초)
+export const LINK_DELAY = 0.6; // 잡고 나서 점선이 이어지기까지(초)
 export const LINK_TIME = 0.12; // 점선이 팍 뻗는 시간(초)
-export const PROMPT_DELAY = 0.35; // 점선이 이어지고 버튼이 나타나기까지(초)
+export const PROMPT_DELAY = 0.3; // 점선이 이어지고 커서 시연이 시작되기까지(초)
 export const AIM_SLACK = 12; // 조준이 발판에서 이만큼 벗어나도 맞은 것으로 친다(도)
 export const FIRE_TIME = 0.1; // 갈고리가 날아가는 시간(초)
 export const PULL_TIME = 0.6; // 끌려가는 시간(초)

@@ -4,14 +4,14 @@
 export const ERGO_RADIUS = 450;
 
 // 펜로즈 세기 = 떨어진 높이 × 누른 순간 블랙홀과의 가까움. 정답 거리는 없고, 버틸수록 이득이다.
-export const FULL_DROP = 520; // 이만큼 떨어지면 높이 쪽은 최대(px). 꼭대기에서 점프해 뛰어내리는 정도
+export const FULL_DROP = 520; // 이만큼 떨어지면 높이 쪽은 최대(px). 오프닝에서 가장 높은 발판은 350 안팎이다
 export const CLOSENESS_CURVE = 1.5; // 클수록 마지막 순간까지 버텨야 이득이 커진다
 // 튀어 오르는 정점의 목표, 블랙홀 중심에서의 거리(px). 물리 스텝 오차로 실제 정점은 조금 낮다.
 export const WEAK_REACH = 460;
-export const FULL_REACH = 1340; // 탈출선을 넘는다. 제대로 건 도박은 한 방에 탈출할 수 있다.
+export const FULL_REACH = 1080;
 
 // 밀기(에르고스피어 밖)
-export const PUSH_SPEED = 400; // 무게 1인 잔해를 밀었을 때의 반동(px/s)
+export const PUSH_SPEED = 250; // 무게 1인 잔해를 밀었을 때의 반동(px/s)
 export const LIGHT_WEIGHT = 1;
 export const HEAVY_WEIGHT = 1.6;
 

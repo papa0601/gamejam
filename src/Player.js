@@ -50,6 +50,7 @@ export class Player extends Phaser.GameObjects.Sprite {
     this.diving = false; // Booster가 정한다
     this.locked = false; // 연출 중이라 조작할 수 없는지. Opening이 정한다
     this.crouching = false;
+    this.glide = null; // 훅을 잡고 기세대로 흘러가는 동안의 중력 비율
     this.tilt = 0; // 쓰러져 있을 때 기우는 각도(rad)
     this.standingOn = null;
     this.angleAround = angle;

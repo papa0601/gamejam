@@ -3,12 +3,12 @@ import { playTone } from '../penrose/sound.js';
 import { STEP } from '../physics.js';
 import { EdgeBlur } from './EdgeBlur.js';
 import {
-  AIM_SLACK, BLUR_IN_TIME, BLUR_OUT_TIME, CATCH_DISTANCE, FIRE_TIME, LINK_DELAY, LINK_TIME, PROMPT_DELAY, PULL_ARC, PULL_TIME,
+  AIM_SLACK, BLUR_IN_TIME, BLUR_OUT_TIME, CATCH_DISTANCE, FIRE_TIME, GLIDE_GRAVITY, GLIDE_SPEED, LINK_DELAY, LINK_TIME, PROMPT_DELAY, PULL_ARC, PULL_TIME,
   SLOW_IN_TIME, SLOW_SCALE,
 } from './tuning.js';
 
 // 그래플링 훅을 얻는 장면. 훅의 실제 기능이 아니라 한 번뿐인 연출이다.
-//   floating(떠 있음) → offered(잡음, 슬로우, 점선과 버튼) → firing(발사) → pulling(끌려감) → done
+//   floating(떠 있음) → offered(잡음, 슬로우, 점선과 커서 시연) → firing(발사) → pulling(끌려감) → done
 // offered 동안 마우스로 조준하고, 발판 쪽을 향한 채 좌클릭하면 발사한다.
 // 진짜 훅 코드와 합칠 때는 firing부터를 그 코드로 바꾸면 된다.
 
@@ -54,6 +54,7 @@ export class HookMoment {
     this.enter('floating');
     this.timeScale = 1;
     this.clock = 0;
+    this.aimPath = null;
     this.blur = 0; // 테두리 블러가 들어온 정도(0~1)
     this.edgeBlur.set(0);
   }
@@ -63,8 +64,9 @@ export class HookMoment {
     this.time = 0; // 이 상태로 지난 실제 시간(초)
     this.clicked = false;
     this.mouseMoved = false; // 마우스를 움직이기 전에는 발판을 겨눈 채로 둔다
+    this.reticle = null; // 플레이어가 마우스로 겨눈 화면 위치
     this.missed = Infinity; // 빗나간 클릭 뒤로 지난 시간(초)
-    this.scene.input.setDefaultCursor(state === 'offered' ? 'crosshair' : 'default');
+    this.scene.input.setDefaultCursor(state === 'offered' ? 'none' : 'default');
   }
 
   // 주인공의 조작을 막는 동안인지
@@ -77,7 +79,7 @@ export class HookMoment {
     return this.busy ? this.target.radius + 60 : 0;
   }
 
-  // 점선이 다 이어져 버튼을 보여 줄 때인지
+  // 점선이 다 이어져 조작을 시연할 때인지
   get prompting() {
     return this.state === 'offered' && this.time > LINK_DELAY + LINK_TIME + PROMPT_DELAY;
   }
@@ -104,15 +106,12 @@ export class HookMoment {
     return this.state === 'pulling';
   }
 
-  // 버튼 그림을 띄울 화면 위치: 겨눌 발판 바로 안쪽 위
-  promptSpot(project) {
-    const anchor = project(this.anchor.angle, this.anchor.radius);
-    return { x: anchor.x - 20, y: anchor.y - 78 };
-  }
-
   catch(player) {
     this.enter('offered');
     this.linked = false; // 점선이 뻗기 시작했는지
+    const [slowest, fastest] = GLIDE_SPEED;
+    player.fallSpeed = -Clamp(-player.fallSpeed, slowest, fastest);
+    player.glide = GLIDE_GRAVITY; // 날아가던 기세 그대로 흘러간다
     player.setFlipX(false);
     playTone(this.scene, 'sine', 0.35, 520, 780, 0.07);
   }
@@ -132,6 +131,7 @@ export class HookMoment {
   bite(player) {
     this.enter('pulling');
     this.timeScale = 1;
+    player.glide = null;
     this.from = { angle: player.angleAround, radius: player.radius };
     this.scene.cameras.main.shake(140, 0.005);
     playTone(this.scene, 'triangle', PULL_TIME, 180, 720, 0.14);
@@ -225,6 +225,7 @@ export class HookMoment {
     const targets = spots.map((angle) => angleTo(hand, project(angle, this.anchor.radius)));
     const { activePointer } = this.scene.input;
     const mouse = this.scene.cameras.main.getWorldPoint(activePointer.x, activePointer.y);
+    this.reticle = this.mouseMoved ? mouse : null;
     const aim = this.mouseMoved ? angleTo(hand, mouse) : targets[0];
     const off = Math.min(...targets.map((angle) => Math.abs(Phaser.Math.Angle.Wrap(aim - angle))));
     this.onTarget = off <= Phaser.Math.DegToRad(AIM_SLACK);
@@ -244,7 +245,7 @@ export class HookMoment {
     playTone(this.scene, 'square', 0.08, 160, 110, 0.04);
   }
 
-  // 총구에서 발판까지 팍 이어지는 점선과, 발판에 맺히는 조준 표시
+  // 총구에서 발판까지 팍 이어지는 점선과 조준선. 조준선은 마우스를 따라다니고, 마우스를 움직이기 전에는 발판에 있다.
   drawLink(from, to, zoom) {
     const since = this.state === 'offered' ? this.time - LINK_DELAY : Infinity;
     if (since <= 0) return;
@@ -259,14 +260,28 @@ export class HookMoment {
     if (reach < 1) return;
 
     const settle = Easing.Back.Out(Clamp((since - LINK_TIME) / 0.25, 0, 1));
-    const size = (Linear(60, 22, settle) + 2 * Math.sin(this.clock * 8)) * Math.max(zoom, 0.8);
-    const corner = size * 0.45;
     const shake = this.missed < 0.3 ? 9 * Math.sin(this.missed * 60) * (1 - this.missed / 0.3) : 0;
-    this.lines.lineStyle(3, this.onTarget ? 0xffffff : CYAN, 1); // 발판을 제대로 겨누면 하얘진다
-    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-      const x = to.x + shake + sx * size;
-      const y = to.y + sy * size;
-      this.lines.lineBetween(x, y, x - sx * corner, y).lineBetween(x, y, x, y - sy * corner);
+    // 시연 커서가 갈 길. 이미 발판을 겨누고 있으면 제자리에서 클릭만 보여 준다.
+    const aimed = this.reticle && this.onTarget;
+    this.aimPath = { from: aimed ? to : { x: from.x + 10, y: from.y + 30 * zoom }, to };
+    if (this.reticle) {
+      const pulse = (this.clock * 1.2) % 1;
+      this.lines.lineStyle(3, CYAN, 1 - pulse).strokeCircle(to.x, to.y, 12 + 22 * pulse);
     }
+    const { x, y } = this.reticle ?? to;
+    this.drawReticle(x + shake, y, Linear(48, 17, settle), this.onTarget ? 0xffffff : CYAN); // 발판을 겨누면 하얘진다
+  }
+
+  // 십자선에 원이 있는 조준선
+  drawReticle(x, y, size, color) {
+    for (const [width, tint] of [[6, 0x0e1f3e], [2.5, color]]) {
+      this.lines.lineStyle(width, tint, 1).strokeCircle(x, y, size);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const near = size * 0.4;
+        const far = size * 1.6;
+        this.lines.lineBetween(x + dx * near, y + dy * near, x + dx * far, y + dy * far);
+      }
+    }
+    this.lines.fillStyle(color, 1).fillCircle(x, y, 2);
   }
 }
