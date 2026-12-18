@@ -1,6 +1,6 @@
 import { playTone } from '../penrose/sound.js';
 import { BODY_HEIGHT, stepBody } from '../physics.js';
-import { AIM_GAP, RIDE_SPEED, RING_DROP, RING_RADIUS } from './tuning.js';
+import { AIM_GAP, RIDES, RIDE_SPEED, RING_DROP, RING_RADIUS } from './tuning.js';
 
 const LIGHT = 0xffe9c4;
 const AIM_COLOR = 0xd9ccff;
@@ -10,7 +10,7 @@ const DOT_EVERY = 5; // 궤적 점 사이의 스텝 수
 
 // 광자 고리: 블랙홀을 도는 얇은 빛의 궤도. 위에서 떨어지다 닿으면 올라타 저절로 돈다.
 // Space로 뛰어내리면 그 자리에서 다이빙한다. 떨어진 높이(peak)는 타고 있는 동안에도 남아서 펜로즈가 약해지지 않는다.
-// 펜로즈로 솟을 때는 그냥 지나간다. 다시 떨어지면 또 받아 주므로 몇 번이고 다시 노릴 수 있다.
+// 펜로즈로 솟을 때는 그냥 지나간다. 다시 떨어지면 또 받아 주지만 RIDES번까지만이고, 그 뒤에는 꺼진다.
 export class PhotonRing {
   // booster: 펜로즈 부스터, goal: 노리는 발판(카메라가 그 높이까지 보여 준다)
   constructor(scene, booster, goal) {
@@ -27,6 +27,7 @@ export class PhotonRing {
   reset() {
     this.on = false; // 고리가 켜져 있는지
     this.riding = false;
+    this.ridesLeft = RIDES;
     this.pressed = false;
     this.aim = null;
   }
@@ -39,11 +40,12 @@ export class PhotonRing {
   // 물리 스텝마다 주인공이 움직인 뒤에 부른다. before: 움직이기 전의 radius
   afterMove(player, before) {
     const falling = player.alive && !player.grounded && player.fallSpeed > 0;
-    if (this.on && falling && !this.riding && before > RING_RADIUS && player.radius <= RING_RADIUS) this.board(player);
+    if (this.on && this.ridesLeft > 0 && falling && !this.riding && before > RING_RADIUS && player.radius <= RING_RADIUS) this.board(player);
   }
 
   board(player) {
     this.riding = true;
+    this.ridesLeft -= 1;
     this.pressed = false;
     player.launched = false;
     player.flung = false;
@@ -74,6 +76,7 @@ export class PhotonRing {
     player.fallSpeed = RING_DROP;
     player.jumpBuffer = 0;
     playTone(this.scene, 'triangle', 0.2, 700, 240, 0.08);
+    if (this.ridesLeft === 0) playTone(this.scene, 'sawtooth', 0.5, 420, 60, 0.07);
   }
 
   // 지금 뛰어내려 AIM_GAP에서 펜로즈를 쓰면 날아갈 길
@@ -88,7 +91,10 @@ export class PhotonRing {
 
   draw(dt, view, project) {
     this.clock += dt;
-    this.shown += ((this.on ? 1 : 0) - this.shown) * (1 - Math.exp(-4 * dt));
+    const lit = this.on && (this.riding || this.ridesLeft > 0);
+    // 마지막으로 탈 때는 꺼질 듯 깜빡인다.
+    const flicker = this.ridesLeft + (this.riding ? 1 : 0) > 1 ? 1 : 0.5 + 0.3 * Math.sin(this.clock * 23) * Math.sin(this.clock * 7);
+    this.shown += ((lit ? flicker : 0) - this.shown) * (1 - Math.exp(-12 * dt));
     this.lines.clear();
     if (this.shown < 0.02) return;
     const radius = RING_RADIUS * view.zoom;

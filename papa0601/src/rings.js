@@ -22,7 +22,6 @@ const MAP = {
   third: { radius: 610, arc: [181, 215] }, // 여기서 길이 끊긴다
   beyond: { radius: 780, arc: [287, 304.5] }, // 총 없이는 왼쪽 끝에 살짝 못 미친다(완벽하게 튀면 겨우 걸친다). 중력건을 얻자마자 짧게 옆으로 당겨 내려앉는다
   blockA: { radius: 830, arc: [364, 388.5], weight: 'heavy' }, // 넓어서 어떻게 떨어졌다 솟아도 중력건으로 닿는다
-  raftA: { radius: 960, arc: [592, 597], weight: 'light' },
   blockB: { radius: 1000, arc: [614, 634.4], weight: 'heavy' },
   raftB: { radius: 1090, arc: [673, 677.5], weight: 'light' },
   raftC: { radius: 1130, arc: [695, 699.4], weight: 'light' },
