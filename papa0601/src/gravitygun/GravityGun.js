@@ -2,16 +2,18 @@ import * as Phaser from 'phaser';
 import { playTone } from '../penrose/sound.js';
 import { GunFx } from './GunFx.js';
 import { GunSprite, HAND_HEIGHT } from './GunSprite.js';
+import { accelerate, limit, limitsAt, strengthToward } from './limits.js';
 import { PULL_COLOR, PUSH_COLOR, drawReticle } from './reticle.js';
 import {
-  AIM_SLACK, BREAK_RANGE, CATCH_SPEED, DOCK_DROP, DOCK_GAP, DRAIN_AIR, DRAIN_GROUND, FULL_HEIGHT, HOVER_FALL,
-  PLATFORM_ACCEL, PLATFORM_SPEED, RANGE, RECOIL_ACCEL, RECOIL_SPEED, RECOVERED, REEL_ACCEL, REEL_SPEED, REGEN, STICKY_TIME, WEAK_HEIGHT,
-  WEAK_POWER, WEAK_RANGE,
+  AIM_SLACK, BREAK_RANGE, CATCH_SPEED, DOCK_DROP, DOCK_GAP, DRAIN_AIR, DRAIN_GROUND, HOVER_FALL, JAM_SLOPE, JAM_UP,
+  PLATFORM_ACCEL, PLATFORM_SPEED, RANGE, RECOIL_ACCEL, RECOIL_SPEED, RECOVERED, REEL_ACCEL, REEL_SPEED, REGEN, STICKY_TIME,
+  WEAK_RANGE,
 } from './tuning.js';
 
 // 중력건. 발판을 겨누고 누르고 있는 동안 힘이 걸린다. 좌클릭은 당기기, 우클릭은 밀기.
 // - 땅에서: 발판이 움직인다. 당긴 가벼운 발판은 서 있는 발판 끝에 와서 붙는다.
 // - 공중에서: 무거운 발판이면 내가 끌려가거나 튕겨 나가고, 가벼운 발판이면 발밑으로 불러오거나 밀어낸다.
+// 블랙홀에 가까우면 방향마다 힘이 약해진다(limits.js). 위로 끌어올리는 힘이 가장 먼저 꺾인다.
 // 팀원의 프로토타입(tina 폴더)에서 가져와 이 게임의 중력과 극좌표에 맞췄다.
 // 위치는 블랙홀 기준이고, 방향은 around(오른쪽이 +, px)와 out(블랙홀 반대쪽이 +, px)으로 나타낸다.
 
@@ -25,12 +27,10 @@ const LIFT = 26; // 발판 윗면보다 이만큼 위로 끌려간다(px)
 const UNDER_FEET = 10; // 공중에서 부른 발판이 자리 잡는 발밑 거리(px)
 const SNAP = 50; // 부른 발판이 이만큼 가까우면 몸도 발판 쪽으로 끌려 내려앉는다(px)
 const FOLLOW = 7; // 클수록 목표 가까이까지 빠르게 온다
+const JAM_TICK = 0.07; // 위로 억지로 당기는 동안 끊기는 소리의 간격(초)
 
-const { Clamp, Linear, SmoothStep } = Phaser.Math;
+const { Clamp, Linear } = Phaser.Math;
 const { Wrap } = Phaser.Math.Angle;
-
-// 블랙홀 중심에서 height만큼 떨어진 곳에서 나오는 출력(0~1)
-const powerAt = (height) => Linear(WEAK_POWER, 1, SmoothStep(height, WEAK_HEIGHT, FULL_HEIGHT));
 
 // 위치 from에서 to까지 { around, out, distance }
 function between(from, to) {
@@ -83,7 +83,11 @@ export class GravityGun {
     this.sticky = 0;
     this.target = null; // 잡고 있는 발판
     this.energy = 1;
-    this.power = 1; // 지금 높이에서 나오는 출력(0~1)
+    this.limits = limitsAt(Infinity); // 지금 높이에서 방향별로 나오는 출력 { up, side, down }(0~1)
+    this.heading = null; // 이번 스텝에 힘을 쓰는 방향 { around, out }
+    this.strength = 1; // 그 방향으로 나오는 출력(0~1). 약하면 빔이 가늘어진다
+    this.jammed = false; // 블랙홀 가까이에서 위로 억지로 당기는 중인지
+    this.freeFor = Infinity; // 억지로 당기지 않은 채 지난 시간(초)
     this.empty = false; // 바닥나서 다시 차기를 기다리는 중인지
     this.armed = false; // 버튼을 새로 눌러야 다시 잡는다
     this.sinceHum = 0;
@@ -109,8 +113,11 @@ export class GravityGun {
     if (this.owned && !owned) this.release(player);
     if (!owned) this.hovered = null;
     this.owned = owned;
-    if (!owned) return;
-    this.power = powerAt(player.centerRadius);
+    if (!owned) {
+      this.jammed = false;
+      return;
+    }
+    this.limits = limitsAt(player.centerRadius);
 
     const { trigger } = this;
     if (!trigger) this.armed = true;
@@ -124,14 +131,29 @@ export class GravityGun {
     }
 
     this.spend(dt, player);
-    if (!this.target) return;
-    this.target.held = true;
-    if (this.action === 'pull') this.pull(dt, player);
-    else this.push(dt, player);
+    this.heading = null;
+    if (this.target) {
+      this.target.held = true;
+      if (this.action === 'pull') this.pull(dt, player);
+      else this.push(dt, player);
+    }
+    this.feel(dt);
+  }
+
+  // 이번 스텝에 쓴 힘의 방향으로 출력이 얼마나 나왔는지, 위로 억지로 당기고 있는지
+  feel(dt) {
+    const { heading, limits } = this;
+    const size = heading ? Math.hypot(heading.around, heading.out) : 0;
+    const wasJammed = this.jammed;
+    this.strength = heading ? strengthToward(heading, limits) : 1;
+    this.jammed = size > 0 && limits.up < JAM_UP && heading.out / size > JAM_SLOPE;
+    // 막히는 순간의 '턱' 소리. 들락날락할 때마다 울리지 않게 잠깐 풀려 있었을 때만 낸다
+    if (this.jammed && !wasJammed && this.freeFor > 0.25) playTone(this.scene, 'sawtooth', 0.09, 260, 110, 0.05);
+    this.freeFor = this.jammed ? 0 : this.freeFor + dt;
   }
 
   rangeTo({ weight }) {
-    return RANGE[weight] * Linear(WEAK_RANGE, 1, this.power);
+    return RANGE[weight] * Linear(WEAK_RANGE, 1, this.limits.side);
   }
 
   reachTo(player, platform) {
@@ -198,8 +220,13 @@ export class GravityGun {
 
   hum(dt) {
     this.sinceHum += dt;
-    if (this.sinceHum < 0.09) return;
+    if (this.sinceHum < (this.jammed ? JAM_TICK : 0.09)) return;
     this.sinceHum = 0;
+    if (this.jammed) {
+      const pitch = 70 + 60 * Math.random(); // 힘이 걸리다 말다 하는 지직거림
+      playTone(this.scene, 'square', 0.035, pitch * 2, pitch, 0.05);
+      return;
+    }
     const pitch = (this.action === 'pull' ? 110 : 145) + 50 * (1 - this.energy);
     playTone(this.scene, 'triangle', 0.16, pitch, pitch * 1.05, 0.045);
   }
@@ -224,24 +251,34 @@ export class GravityGun {
     return { angle: floor.angle + (side * reach) / floor.radius, radius: floor.radius - DOCK_DROP };
   }
 
-  // 발판을 (around, out)만큼 떨어진 곳으로 몰아간다. 가까워지면 느려진다.
+  // 발판을 (around, out)만큼 떨어진 곳으로 몰아간다. 가까워지면 느려진다. base = 함께 움직일 속도
   drive(dt, around, out, speed, accel, base = { around: 0, out: 0 }) {
     const distance = Math.hypot(around, out) || 1;
-    const wanted = Math.min(speed * this.power, distance * FOLLOW) / distance;
-    this.target.steer(base.around + around * wanted, base.out + out * wanted, accel * this.power * dt);
+    const wanted = Math.min(speed, distance * FOLLOW) / distance;
+    this.heading = { around, out };
+    this.steer(this.target, { around: base.around + around * wanted, out: base.out + out * wanted }, accel * dt);
+  }
+
+  // 발판의 속도를 goal 쪽으로 최대 change(px/s)만큼 바꾼다. 출력이 약한 방향으로는 느리게, 약하게 움직인다.
+  steer(platform, goal, change) {
+    const now = { around: platform.speedAround, out: platform.speedOut };
+    const next = accelerate(now, limit(goal, this.limits), change, this.limits);
+    platform.speedAround = next.around;
+    platform.speedOut = next.out;
   }
 
   // 가벼운 발판을 발밑으로 부른다. 주인공은 빔에 매달려 천천히 떨어지고, 발판이 다 오면 서로 끌려 붙는다.
+  // 빔에 매달리는 것도 위로 버티는 힘이라, 위 출력이 약하면 그만큼 빨리 떨어진다.
   callUnder(dt, player) {
-    player.fallSpeed = Math.min(player.fallSpeed, HOVER_FALL / this.power);
+    player.fallSpeed = Math.min(player.fallSpeed, HOVER_FALL / this.limits.up);
     const under = { angle: player.angleAround, radius: player.radius - UNDER_FEET };
     const { around, out, distance } = between(this.target, under);
-    if (distance < SNAP) player.fallSpeed = Math.min(HOVER_FALL, player.fallSpeed + REEL_ACCEL * this.power * dt);
+    if (distance < SNAP) player.fallSpeed = Math.min(HOVER_FALL, player.fallSpeed + REEL_ACCEL * this.limits.down * dt);
     const speed = { around: player.speedAround, out: -player.fallSpeed };
     this.drive(dt, around, out, CATCH_SPEED, PLATFORM_ACCEL.light * 3, speed);
   }
 
-  // 발판 위로 끌려간다. 제 힘이면 중력을 다 이기고, 출력이 약하면 그만큼 블랙홀 쪽으로 처진다.
+  // 발판 위로 끌려간다. 제 힘이면 중력을 다 이기고, 위 출력이 약하면 그만큼 블랙홀 쪽으로 처진다.
   reel(dt, player) {
     const feet = { angle: player.angleAround, radius: player.radius };
     const spot = nearestOn(this.target, feet, EDGE);
@@ -254,20 +291,15 @@ export class GravityGun {
       return;
     }
     player.reeling = true;
-    player.glide = 1 - this.power;
+    player.glide = 1 - this.limits.up;
     player.launched = false;
     player.jumpHold = 0;
     const speed = Math.min(REEL_SPEED, 160 + distance * FOLLOW) / distance;
-    this.hurl(player, around * speed, out * speed, REEL_ACCEL * this.power * dt);
-  }
-
-  // 주인공의 속도를 (around, out) 쪽으로 최대 change(px/s)만큼 바꾼다.
-  hurl(player, around, out, change) {
-    const dx = around - player.speedAround;
-    const dy = out + player.fallSpeed;
-    const t = Math.min(1, change / (Math.hypot(dx, dy) || 1));
-    player.speedAround += dx * t;
-    player.fallSpeed -= dy * t;
+    this.heading = { around, out };
+    const now = { around: player.speedAround, out: -player.fallSpeed };
+    const next = accelerate(now, { around: around * speed, out: out * speed }, REEL_ACCEL * dt, this.limits);
+    player.speedAround = next.around;
+    player.fallSpeed = -next.out;
   }
 
   push(dt, player) {
@@ -275,15 +307,20 @@ export class GravityGun {
     const body = { angle: player.angleAround, radius: player.centerRadius };
     const { around, out, distance } = between(body, player.grounded ? target : nearestOn(target, body));
     const away = { around: around / (distance || 1), out: out / (distance || 1) };
-    const speed = PLATFORM_SPEED[target.weight] * this.power;
-    target.steer(away.around * speed, away.out * speed, PLATFORM_ACCEL[target.weight] * this.power * dt);
+    const speed = PLATFORM_SPEED[target.weight];
+    this.heading = away;
+    this.steer(target, { around: away.around * speed, out: away.out * speed }, PLATFORM_ACCEL[target.weight] * dt);
     if (player.grounded) return;
 
-    const change = RECOIL_ACCEL[target.weight] * this.power * dt;
-    const leaving = -(player.speedAround * away.around - player.fallSpeed * away.out); // 이미 멀어지는 속도
+    // 반동은 미는 쪽의 반대로 튄다. 위로 튀는 힘이 약하면 옆으로 눕는다.
+    const back = { around: -away.around, out: -away.out };
+    this.heading = back;
+    const kickTo = limit(back, this.limits);
+    const change = RECOIL_ACCEL[target.weight] * dt;
+    const leaving = player.speedAround * back.around - player.fallSpeed * back.out; // 이미 멀어지는 속도
     const kick = Math.min(change, Math.max(0, RECOIL_SPEED - leaving));
-    player.speedAround -= away.around * kick;
-    player.fallSpeed += away.out * kick;
+    player.speedAround += kickTo.around * kick;
+    player.fallSpeed -= kickTo.out * kick;
     player.flung = true;
   }
 
@@ -308,7 +345,9 @@ export class GravityGun {
     const aimed = target ?? this.hovered;
     const color = target ? (this.action === 'pull' ? PULL_COLOR : PUSH_COLOR) : 0xffffff;
     if (aimed) this.outline(aimed, color, target ? 1 : 0.7, zoom, project);
-    const link = target && { from: muzzle, to: grip, pull: this.action === 'pull', held: true, power: this.power };
+    const link = target && {
+      from: muzzle, to: grip, pull: this.action === 'pull', held: true, power: this.strength, jam: this.jammed,
+    };
     this.fx.draw(dt, link, zoom, project);
     const dead = this.empty || (this.tooFar && !target);
     drawReticle(this.lines, mouse.x, mouse.y, 15, dead ? DEAD_COLOR : aimed ? color : IDLE_COLOR);
@@ -327,9 +366,10 @@ export class GravityGun {
     }
   }
 
-  // 조준선 아래의 눈금이 지금 높이에서 나오는 출력이다. 블랙홀이 방해하는 만큼 보라색으로 꺼지고 떨린다.
+  // 조준선 아래의 눈금이 지금 높이에서 옆으로 나오는 출력이다. 블랙홀이 방해하는 만큼 보라색으로 꺼지고 떨린다.
+  // 위로 나오는 출력은 이보다 더 약하다(tuning.js의 LIMITS).
   drawPower({ x, y }) {
-    const lit = this.power * POWER_BARS;
+    const lit = this.limits.side * POWER_BARS;
     const width = 0.3; // 눈금 하나의 너비(rad)
     for (let i = 0; i < POWER_BARS; i++) {
       const from = Math.PI / 2 + (POWER_BARS / 2 - i) * (width + 0.07);

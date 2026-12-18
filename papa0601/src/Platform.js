@@ -47,15 +47,6 @@ export class Platform {
     return this.weight !== 'fixed';
   }
 
-  // 속도를 (around, out) 쪽으로 최대 change(px/s)만큼 바꾼다.
-  steer(around, out, change) {
-    const dx = around - this.speedAround;
-    const dy = out - this.speedOut;
-    const t = Math.min(1, change / (Math.hypot(dx, dy) || 1));
-    this.speedAround += dx * t;
-    this.speedOut += dy * t;
-  }
-
   // 주인공이 내려앉았을 때
   landedOn() {
     this.kick(JUMP_KICK * LANDING_SHARE);

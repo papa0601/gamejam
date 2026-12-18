@@ -1,10 +1,21 @@
 // 중력건 조절값
 
-// 출력: 블랙홀에 가까우면 블랙홀이 방해해서 약해진다. 높이 = 블랙홀 중심에서의 거리(px)
-export const WEAK_HEIGHT = 450; // 이보다 낮으면 WEAK_POWER만 나온다(보라 띠 안)
-export const FULL_HEIGHT = 1100; // 이보다 높으면 제 힘이 다 나온다
-export const WEAK_POWER = 0.12;
-export const WEAK_RANGE = 0.6; // 출력이 0에 가까울 때 사거리가 줄어드는 비율
+// 출력: 블랙홀에 가까우면 블랙홀이 방해해서 약해진다. 방향마다 따로 약해진다(limits.js).
+//   up = 위(블랙홀 반대쪽)로 끌어올리거나 밀어 올리는 힘, side = 옆, down = 아래(블랙홀 쪽)
+//   height = 블랙홀 중심에서 주인공 몸 중심까지(px). 표 사이의 높이는 양옆 값을 섞는다.
+// 구간 경계를 옮기려면 height를, 세기를 바꾸려면 up/side/down을 고친다.
+export const LIMITS = [
+  { height: 450, up: 0, side: 0.35, down: 1 }, // 저궤도(보라 띠 안과 그 위): 위로는 거의 못 당기고 펜로즈가 주역
+  { height: 750, up: 0.15, side: 0.35, down: 1 }, // 저궤도 끝
+  { height: 800, up: 0.4, side: 0.7, down: 1 }, // 중궤도 시작
+  { height: 1050, up: 0.6, side: 0.7, down: 1 }, // 중궤도 끝
+  { height: 1100, up: 1, side: 1, down: 1 }, // 고궤도: 제 힘
+];
+export const WEAK_RANGE = 0.6; // 옆 출력이 0에 가까울 때 사거리가 줄어드는 비율
+
+// 위로 억지로 당길 때: 빔이 빨갛게 떨리고 소리가 짧게 끊긴다
+export const JAM_UP = 0.3; // 위 출력이 이보다 약한 곳에서(저궤도)
+export const JAM_SLOPE = 0.5; // 힘의 방향이 이만큼 위를 향하면(0 = 옆, 1 = 바로 위). 0.5면 30도보다 가파를 때
 
 export const RANGE = { fixed: 600, heavy: 600, light: 740 }; // 제 힘일 때 겨눌 수 있는 거리(px)
 export const BREAK_RANGE = 1.25; // 잡은 뒤 이 배율만큼 멀어지면 끊긴다
