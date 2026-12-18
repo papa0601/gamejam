@@ -19,9 +19,11 @@ export const reaction = { mode: 'drift' };
 
 export class Platform {
   // arc = [시작, 끝] 각도(rad)
-  constructor({ name, radius, arc, weight = 'fixed' }) {
+  // roof: 쉘터의 천장인지. 밟을 수는 있지만 다시 시작할 곳은 되지 않는다
+  constructor({ name, radius, arc, weight = 'fixed', roof = false }) {
     this.name = name;
     this.weight = weight;
+    this.roof = roof;
     this.length = (arc[1] - arc[0]) * radius;
     this.home = { angle: (arc[0] + arc[1]) / 2, radius };
     this.reset();

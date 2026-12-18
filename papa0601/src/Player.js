@@ -1,4 +1,6 @@
 import * as Phaser from 'phaser';
+import { tidalStretch, tidalWidth } from './gimmicks/tidal.js';
+import { CROUCH_SIZE } from './gimmicks/tuning.js';
 import { JUMP_BUFFER_TIME, centerRadius, launchBody, stepBody } from './physics.js';
 
 export const PLAYER_SCALE = 0.5; // 그림 크기. 충돌 크기(physics.js의 BODY_*)와는 따로다
@@ -22,6 +24,7 @@ export class Player extends Phaser.GameObjects.Sprite {
     const { keyboard } = scene.input;
     this.leftKey = keyboard.addKey(KEYS.A);
     this.rightKey = keyboard.addKey(KEYS.D);
+    this.crouchKey = keyboard.addKey(KEYS.S);
     this.jumpKey = keyboard.addKey(KEYS.SPACE); // 공중에서는 부스터 키이기도 하다(Booster.js)
     this.jumpKey.setEmitOnRepeat(false).on('down', () => {
       if (!this.locked) this.jumpBuffer = JUMP_BUFFER_TIME;
@@ -50,6 +53,7 @@ export class Player extends Phaser.GameObjects.Sprite {
     this.diving = false; // Booster가 정한다
     this.locked = false; // 연출 중이라 조작할 수 없는지. Opening이 정한다
     this.crouching = false;
+    this.squat = 1; // 웅크려서 낮아진 키의 비율
     this.glide = null; // 기세대로 흘러가거나 끌려가는 동안의 중력 비율
     this.tilt = 0; // 쓰러져 있을 때 기우는 각도(rad)
     this.standingOn = null;
@@ -72,10 +76,20 @@ export class Player extends Phaser.GameObjects.Sprite {
 
   step(dt, holeSize) {
     const { controls, grounded } = this;
+    this.squat += ((this.crouching ? CROUCH_SIZE : 1) - this.squat) * (1 - Math.exp(-16 * dt));
     stepBody(this, dt, holeSize, controls);
     if (controls.direction !== 0) this.setFlipX(controls.direction < 0);
     this.walked += Math.abs(this.speedAround) * dt;
     this.inPose = this.grounded === grounded ? this.inPose + dt : 0;
+  }
+
+  // 그릴 때 곱하는 비율. 블랙홀에 가까울수록 길고 가늘어지고, 웅크리면 낮고 넓어진다.
+  shape(holeSize) {
+    const tide = 1 + (tidalStretch(this.centerRadius - holeSize) - 1) * Math.cos(this.tilt) ** 2; // 누워 있을 때는 늘어나지 않는다
+    return {
+      x: this.stretch.x * tidalWidth(tide) * (1 + (1 - this.squat) * 0.3),
+      y: this.stretch.y * tide * this.squat,
+    };
   }
 
   // 지금 움직임에 맞는 그림을 고른다. braced: 부스트 직전에 웅크린 순간
@@ -100,10 +114,8 @@ export class Player extends Phaser.GameObjects.Sprite {
   // dtAt(i): i번째 스텝에 흐르는 게임 시간(초)
   // isGoal(angle, centerRadius, dt): 스텝마다 차례로 불러, 목표를 이루면 true
   // end: 'land'(발판) | 'goal'(목표) | 'hole'(블랙홀) | 'far'(아직 공중)
-  // from: 지금이 아닌 다른 곳에서 튀어 나간다고 볼 때의 { angleAround, radius, speedAround }
-  predictLaunch(speed, dtAt, holeSize, isGoal, maxSteps, from = this) {
-    const { angleAround, radius, speedAround } = from;
-    const { controls } = this;
+  predictLaunch(speed, dtAt, holeSize, isGoal, maxSteps) {
+    const { angleAround, radius, speedAround, controls } = this;
     const ghost = { angleAround, radius, speedAround, diving: false };
     launchBody(ghost, speed);
     const points = [];

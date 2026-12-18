@@ -54,7 +54,7 @@ export class Opening {
   // 다시 시작할 곳. 발판 왼쪽이라 오른쪽 다이빙까지 달릴 자리가 있다.
   get start() {
     const { home, length } = this.checkpoint;
-    const along = this.checkpoint === this.wreck ? 0 : -0.2; // 가운데에서 얼마나 떨어질지(발판 길이의 비율)
+    const along = { wreck: 0, shelter: -0.4 }[this.checkpoint.name] ?? -0.2; // 가운데에서 얼마나 떨어질지(발판 길이의 비율)
     return { angle: home.angle + (along * length) / home.radius, radius: home.radius };
   }
 
@@ -88,7 +88,7 @@ export class Opening {
 
     const platform = player.grounded && player.standingOn;
     // 다시 시작할 곳은 가장 멀리 간 발판이다. 가벼운 발판은 잔해가 없어 다시 오를 수 없으므로 뺀다.
-    if (platform && platform.weight !== 'light' && PLATFORMS.indexOf(platform) > PLATFORMS.indexOf(this.checkpoint)) {
+    if (platform && platform.weight !== 'light' && !platform.roof && PLATFORMS.indexOf(platform) > PLATFORMS.indexOf(this.checkpoint)) {
       this.checkpoint = platform;
       this.learned = true;
       for (const passed of this.passed) passed.collapse();

@@ -5,7 +5,7 @@ import { Chase } from '../chase/Chase.js';
 import { Ending } from '../chase/Ending.js';
 import { ReactionToggle } from '../ReactionToggle.js';
 import { GravityWave } from '../gimmicks/GravityWave.js';
-import { PhotonRing } from '../gimmicks/PhotonRing.js';
+import { Shelter } from '../gimmicks/Shelter.js';
 import { speedToReach } from '../gravity.js';
 import { GravityGun } from '../gravitygun/GravityGun.js';
 import { Opening } from '../opening/Opening.js';
@@ -62,12 +62,11 @@ export class GameScene extends Phaser.Scene {
     this.front = this.add.container(); // world와 같은 좌표, 블랙홀보다 앞
     this.boostFx = new BoostFx(this, this.front);
     this.wave = new GravityWave(this, ['waveA', 'waveB'].map(findPlatform));
+    this.shelter = new Shelter(this, findPlatform('shelter'), findPlatform('shelterRoof'));
     this.player = new Player(this);
-    this.ring = new PhotonRing(this, this.booster, findPlatform('blockB'));
     this.children.bringToTop(this.booster.hud);
     this.opening = new Opening(this);
     this.waveStarts = ['blockC', 'waveA', 'waveB'].map(findPlatform); // 여기서 다시 시작하는 동안 물결이 보인다
-    this.ringStart = findPlatform('blockA'); // 여기서 다시 시작하는 동안 광자 고리가 켜져 있다
     this.gun = new GravityGun(this, PLATFORMS);
     new ReactionToggle(this); // 테스트용
     this.exitGlow = this.createExitGlow();
@@ -89,7 +88,7 @@ export class GameScene extends Phaser.Scene {
     for (const emitter of [this.dust, this.booster.sparks, this.booster.streaks]) emitter.timeScale = timeScale;
     this.placeWorld();
     this.wave.draw(this.view, this.hole.size, this.waveStarts.includes(this.opening.checkpoint));
-    this.ring.draw(delta / 1000, this.view, (angle, radius) => this.project(angle, radius));
+    this.shelter.draw(delta / 1000, this.player, this.view.zoom, (angle, radius) => this.project(angle, radius));
     this.player.updatePose(this.impact.freeze > 0);
     this.boostFx.draw((delta / 1000) * timeScale, this.booster, this.player);
     const project = (angle, radius) => this.project(angle, radius);
@@ -113,19 +112,21 @@ export class GameScene extends Phaser.Scene {
       if (boosted.kind === 'penrose') this.gun.charge(boosted.strength);
     }
     const carried = opening.step(dt, player);
-    this.ring.on = opening.checkpoint === this.ringStart;
-    booster.enable('ring', this.ring.on);
-    const riding = player.alive && this.ring.step(dt, player);
     const { x, y } = this.mouse;
-    this.gun.step(dt, player, this.unproject(x, y), opening.pickup.state === 'done' && player.alive && !riding);
+    this.gun.step(dt, player, this.unproject(x, y), opening.pickup.state === 'done' && player.alive);
     this.stepPlatforms(dt);
-    if (player.alive && !carried && !riding) {
-      const before = player.radius;
+    if (player.alive && !carried) {
+      this.shelter.before(player);
       player.step(dt, this.hole.size);
-      this.ring.afterMove(player, before);
+      const snap = this.shelter.after(dt, player, this.hole.size);
+      if (snap) {
+        const boost = { kind: 'penrose', power: 0.4 + 0.6 * snap.power };
+        impact.play(boost, player.stretch);
+        this.boostFx.play(boost, player);
+        this.flightApex = snap.apex;
+      }
       if (player.centerRadius <= this.hole.size) this.swallow();
     }
-    this.unwind();
     view.angle += (player.angleAround - view.angle) * (1 - Math.exp(-TURN_FOLLOW * STEP));
     booster.afterMove(player);
     if (player.fallSpeed >= 0) this.flightApex = 0;
@@ -137,19 +138,9 @@ export class GameScene extends Phaser.Scene {
       diveTop,
       booster.preview?.apex ?? 0,
       opening.pickup.viewReach,
-      this.ring.viewReach,
     );
     view.reach += (reach - view.reach) * (1 - Math.exp(-REACH_FOLLOW * STEP));
     if (player.alive) view.radius += (player.radius - view.radius) * (1 - Math.exp(-ZOOM_FOLLOW * STEP));
-  }
-
-  // 광자 고리를 몇 바퀴 돌고 내려앉아도, 각도는 밟은 발판에 맞춘다.
-  unwind() {
-    const { player, view } = this;
-    if (!player.grounded) return;
-    const extra = Math.round((player.angleAround - player.standingOn.angle) / (Math.PI * 2)) * Math.PI * 2;
-    player.angleAround -= extra;
-    view.angle -= extra;
   }
 
   stepPlatforms(dt) {
@@ -158,6 +149,7 @@ export class GameScene extends Phaser.Scene {
     if (landing && landing !== this.landedOn) landing.landedOn();
     this.landedOn = landing;
     this.wave.step(dt);
+    this.shelter.sink(dt, player);
     for (const platform of PLATFORMS) {
       platform.step(dt, platform === landing);
       if (platform.radius < this.hole.size - 40) platform.vanish(); // 부풀어 오른 블랙홀에 삼켜진다
@@ -206,7 +198,8 @@ export class GameScene extends Phaser.Scene {
     const middle = this.project(player.angleAround, player.centerRadius);
     const size = view.zoom * PLAYER_SCALE;
     player.setPosition(feet.x, feet.y).setRotation(feet.lean + player.tilt);
-    player.setScale(size * player.stretch.x, size * player.stretch.y);
+    const shape = player.shape(this.hole.size);
+    player.setScale(size * shape.x, size * shape.y);
     const danger = this.booster.danger(player);
     const blink = danger > 0 && Math.sin(this.time.now * 0.038) > -0.2;
     player.setTint(blink ? DANGER_TINT : 0xffffff);
@@ -277,8 +270,8 @@ export class GameScene extends Phaser.Scene {
     this.impact.reset();
     this.boostFx.reset();
     this.gun.reset();
-    this.ring.reset();
     this.wave.reset();
+    this.shelter.reset();
     this.opening.restart(this.player);
     this.view.angle = start.angle;
     this.view.radius = this.player.radius;

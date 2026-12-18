@@ -1,13 +1,16 @@
 import { blackHolePull } from './gravity.js';
+import { CROUCH_PACE } from './gimmicks/tuning.js';
 import { PLATFORMS, isOver } from './rings.js';
 
 // 주인공의 움직임. 실제 주인공과 궤적 미리보기가 같은 코드를 쓴다.
-// body: { angleAround, radius, peak, speedAround, fallSpeed, grounded, diving, launched, flung, glide, coyote, jumpBuffer, jumpHold }
+// body: { angleAround, radius, peak, speedAround, fallSpeed, grounded, diving, launched, flung, glide, coyote, jumpBuffer, jumpHold, crouching }
 //   angleAround = 블랙홀 둘레의 각도(라디안, 오른쪽이 +), radius = 중심에서 발까지(px)
 //   peak = 땅을 떠난 뒤 가장 높았던 radius, diving = 잔해를 들고 있는지
 //   launched = 부스터로 튀어 나간 뒤 아직 땅을 밟지 않았는지
 //   flung = 중력건으로 날아가는 중인지. 땅을 밟을 때까지 기세가 줄지 않는다
 //   glide = 기세대로 흘러가는 중이면 그동안의 중력 비율, 아니면 null(수평 속도도 줄지 않는다)
+
+//   crouching = 웅크렸는지. 땅에서 천천히 걷는다
 
 // Celeste의 조작 수치(320×180 화면 기준)를 960×540에 맞춰 3배로 키운 값. 단위는 px, 초.
 const RUN_SPEED = 270;
@@ -66,11 +69,12 @@ function control(body, dt, gravity, { direction, jumpHeld }) {
   body.jumpBuffer -= dt;
   body.jumpHold -= dt;
 
-  const overspeed = direction !== 0 && body.speedAround * direction > RUN_SPEED;
+  const runSpeed = RUN_SPEED * (body.crouching && body.grounded ? CROUCH_PACE : 1);
+  const overspeed = direction !== 0 && body.speedAround * direction > runSpeed;
   const accel = (overspeed ? OVERSPEED_DECEL : RUN_ACCEL) * (body.grounded ? 1 : AIR_CONTROL);
   const gliding = body.glide != null;
   const coasting = gliding || (body.flung && (direction === 0 || overspeed));
-  if (!coasting) body.speedAround = approach(body.speedAround, direction * RUN_SPEED, accel * dt);
+  if (!coasting) body.speedAround = approach(body.speedAround, direction * runSpeed, accel * dt);
 
   // 부스터와 점프가 같은 키라서, 누른 채 날아가도 궤적이 달라지지 않게 한다.
   const nearApex = jumpHeld && !body.launched && Math.abs(body.fallSpeed) < APEX_SPEED;
