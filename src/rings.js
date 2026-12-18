@@ -20,11 +20,19 @@ export const PLATFORMS = RINGS.flatMap(({ radius, arcs }) =>
   arcs.map(([start, end]) => ({ radius, start: start * RAD, end: end * RAD })),
 );
 
-// 펜로즈 부스터에 쓰는 잔해가 떠 있는 곳. 모두 가장 안쪽 고리 위다.
-export const DEBRIS_SPOTS = [15, 82, 145, 240].map((degrees) => ({
-  angle: degrees * RAD,
-  radius: RINGS[0].radius,
-}));
+// 부스터에 쓰는 잔해가 떠 있는 곳: [각도(도), 고리 번호(0이 가장 안쪽), 무거운지]
+export const DEBRIS_SPOTS = [
+  [15, 0, false],
+  [82, 0, true],
+  [145, 0, false],
+  [240, 0, true],
+  [205, 2, false],
+  [302, 2, true],
+  [145, 3, true],
+  [340, 3, false],
+  [12, 4, false],
+  [274, 4, true],
+].map(([degrees, ring, heavy]) => ({ angle: degrees * RAD, radius: RINGS[ring].radius, heavy }));
 
 // 폭이 halfWidth × 2인 몸이 angle 위치에서 발판 위에 걸치는지
 export function isOver(platform, angle, halfWidth) {

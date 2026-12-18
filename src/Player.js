@@ -44,12 +44,18 @@ export class Player extends Phaser.GameObjects.Rectangle {
     return this.radius + HEIGHT / 2;
   }
 
+  // 이번 낙하가 시작된 곳에서 내려온 거리(px)
+  get drop() {
+    return this.peak - this.radius;
+  }
+
   respawn(angle, radius) {
     this.setAlpha(1);
     this.stretch = { x: 1, y: 1 }; // 빨려 들어갈 때 늘어나는 비율
     this.alive = true;
     this.angleAround = angle;
     this.radius = radius;
+    this.peak = radius; // 땅을 떠난 뒤 가장 높았던 곳
     this.speedAround = 0;
     this.fallSpeed = 0; // 블랙홀 쪽이 +
     this.grounded = false;
@@ -61,6 +67,7 @@ export class Player extends Phaser.GameObjects.Rectangle {
   // 블랙홀 반대 방향으로 튀어 나간다.
   launch(speed) {
     this.fallSpeed = -speed;
+    this.peak = this.radius;
     this.grounded = false;
     this.coyote = 0;
     this.jumpBuffer = 0;
@@ -104,6 +111,7 @@ export class Player extends Phaser.GameObjects.Rectangle {
     const before = this.radius;
     this.angleAround += (this.speedAround * dt) / this.radius;
     this.radius -= this.fallSpeed * dt;
+    this.peak = Math.max(this.peak, this.radius);
     this.grounded = false;
     if (this.fallSpeed < 0) return;
 
@@ -112,6 +120,7 @@ export class Player extends Phaser.GameObjects.Rectangle {
       const crossed = before >= platform.radius && this.radius <= platform.radius;
       if (crossed && isOver(platform, this.angleAround, WIDTH / 2)) {
         this.radius = platform.radius;
+        this.peak = platform.radius;
         this.fallSpeed = 0;
         this.grounded = true;
         return;

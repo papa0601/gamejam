@@ -8,7 +8,7 @@ uniform vec2 uCenter; // 블랙홀 중심(px, 왼쪽 위 기준)
 uniform float uRadius; // 블랙홀 반지름(px, 줌 적용 전). 이 원이 곧 낙사 판정이다.
 uniform float uZoom;
 uniform float uErgoRadius; // 에르고스피어 바깥 경계(px)
-uniform float uCharge; // 잔해를 들고 블랙홀에 가까워질수록 커진다(0이면 안 든 상태)
+uniform float uCharge; // 펜로즈 부스트 준비가 될수록 커진다(0이면 잔해를 안 든 상태)
 uniform float uRotation; // 세상이 돌아간 각도(rad)
 
 varying vec2 outTexCoord;
@@ -68,7 +68,7 @@ void main() {
   // 가장자리 안쪽에 희미하게 남은 빛. 평면이 아니라 빠지는 구멍으로 보이게 한다.
   float inner = hole * exp(gap / 16.0) * (0.10 + 0.35 * grain);
 
-  // 에르고스피어: 펜로즈 부스터를 쓸 수 있는 띠
+  // 에르고스피어: 펜로즈 부스트를 쓸 수 있는 띠
   float ripple = ringNoise(vec2((turn + uTime * 0.03) * 48.0, gap * 0.05), 48.0);
   float depth = uErgoRadius - uRadius - gap + 5.0 * (ripple - 0.5); // 경계에서 안쪽으로(px)
   float ergo = 0.75 * exp(-abs(depth) / 2.2) + step(0.0, depth) * (0.06 + 0.20 * ripple * ripple) * exp(-depth / 60.0);
