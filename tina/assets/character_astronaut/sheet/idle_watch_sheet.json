@@ -1,0 +1,370 @@
+{
+  "frame_width": 64,
+  "frame_height": 64,
+  "columns": 6,
+  "rows": 4,
+  "frames": [
+    {
+      "name": "idle_watch_00",
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        24,
+        23,
+        40,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_watch_01",
+      "index": 1,
+      "x": 64,
+      "y": 0,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        24,
+        23,
+        40,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_watch_02",
+      "index": 2,
+      "x": 128,
+      "y": 0,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        23,
+        23,
+        40,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_watch_03",
+      "index": 3,
+      "x": 192,
+      "y": 0,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        23,
+        23,
+        40,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_watch_04",
+      "index": 4,
+      "x": 256,
+      "y": 0,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        23,
+        23,
+        41,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_watch_05",
+      "index": 5,
+      "x": 320,
+      "y": 0,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        23,
+        23,
+        42,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_watch_06",
+      "index": 6,
+      "x": 0,
+      "y": 64,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        23,
+        24,
+        42,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_watch_07",
+      "index": 7,
+      "x": 64,
+      "y": 64,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        23,
+        24,
+        42,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_watch_08",
+      "index": 8,
+      "x": 128,
+      "y": 64,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        23,
+        24,
+        42,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_watch_09",
+      "index": 9,
+      "x": 192,
+      "y": 64,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        23,
+        24,
+        41,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_watch_10",
+      "index": 10,
+      "x": 256,
+      "y": 64,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        23,
+        24,
+        42,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_watch_11",
+      "index": 11,
+      "x": 320,
+      "y": 64,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        23,
+        24,
+        42,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_watch_12",
+      "index": 12,
+      "x": 0,
+      "y": 128,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        23,
+        23,
+        42,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_watch_13",
+      "index": 13,
+      "x": 64,
+      "y": 128,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        23,
+        23,
+        42,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_watch_14",
+      "index": 14,
+      "x": 128,
+      "y": 128,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        23,
+        23,
+        42,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_watch_15",
+      "index": 15,
+      "x": 192,
+      "y": 128,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        23,
+        23,
+        41,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_watch_16",
+      "index": 16,
+      "x": 256,
+      "y": 128,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        23,
+        23,
+        42,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_watch_17",
+      "index": 17,
+      "x": 320,
+      "y": 128,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        23,
+        23,
+        42,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_watch_18",
+      "index": 18,
+      "x": 0,
+      "y": 192,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        23,
+        24,
+        42,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_watch_19",
+      "index": 19,
+      "x": 64,
+      "y": 192,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        23,
+        24,
+        41,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_watch_20",
+      "index": 20,
+      "x": 128,
+      "y": 192,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        23,
+        24,
+        40,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_watch_21",
+      "index": 21,
+      "x": 192,
+      "y": 192,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        23,
+        24,
+        40,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_watch_22",
+      "index": 22,
+      "x": 256,
+      "y": 192,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        24,
+        24,
+        40,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_watch_23",
+      "index": 23,
+      "x": 320,
+      "y": 192,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        24,
+        24,
+        40,
+        48
+      ],
+      "padding": false
+    }
+  ],
+  "source_png": "../source/idle_watch(64,64).png",
+  "playable_frame_count": 24
+}

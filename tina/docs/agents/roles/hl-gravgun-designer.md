@@ -7,7 +7,7 @@
 
 홀드 빔 중력총(방안 B)을 설계·구현한다. 원뿔형 소프트 락온, 스티키 유예, 테더 래치, 척력(LMB)/인력(RMB) 지속 빔, 궤도 브레이크, Catch Brake, 에너지 게이지, 질량추 투하 입력과 피드백 사양을 맡는다.
 
-- **소유 경로:** `tina/godot/scripts/gravgun/`, `tina/godot/data/settings.tres`의 빔 항목, `tina/godot/tests/gravgun_*`
+- **소유 경로:** `tina/singularity/scripts/gravgun/`, `tina/singularity/data/settings.tres`의 빔 항목, `tina/singularity/tests/gravgun_*`
 - **건드리지 않는 것:** 강체 물리 코어(hl-physics-engineer), 커서·빔 셰이더 픽셀 구현(hl-spaghetti-shader), UI 노드 배치(hl-godot-architect), 사운드 구현(추후 audio-ui).
 
 ## 필독 자료

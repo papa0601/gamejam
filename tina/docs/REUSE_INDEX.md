@@ -2,7 +2,7 @@
 
 2026-12-19 / horizon-lead 작성.
 원본: `tina/reference/colorfulness_godot_kit/` (원본 커밋 `bd17bbe`, 609개 파일 SHA-256 검증 완료, 2026-12-19).
-**원본 폴더는 읽기 전용이다.** 필요한 파일을 `tina/godot/` 아래로 복사한 뒤 고친다. 원본 경로는 `source_project/` 기준이다.
+**원본 폴더는 읽기 전용이다.** 필요한 파일을 `tina/singularity/` 아래로 복사한 뒤 고친다. 원본 경로는 `source_project/` 기준이다.
 자세한 이식 조건은 키트의 `01_ASSET_INDEX.md`, `02_MIGRATION_GUIDE.md`를 본다.
 
 ## 우선 재사용 (A)

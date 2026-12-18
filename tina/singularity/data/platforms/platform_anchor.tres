@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PlatformTypeDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/platform_type_def.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+type_id = &"anchor"
+display_name = "고중량 앵커"
+mass_class = &"heavy"
+mass = 18.0
+default_width = 126.0
+height = 20.0
+infall_drift = 15.0
+gimmick = 0
+theme_note = "고밀도 소행성 핵, L4 규격 외 흑금 안정화 앵커. HTML standard+heavy 변주: 질량 14, 폭 124, 추락 6.0"
+art_sheet_id = &"platforms"

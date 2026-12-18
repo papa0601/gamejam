@@ -1,0 +1,21 @@
+anim_id,sheet_id,frames,fps,loop,note
+platform_walkway,platforms,0,0,false,윗면 32px
+platform_shield,platforms,1,0,false,윗면 32px
+platform_truss,platforms,2,0,false,윗면 58px
+platform_harvester,platforms,3,0,false,윗면 60px
+platform_corridor,platforms,4,0,false,윗면 80px
+platform_bridge,platforms,5,0,false,윗면 80px
+debris_light,debris,0;1;2;3,0,false,경량 잔해 4종(무게 1). 프레임 하나를 골라 정지 표시
+debris_heavy,debris,4;5;6;7;8;9;10;11,0,false,중량 잔해 8종(무게 1.6)
+penrose_ring_charge,penrose_rings,0;1;2;3;4;5,16,true,papa: 초당 8+16×heat 프레임. 여기서는 heat 0.5 기준 16fps
+penrose_ring_burst,penrose_rings,6;7;8;9;10;11,18.18,false,papa BURST_FRAME_TIME 0.055s
+penrose_sparks,penrose_particles,0;1;2;3;5;6;7;8;12;13;15,0,false,파티클 프레임 후보(무작위 선택)
+penrose_streaks,penrose_particles,3;4;9;10,0,false,꼬리 파티클 후보. 그림이 오른쪽 위를 보므로 -45도 회전 필요
+flame_small_loop,flame_small,0;1;2;3;4;5;6;7,9.09,true,110ms/프레임
+flame_jet_loop,flame_jet,0;1;2;3;4;5;6;7,11.76,true,85ms/프레임
+electric_spark_loop,electric_spark,0;1;2;3;4;5;6;7,13.33,true,75ms/프레임
+astronaut_idle,astronaut_breath,0;1;2;3;4;5;6;7;8;9;10;11,8,true,대기. 원본 재생 속도 표기 없음(임시 8fps). 발 기준 x32 y48
+astronaut_move,astronaut_walk,0;1;2;3;4;5;6;7;8;9;10;11;12;13;14;15,12,true,이동. 방향은 flip_h(정수 축 반전). 셀별 피벗 이동 금지
+astronaut_charging,astronaut_jump,0;1;2,12,false,차징. 02에서 멈춰 Space 홀드 동안 유지
+astronaut_airborne,astronaut_jump,3;4;5;6,10,false,체공 03 이륙 04 상승 05 정점 06 하강. 물리 쪽이 속도로 프레임을 골라도 된다
+astronaut_landing,astronaut_jump,7;1;0,12,false,착지 07 → 01 → 00. 07 진입은 실제 접지 이벤트에 맞춘다

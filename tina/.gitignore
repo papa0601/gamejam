@@ -1,0 +1,4 @@
+# 라이선스상 공개 저장소에 올릴 수 없는 에셋 (오너 결정, 2026-12-19)
+# pixel-beam 팩(laser_beam): 원본과 Godot import 사본 모두 추적하지 않는다.
+assets/vfx/pixel_beam/
+singularity/assets/vfx/pixel_beam/

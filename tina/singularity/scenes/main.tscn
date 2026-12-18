@@ -1,0 +1,179 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/bootstrap.gd" id="1_boot"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_player"]
+[ext_resource type="Script" path="res://scripts/ui/hud.gd" id="3_hud"]
+[ext_resource type="Script" path="res://scripts/ui/radar.gd" id="4_radar"]
+
+[node name="Main" type="Node"]
+script = ExtResource("1_boot")
+
+[node name="World" type="CanvasLayer" parent="."]
+layer = 0
+
+[node name="WorldView" type="SubViewportContainer" parent="World"]
+unique_name_in_owner = true
+texture_filter = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+stretch = true
+
+[node name="WorldViewport" type="SubViewport" parent="World/WorldView"]
+unique_name_in_owner = true
+disable_3d = true
+handle_input_locally = false
+snap_2d_transforms_to_pixel = true
+snap_2d_vertices_to_pixel = true
+canvas_item_default_texture_filter = 0
+size = Vector2i(480, 270)
+render_target_update_mode = 4
+
+[node name="WorldRoot" type="Node2D" parent="World/WorldView/WorldViewport"]
+unique_name_in_owner = true
+
+[node name="Background" type="Node2D" parent="World/WorldView/WorldViewport/WorldRoot"]
+unique_name_in_owner = true
+z_index = -100
+
+[node name="Platforms" type="Node2D" parent="World/WorldView/WorldViewport/WorldRoot"]
+unique_name_in_owner = true
+
+[node name="Pickups" type="Node2D" parent="World/WorldView/WorldViewport/WorldRoot"]
+unique_name_in_owner = true
+z_index = 5
+
+[node name="Buoys" type="Node2D" parent="World/WorldView/WorldViewport/WorldRoot"]
+unique_name_in_owner = true
+z_index = 5
+
+[node name="Player" parent="World/WorldView/WorldViewport/WorldRoot" instance=ExtResource("2_player")]
+unique_name_in_owner = true
+z_index = 10
+
+[node name="Effects" type="Node2D" parent="World/WorldView/WorldViewport/WorldRoot"]
+unique_name_in_owner = true
+z_index = 20
+
+[node name="Camera" type="Camera2D" parent="World/WorldView/WorldViewport/WorldRoot"]
+unique_name_in_owner = true
+ignore_rotation = false
+
+[node name="HUD" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+layer = 1
+
+[node name="HudRoot" type="Control" parent="HUD"]
+unique_name_in_owner = true
+process_mode = 3
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3_hud")
+
+[node name="AltitudeLabel" type="Label" parent="HUD/HudRoot"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 4.0
+offset_top = 2.0
+offset_right = 200.0
+offset_bottom = 16.0
+text = "r 0  θ 0°"
+
+[node name="LogCountLabel" type="Label" parent="HUD/HudRoot"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 4.0
+offset_top = 16.0
+offset_right = 120.0
+offset_bottom = 30.0
+text = "LOG 0/0"
+
+[node name="Radar" type="Control" parent="HUD/HudRoot"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -84.0
+offset_top = 4.0
+offset_right = -20.0
+offset_bottom = 68.0
+grow_horizontal = 0
+mouse_filter = 2
+script = ExtResource("4_radar")
+
+[node name="LogPopup" type="PanelContainer" parent="HUD/HudRoot"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -200.0
+offset_top = -84.0
+offset_right = 200.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="Box" type="VBoxContainer" parent="HUD/HudRoot/LogPopup"]
+layout_mode = 2
+
+[node name="LogTitle" type="Label" parent="HUD/HudRoot/LogPopup/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+modulate = Color(0.984, 0.749, 0.141, 1)
+text = "[로그]"
+
+[node name="LogText" type="Label" parent="HUD/HudRoot/LogPopup/Box"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(392, 0)
+layout_mode = 2
+autowrap_mode = 3
+text = "..."
+
+[node name="EndingPanel" type="PanelContainer" parent="HUD/HudRoot"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -216.0
+offset_top = -110.0
+offset_right = 216.0
+offset_bottom = 110.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Box" type="VBoxContainer" parent="HUD/HudRoot/EndingPanel"]
+layout_mode = 2
+
+[node name="EndingTag" type="Label" parent="HUD/HudRoot/EndingPanel/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "ENDING"
+
+[node name="EndingTitle" type="Label" parent="HUD/HudRoot/EndingPanel/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "제목"
+
+[node name="EndingBody" type="Label" parent="HUD/HudRoot/EndingPanel/Box"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(424, 0)
+layout_mode = 2
+autowrap_mode = 3
+text = "본문"

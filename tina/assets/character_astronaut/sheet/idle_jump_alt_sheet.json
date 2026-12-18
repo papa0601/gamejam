@@ -1,0 +1,130 @@
+{
+  "frame_width": 64,
+  "frame_height": 64,
+  "columns": 4,
+  "rows": 2,
+  "frames": [
+    {
+      "name": "idle_jump_alt_00",
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        24,
+        23,
+        40,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_jump_alt_01",
+      "index": 1,
+      "x": 64,
+      "y": 0,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        22,
+        25,
+        41,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_jump_alt_02",
+      "index": 2,
+      "x": 128,
+      "y": 0,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        22,
+        26,
+        41,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_jump_alt_03",
+      "index": 3,
+      "x": 192,
+      "y": 0,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        22,
+        19,
+        41,
+        44
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_jump_alt_04",
+      "index": 4,
+      "x": 0,
+      "y": 64,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        21,
+        16,
+        42,
+        40
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_jump_alt_05",
+      "index": 5,
+      "x": 64,
+      "y": 64,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        21,
+        17,
+        42,
+        40
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_jump_alt_06",
+      "index": 6,
+      "x": 128,
+      "y": 64,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        22,
+        19,
+        42,
+        42
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_jump_alt_07",
+      "index": 7,
+      "x": 192,
+      "y": 64,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        22,
+        26,
+        41,
+        48
+      ],
+      "padding": false
+    }
+  ],
+  "source_png": "../source/idle_jump_alt(64,64).png",
+  "playable_frame_count": 8
+}

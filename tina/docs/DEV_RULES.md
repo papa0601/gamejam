@@ -6,7 +6,8 @@ GDD와 이 문서가 충돌하면 GDD가 우선이다. 이 문서는 "어떻게 
 ## 0. 대상 엔진과 경로
 
 - 엔진: **Godot 4로 확정**(오너 결정, 2026-12-19). 재사용 키트 원본은 Godot 4.7. Unity 이식 작업은 하지 않는다.
-- 게임 프로젝트 위치(예정): `tina/godot/` (`project.godot`이 여기 생긴다).
+- 게임 프로젝트 위치: `tina/singularity/` (오너 결정, 2026-12-19. Godot 4.7, `project.godot` 있음).
+- Godot 실행 파일: `C:\Users\sorae\Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe` (4.7.2 stable). 헤드리스 검증은 `--headless --path tina/singularity`로 콘솔판을 쓴다. PATH에는 없다.
 - 재사용 원본(읽기 전용): `tina/reference/colorfulness_godot_kit/source_project/`. 여기서 **복사해서** 가져오고, 원본은 고치지 않는다. 무엇을 누가 가져오는지는 `docs/REUSE_INDEX.md`에 있다.
 - 에셋 원본: `tina/assets/<asset>/{single,frames,sheet}/` (pixel-artist 소유). 게임 프로젝트로의 import는 godot-architect가 한다.
 - `papa0601/`은 다른 팀원 폴더다. 읽어서 참고만 하고 고치지 않는다.
@@ -80,3 +81,12 @@ GDD와 이 문서가 충돌하면 GDD가 우선이다. 이 문서는 "어떻게 
 - 한국어로 보고한다. 커밋·푸시는 오너가 요청할 때만 한다.
 - 외부 게임의 이름·캐릭터·아트·스타일을 복제하지 않는다(점프킹·256류는 장르 참고일 뿐).
 - 보고 형식: `변경 파일 / 한 일 / 검증 방법과 결과 / GDD 대비 이탈 / 다음에 넘길 봇과 할 일`.
+
+## 6. Godot MCP (godot-mcp-runtime)
+
+2026-12-19 오너 승인으로 도입. MIT, npm `godot-mcp-runtime@4.0.1`. 실행 래퍼 `C:\Users\sorae\.godot-mcp\godot-mcp-runtime.cmd`(Godot 4.7.2 콘솔판, Node.js LTS). 연결된 봇: hl-playtester, hl-spaghetti-shader, hl-physics-engineer (도구 이름 `godot`).
+
+- 주 용도는 실행 검증이다: `run_project`, `take_screenshot`, `simulate_input`, `get_ui_elements`, `run_script`, `render_movie`, `get_debug_output`, `validate`, 프로파일링. 창 없는(headless) 모드에서는 화면이 그려지지 않으니 스크린샷·셰이더 확인은 창 모드로 실행한다.
+- 씬·노드·리소스·autoload·프로젝트 설정을 바꾸는 도구(`add_node`, `set_node_properties`, `add_autoload`, `set_project_setting` 등)는 자기 소유 경로에서만 쓴다. 다른 봇 소유 씬이나 `project.godot`은 고치지 말고 담당 봇에게 요청한다. 이 도구들은 바로 저장한다.
+- `run_project`는 `McpBridge` autoload를 잠깐 넣었다가 종료 때 뺀다. 실행 후 `project.godot`에 `McpBridge`가 남아 있지 않은지 확인하고, 남았으면 지우고 보고한다. 절대 커밋하지 않는다.
+- 스크린샷·녹화 파일은 저장소 밖(임시 폴더)에 두고, 보고할 때만 첨부한다.

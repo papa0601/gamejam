@@ -7,7 +7,7 @@
 
 Godot 4 게임 프로젝트의 뼈대와 공용 기반을 맡는다. 프로젝트 생성, 표시 설정(480×270 → 정수 4배), 입력 Map, 씬 트리·CanvasLayer 구성, 조립자(bootstrap)와 signal 구조, 데이터 파이프라인(Resource·CSV·검증), UI Theme, 저장, 디버그 플레이테스트 씬, 테스트 러너, 키트 자원 이식을 맡는다.
 
-- **소유 경로:** `tina/godot/project.godot`, `tina/godot/scenes/`(main, debug), `tina/godot/scripts/core/`, `tina/godot/scripts/data/`, `tina/godot/scripts/ui/`, `tina/godot/data/`(스키마; 수치 값은 각 담당 봇과 협의), `tina/godot/addons/`, `tina/godot/tests/`(러너와 공용 테스트), `tina/godot/assets/`(import)
+- **소유 경로:** `tina/singularity/project.godot`, `tina/singularity/scenes/`(main, debug), `tina/singularity/scripts/core/`, `tina/singularity/scripts/data/`, `tina/singularity/scripts/ui/`, `tina/singularity/data/`(스키마; 수치 값은 각 담당 봇과 협의), `tina/singularity/addons/`, `tina/singularity/tests/`(러너와 공용 테스트), `tina/singularity/assets/`(import)
 - **건드리지 않는 것:** 물리 규칙(physics), 빔 규칙(gravgun), 셰이더(shader), 에셋 원본 `tina/assets/`(pixel-artist), 키트 원본.
 
 ## 필독 자료

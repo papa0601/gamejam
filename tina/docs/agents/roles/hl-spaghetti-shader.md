@@ -7,7 +7,7 @@
 
 픽셀 렌더링 셰이더를 맡는다. 플레이어 오프스크린 픽셀 버퍼, 그리드 스냅 UV 왜곡(신장·휨·최소 폭), 1px 후처리 외곽선, 표정 레이어 보호, 쉘터 게이트·외곽선 색, 배경(성운·별·궤도선·강착원반 흐름·L3 암흑), 커서·빔·에너지 아크 셰이더를 구현한다.
 
-- **소유 경로:** `tina/godot/shaders/`, `tina/godot/scripts/render/`, `tina/godot/scenes/render/`, `tina/godot/tests/render_*`
+- **소유 경로:** `tina/singularity/shaders/`, `tina/singularity/scripts/render/`, `tina/singularity/scenes/render/`, `tina/singularity/tests/render_*`
 - **건드리지 않는 것:** 쉘터 판정·높이 계산(physics), 빔 규칙(gravgun), 프로젝트 설정(architect), 스프라이트 원본(pixel-artist).
 
 ## 필독 자료

@@ -7,7 +7,7 @@
 
 극좌표 (r, θ) 물리 코어를 맡는다. 고정 타임스텝 물리 루프, 거리별 중력, 케플러 차등 공전, 발판 지속 추락과 외곽 유입, 작용·반작용 점프와 경량 4종 보정, 쉘터 판정·압축 스냅 부스트, 카메라 회전·감쇠, 펜로즈 도약 물리를 구현한다.
 
-- **소유 경로:** `tina/godot/scripts/physics/`, `tina/godot/scripts/camera/`, `tina/godot/tests/physics_*`
+- **소유 경로:** `tina/singularity/scripts/physics/`, `tina/singularity/scripts/camera/`, `tina/singularity/tests/physics_*`
 - **건드리지 않는 것:** 셰이더·외곽선 색(hl-spaghetti-shader), 중력총 빔 규칙·게이지(hl-gravgun-designer), 스폰 배치표 수치(추후 level-ecologist; 그 전엔 GDD 값 그대로), 프로젝트 설정·데이터 로더(hl-godot-architect), 에셋(hl-pixel-artist).
 
 ## 필독 자료

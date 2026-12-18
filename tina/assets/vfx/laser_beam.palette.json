@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "asset": "laser_beam",
+  "encoding": "8-bit sampled sRGB; #RRGGBB in the table",
+  "lookup": "Match unpremultiplied texel RGB exactly at source resolution, before tint, filtering, alpha blending or color-space conversion. If alpha is 0, bypass the lookup. Preserve the input alpha byte and use nearest sampling. If sampling is linearized by the engine, convert LUT values through the same sRGB transform or use an unconverted data sample.",
+  "modes": {
+    "pull": {
+      "input": "RMB",
+      "palette": "violet"
+    },
+    "push": {
+      "input": "LMB",
+      "palette": "lime"
+    }
+  },
+  "preserve_alpha": true,
+  "transparent_policy": "passthrough",
+  "unmapped_visible_policy": "validation_error",
+  "mappings": [
+    {
+      "source": "#490A13",
+      "role": "near_black",
+      "pull": "#2D1856",
+      "push": "#273709",
+      "observed_alpha_counts": {
+        "105": 447
+      }
+    },
+    {
+      "source": "#4A0913",
+      "role": "near_black",
+      "pull": "#2D1856",
+      "push": "#273709",
+      "observed_alpha_counts": {
+        "55": 2419
+      }
+    },
+    {
+      "source": "#4A0A14",
+      "role": "near_black",
+      "pull": "#2D1856",
+      "push": "#273709",
+      "observed_alpha_counts": {
+        "255": 70
+      }
+    },
+    {
+      "source": "#C01830",
+      "role": "dark_edge",
+      "pull": "#784CCE",
+      "push": "#537A16",
+      "observed_alpha_counts": {
+        "255": 400
+      }
+    },
+    {
+      "source": "#C11A2F",
+      "role": "dark_edge",
+      "pull": "#784CCE",
+      "push": "#537A16",
+      "observed_alpha_counts": {
+        "70": 757
+      }
+    },
+    {
+      "source": "#FF4949",
+      "role": "main",
+      "pull": "#AC78F6",
+      "push": "#91CA35",
+      "observed_alpha_counts": {
+        "70": 1461,
+        "125": 725
+      }
+    },
+    {
+      "source": "#FF4A4A",
+      "role": "main",
+      "pull": "#AC78F6",
+      "push": "#91CA35",
+      "observed_alpha_counts": {
+        "255": 12742
+      }
+    },
+    {
+      "source": "#FFB0A0",
+      "role": "highlight",
+      "pull": "#D7B8FF",
+      "push": "#C4EB75",
+      "observed_alpha_counts": {
+        "255": 3593
+      }
+    },
+    {
+      "source": "#FFFFFF",
+      "role": "core",
+      "pull": "#F4E9FF",
+      "push": "#EFFFC2",
+      "observed_alpha_counts": {
+        "255": 4750
+      }
+    }
+  ]
+}

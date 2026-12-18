@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="PlatformTypeDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/platform_type_def.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+type_id = &"satellite"
+display_name = "독립 인공위성"
+mass_class = &"medium"
+mass = 2.6
+default_width = 88.0
+height = 20.0
+infall_drift = 7.6
+gimmick = 3
+satellite_speed_min = 72.0
+satellite_speed_max = 120.0
+satellite_flip_min = 3.5
+satellite_flip_max = 6.5
+theme_note = "손상된 인류 관측 위성, 오작동 중계 드론"
