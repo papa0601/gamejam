@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="FadedMemoryData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://01 script/Memory/faded_memory_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://icon.svg" id="2_texture"]
+
+[resource]
+script = ExtResource("1_script")
+fragment_id = &"pyra_origin"
+display_name = "피라의 빛바랜 기억"
+description = "불꽃 지대에서 발견된 희미한 기억"
+texture = ExtResource("2_texture")
+fixed_level = 27
+restoration_color_energy_cost = {"blue": 1, "red": 34, "yellow": 0, "green": 0, "orange": 0, "purple": 2}

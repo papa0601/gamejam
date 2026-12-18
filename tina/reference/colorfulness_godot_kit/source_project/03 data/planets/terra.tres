@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="CsvPlanetData" format=3 uid="uid://dcthmt2cgypw"]
+
+[ext_resource type="Script" uid="uid://b2ol3offvhm5q" path="res://01 script/Memory/csv_planet_data.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://bybjbvev66el" path="res://01 script/Memory/memory_fragment_data.gd" id="1_v4mfv"]
+[ext_resource type="Texture2D" uid="uid://bqgfdr1gwqwji" path="res://02 sprite/planets/terra.png" id="2_texture"]
+[ext_resource type="Resource" path="res://03 data/memory/terra_origin.tres" id="3_faded"]
+[ext_resource type="Resource" path="res://03 data/memory/terra_tide.tres" id="4_first"]
+[ext_resource type="Resource" path="res://03 data/memory/terra_seed.tres" id="5_second"]
+[ext_resource type="PackedScene" path="res://05 components/planets/blue/terra.tscn" id="6_world"]
+
+[resource]
+script = ExtResource("1_script")
+planet_id = &"terra"
+group_id = &"blue"
+display_name = "테라"
+description = "푸른 고향 행성"
+galactic_position = Vector2(-220, -100)
+previous_galactic_positions = Array[Vector2]([Vector2(-69, 98), Vector2(-202, -100), Vector2(-232, -91)])
+color = Color(0.25098, 0.6, 1, 1)
+radius = 22.0
+texture = ExtResource("2_texture")
+world_scene = ExtResource("6_world")
+planet_memory_fragment = ExtResource("3_faded")
+memory_fragment_drops = Array[ExtResource("1_v4mfv")]([ExtResource("4_first"), ExtResource("5_second")])
+exploration_target = "2000"

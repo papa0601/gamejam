@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="MemoryFragmentData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://01 script/Memory/memory_fragment_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://icon.svg" id="2_texture"]
+
+[resource]
+script = ExtResource("1_script")
+fragment_id = &"solis_echo"
+display_name = "솔리스의 메아리"
+description = "석양의 바다에 남은 기억 파편"
+texture = ExtResource("2_texture")
+base_level = 33
+base_restoration_requirement = 4950
+color_energy_reward = {"blue": 0, "red": 1, "yellow": 0, "green": 0, "orange": 14, "purple": 0}

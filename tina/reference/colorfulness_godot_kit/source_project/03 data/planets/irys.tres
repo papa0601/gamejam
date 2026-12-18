@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="CsvPlanetData" format=3 uid="uid://dts04ouh0kr0o"]
+
+[ext_resource type="Script" uid="uid://bybjbvev66el" path="res://01 script/Memory/memory_fragment_data.gd" id="1_iycam"]
+[ext_resource type="Script" uid="uid://b2ol3offvhm5q" path="res://01 script/Memory/csv_planet_data.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://br8pr4ev71my4" path="res://02 sprite/planets/aurelia.png" id="2_texture"]
+[ext_resource type="Resource" path="res://03 data/memory/irys_origin.tres" id="3_faded"]
+[ext_resource type="Resource" path="res://03 data/memory/irys_amethyst.tres" id="4_first"]
+[ext_resource type="Resource" path="res://03 data/memory/irys_ray.tres" id="5_second"]
+[ext_resource type="PackedScene" path="res://05 components/planets/purple/irys.tscn" id="6_world"]
+
+[resource]
+script = ExtResource("1_script")
+planet_id = &"irys"
+group_id = &"purple"
+display_name = "이리스"
+description = "자수정 지층이 드러난 행성"
+galactic_position = Vector2(-67, -285)
+previous_galactic_positions = Array[Vector2]([Vector2(120, 1), Vector2(232, -102), Vector2(-57, -272)])
+color = Color(0.56, 0.34, 0.86, 1)
+radius = 18.0
+texture = ExtResource("2_texture")
+world_scene = ExtResource("6_world")
+planet_memory_fragment = ExtResource("3_faded")
+memory_fragment_drops = Array[ExtResource("1_iycam")]([ExtResource("4_first"), ExtResource("5_second")])
+exploration_target = "23000"

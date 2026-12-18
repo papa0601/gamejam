@@ -1,0 +1,5 @@
+part_id,display_name,description,currency,base_cost,cost_growth,base_effect,effect_growth,max_level,effect_target,prerequisite_id
+storage_battery,축광 배터리,에테르 저장 한도를 레벨마다 1.15배로 늘립니다.,ether,350,1.1502044,1.0,1.15,12,ether_capacity,
+gravity_engine,중력 추진 엔진,항해 속도를 레벨마다 1% 가산합니다.,ether,850,1.1501023,1.0,1.01,6,travel_speed,storage_battery
+spacetime_computer,시공간 연산장치,항해 연료 효율을 레벨마다 1% 가산합니다.,ether,1200,1.1500627,1.0,1.01,5,fuel_efficiency,gravity_engine
+mass_synthesizer,에너지-질량 합성장치,다른 우주선 업그레이드의 최대 레벨을 레벨마다 10 늘립니다.,star_essence,25,4.045557736,10,1.0,1000,global_level_cap_bonus,spacetime_computer

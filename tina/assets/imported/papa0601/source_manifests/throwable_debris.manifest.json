@@ -1,0 +1,1037 @@
+{
+  "source": "Twelve pixel-art space station debris pieces.png",
+  "recovered_pitch": 4.04,
+  "native_cell_size": [
+    80,
+    72
+  ],
+  "compact_cell_size": [
+    40,
+    36
+  ],
+  "compact_scale": 0.5,
+  "palette": [
+    [
+      14,
+      31,
+      62
+    ],
+    [
+      25,
+      31,
+      48
+    ],
+    [
+      43,
+      38,
+      54
+    ],
+    [
+      55,
+      51,
+      66
+    ],
+    [
+      74,
+      60,
+      68
+    ],
+    [
+      98,
+      87,
+      93
+    ],
+    [
+      118,
+      102,
+      102
+    ],
+    [
+      127,
+      115,
+      128
+    ],
+    [
+      147,
+      137,
+      145
+    ],
+    [
+      173,
+      166,
+      170
+    ],
+    [
+      60,
+      81,
+      106
+    ],
+    [
+      91,
+      109,
+      131
+    ],
+    [
+      105,
+      132,
+      157
+    ],
+    [
+      138,
+      153,
+      169
+    ],
+    [
+      158,
+      137,
+      130
+    ],
+    [
+      186,
+      161,
+      153
+    ],
+    [
+      195,
+      181,
+      177
+    ],
+    [
+      224,
+      202,
+      187
+    ],
+    [
+      243,
+      220,
+      200
+    ],
+    [
+      243,
+      227,
+      213
+    ],
+    [
+      158,
+      99,
+      68
+    ],
+    [
+      171,
+      82,
+      47
+    ],
+    [
+      240,
+      137,
+      46
+    ],
+    [
+      244,
+      167,
+      55
+    ],
+    [
+      255,
+      213,
+      101
+    ],
+    [
+      249,
+      186,
+      149
+    ]
+  ],
+  "index_order": "left to right, top to bottom, zero-based",
+  "size_notes": "Sizes preserve common source scale; no per-piece normalization. Mass/category metadata is visual only; gameplay mass not assigned.",
+  "pieces": [
+    {
+      "id": 1,
+      "name": "ceramic_plate",
+      "source_bbox": [
+        96,
+        113,
+        275,
+        262
+      ],
+      "recovered_size": [
+        44,
+        37
+      ],
+      "category": "small",
+      "native_filename": "native/01_ceramic_plate.png",
+      "compact_filename": "compact/01_ceramic_plate.png",
+      "native_size": [
+        44,
+        37
+      ],
+      "compact_size": [
+        22,
+        18
+      ],
+      "native_opaque_pixels": 900,
+      "native_components": [
+        900
+      ],
+      "compact_components": [
+        227
+      ],
+      "removed_isolated_pixels": [
+        0,
+        0
+      ],
+      "native_atlas": {
+        "frame_index": 0,
+        "cell_rect": [
+          0,
+          0,
+          80,
+          72
+        ],
+        "content_rect": [
+          18,
+          17,
+          44,
+          37
+        ],
+        "origin_in_cell": [
+          40.0,
+          36.0
+        ]
+      },
+      "compact_atlas": {
+        "frame_index": 0,
+        "cell_rect": [
+          0,
+          0,
+          40,
+          36
+        ],
+        "content_rect": [
+          9,
+          9,
+          22,
+          18
+        ],
+        "origin_in_cell": [
+          20.0,
+          18.0
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "name": "steel_bracket",
+      "source_bbox": [
+        460,
+        107,
+        636,
+        262
+      ],
+      "recovered_size": [
+        44,
+        38
+      ],
+      "category": "small",
+      "native_filename": "native/02_steel_bracket.png",
+      "compact_filename": "compact/02_steel_bracket.png",
+      "native_size": [
+        44,
+        38
+      ],
+      "compact_size": [
+        22,
+        19
+      ],
+      "native_opaque_pixels": 936,
+      "native_components": [
+        936
+      ],
+      "compact_components": [
+        245
+      ],
+      "removed_isolated_pixels": [
+        0,
+        0
+      ],
+      "native_atlas": {
+        "frame_index": 1,
+        "cell_rect": [
+          80,
+          0,
+          80,
+          72
+        ],
+        "content_rect": [
+          98,
+          17,
+          44,
+          38
+        ],
+        "origin_in_cell": [
+          40.0,
+          36.0
+        ]
+      },
+      "compact_atlas": {
+        "frame_index": 1,
+        "cell_rect": [
+          40,
+          0,
+          40,
+          36
+        ],
+        "content_rect": [
+          49,
+          8,
+          22,
+          19
+        ],
+        "origin_in_cell": [
+          20.0,
+          18.0
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "name": "bent_pipe",
+      "source_bbox": [
+        795,
+        107,
+        993,
+        262
+      ],
+      "recovered_size": [
+        49,
+        38
+      ],
+      "category": "small",
+      "native_filename": "native/03_bent_pipe.png",
+      "compact_filename": "compact/03_bent_pipe.png",
+      "native_size": [
+        49,
+        38
+      ],
+      "compact_size": [
+        24,
+        19
+      ],
+      "native_opaque_pixels": 791,
+      "native_components": [
+        791
+      ],
+      "compact_components": [
+        198
+      ],
+      "removed_isolated_pixels": [
+        0,
+        0
+      ],
+      "native_atlas": {
+        "frame_index": 2,
+        "cell_rect": [
+          160,
+          0,
+          80,
+          72
+        ],
+        "content_rect": [
+          175,
+          17,
+          49,
+          38
+        ],
+        "origin_in_cell": [
+          40.0,
+          36.0
+        ]
+      },
+      "compact_atlas": {
+        "frame_index": 2,
+        "cell_rect": [
+          80,
+          0,
+          40,
+          36
+        ],
+        "content_rect": [
+          88,
+          8,
+          24,
+          19
+        ],
+        "origin_in_cell": [
+          20.0,
+          18.0
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "name": "power_component",
+      "source_bbox": [
+        1177,
+        119,
+        1328,
+        258
+      ],
+      "recovered_size": [
+        37,
+        34
+      ],
+      "category": "small",
+      "native_filename": "native/04_power_component.png",
+      "compact_filename": "compact/04_power_component.png",
+      "native_size": [
+        37,
+        34
+      ],
+      "compact_size": [
+        18,
+        17
+      ],
+      "native_opaque_pixels": 715,
+      "native_components": [
+        715
+      ],
+      "compact_components": [
+        186
+      ],
+      "removed_isolated_pixels": [
+        0,
+        0
+      ],
+      "native_atlas": {
+        "frame_index": 3,
+        "cell_rect": [
+          240,
+          0,
+          80,
+          72
+        ],
+        "content_rect": [
+          261,
+          19,
+          37,
+          34
+        ],
+        "origin_in_cell": [
+          40.0,
+          36.0
+        ]
+      },
+      "compact_atlas": {
+        "frame_index": 3,
+        "cell_rect": [
+          120,
+          0,
+          40,
+          36
+        ],
+        "content_rect": [
+          131,
+          9,
+          18,
+          17
+        ],
+        "origin_in_cell": [
+          20.0,
+          18.0
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "name": "pressure_housing",
+      "source_bbox": [
+        50,
+        422,
+        301,
+        644
+      ],
+      "recovered_size": [
+        62,
+        55
+      ],
+      "category": "medium",
+      "native_filename": "native/05_pressure_housing.png",
+      "compact_filename": "compact/05_pressure_housing.png",
+      "native_size": [
+        62,
+        55
+      ],
+      "compact_size": [
+        31,
+        28
+      ],
+      "native_opaque_pixels": 2320,
+      "native_components": [
+        2320
+      ],
+      "compact_components": [
+        606
+      ],
+      "removed_isolated_pixels": [
+        0,
+        0
+      ],
+      "native_atlas": {
+        "frame_index": 4,
+        "cell_rect": [
+          0,
+          72,
+          80,
+          72
+        ],
+        "content_rect": [
+          9,
+          80,
+          62,
+          55
+        ],
+        "origin_in_cell": [
+          40.0,
+          36.0
+        ]
+      },
+      "compact_atlas": {
+        "frame_index": 4,
+        "cell_rect": [
+          0,
+          36,
+          40,
+          36
+        ],
+        "content_rect": [
+          4,
+          40,
+          31,
+          28
+        ],
+        "origin_in_cell": [
+          20.0,
+          18.0
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "name": "hull_fragment",
+      "source_bbox": [
+        394,
+        419,
+        674,
+        655
+      ],
+      "recovered_size": [
+        69,
+        58
+      ],
+      "category": "medium",
+      "native_filename": "native/06_hull_fragment.png",
+      "compact_filename": "compact/06_hull_fragment.png",
+      "native_size": [
+        69,
+        58
+      ],
+      "compact_size": [
+        34,
+        29
+      ],
+      "native_opaque_pixels": 2313,
+      "native_components": [
+        2313
+      ],
+      "compact_components": [
+        589
+      ],
+      "removed_isolated_pixels": [
+        0,
+        0
+      ],
+      "native_atlas": {
+        "frame_index": 5,
+        "cell_rect": [
+          80,
+          72,
+          80,
+          72
+        ],
+        "content_rect": [
+          85,
+          79,
+          69,
+          58
+        ],
+        "origin_in_cell": [
+          40.0,
+          36.0
+        ]
+      },
+      "compact_atlas": {
+        "frame_index": 5,
+        "cell_rect": [
+          40,
+          36,
+          40,
+          36
+        ],
+        "content_rect": [
+          43,
+          39,
+          34,
+          29
+        ],
+        "origin_in_cell": [
+          20.0,
+          18.0
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "name": "instrument_casing",
+      "source_bbox": [
+        765,
+        431,
+        1027,
+        639
+      ],
+      "recovered_size": [
+        65,
+        51
+      ],
+      "category": "medium",
+      "native_filename": "native/07_instrument_casing.png",
+      "compact_filename": "compact/07_instrument_casing.png",
+      "native_size": [
+        65,
+        51
+      ],
+      "compact_size": [
+        32,
+        26
+      ],
+      "native_opaque_pixels": 2536,
+      "native_components": [
+        2536
+      ],
+      "compact_components": [
+        656
+      ],
+      "removed_isolated_pixels": [
+        0,
+        0
+      ],
+      "native_atlas": {
+        "frame_index": 6,
+        "cell_rect": [
+          160,
+          72,
+          80,
+          72
+        ],
+        "content_rect": [
+          167,
+          82,
+          65,
+          51
+        ],
+        "origin_in_cell": [
+          40.0,
+          36.0
+        ]
+      },
+      "compact_atlas": {
+        "frame_index": 6,
+        "cell_rect": [
+          80,
+          36,
+          40,
+          36
+        ],
+        "content_rect": [
+          84,
+          41,
+          32,
+          26
+        ],
+        "origin_in_cell": [
+          20.0,
+          18.0
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "name": "broken_conduit",
+      "source_bbox": [
+        1134,
+        449,
+        1393,
+        627
+      ],
+      "recovered_size": [
+        64,
+        44
+      ],
+      "category": "medium",
+      "native_filename": "native/08_broken_conduit.png",
+      "compact_filename": "compact/08_broken_conduit.png",
+      "native_size": [
+        64,
+        44
+      ],
+      "compact_size": [
+        32,
+        22
+      ],
+      "native_opaque_pixels": 1737,
+      "native_components": [
+        1737
+      ],
+      "compact_components": [
+        443
+      ],
+      "removed_isolated_pixels": [
+        0,
+        0
+      ],
+      "native_atlas": {
+        "frame_index": 7,
+        "cell_rect": [
+          240,
+          72,
+          80,
+          72
+        ],
+        "content_rect": [
+          248,
+          86,
+          64,
+          44
+        ],
+        "origin_in_cell": [
+          40.0,
+          36.0
+        ]
+      },
+      "compact_atlas": {
+        "frame_index": 7,
+        "cell_rect": [
+          120,
+          36,
+          40,
+          36
+        ],
+        "content_rect": [
+          124,
+          43,
+          32,
+          22
+        ],
+        "origin_in_cell": [
+          20.0,
+          18.0
+        ]
+      }
+    },
+    {
+      "id": 9,
+      "name": "alloy_beam",
+      "source_bbox": [
+        37,
+        770,
+        309,
+        1008
+      ],
+      "recovered_size": [
+        67,
+        59
+      ],
+      "category": "large",
+      "native_filename": "native/09_alloy_beam.png",
+      "compact_filename": "compact/09_alloy_beam.png",
+      "native_size": [
+        67,
+        59
+      ],
+      "compact_size": [
+        34,
+        30
+      ],
+      "native_opaque_pixels": 2793,
+      "native_components": [
+        2793
+      ],
+      "compact_components": [
+        750
+      ],
+      "removed_isolated_pixels": [
+        0,
+        0
+      ],
+      "native_atlas": {
+        "frame_index": 8,
+        "cell_rect": [
+          0,
+          144,
+          80,
+          72
+        ],
+        "content_rect": [
+          6,
+          150,
+          67,
+          59
+        ],
+        "origin_in_cell": [
+          40.0,
+          36.0
+        ]
+      },
+      "compact_atlas": {
+        "frame_index": 8,
+        "cell_rect": [
+          0,
+          72,
+          40,
+          36
+        ],
+        "content_rect": [
+          3,
+          75,
+          34,
+          30
+        ],
+        "origin_in_cell": [
+          20.0,
+          18.0
+        ]
+      }
+    },
+    {
+      "id": 10,
+      "name": "energy_module",
+      "source_bbox": [
+        394,
+        770,
+        674,
+        1013
+      ],
+      "recovered_size": [
+        69,
+        60
+      ],
+      "category": "large",
+      "native_filename": "native/10_energy_module.png",
+      "compact_filename": "compact/10_energy_module.png",
+      "native_size": [
+        69,
+        60
+      ],
+      "compact_size": [
+        34,
+        30
+      ],
+      "native_opaque_pixels": 3168,
+      "native_components": [
+        3168
+      ],
+      "compact_components": [
+        792
+      ],
+      "removed_isolated_pixels": [
+        0,
+        0
+      ],
+      "native_atlas": {
+        "frame_index": 9,
+        "cell_rect": [
+          80,
+          144,
+          80,
+          72
+        ],
+        "content_rect": [
+          85,
+          150,
+          69,
+          60
+        ],
+        "origin_in_cell": [
+          40.0,
+          36.0
+        ]
+      },
+      "compact_atlas": {
+        "frame_index": 9,
+        "cell_rect": [
+          40,
+          72,
+          40,
+          36
+        ],
+        "content_rect": [
+          43,
+          75,
+          34,
+          30
+        ],
+        "origin_in_cell": [
+          20.0,
+          18.0
+        ]
+      }
+    },
+    {
+      "id": 11,
+      "name": "machine_block",
+      "source_bbox": [
+        756,
+        770,
+        1046,
+        1007
+      ],
+      "recovered_size": [
+        72,
+        59
+      ],
+      "category": "large",
+      "native_filename": "native/11_machine_block.png",
+      "compact_filename": "compact/11_machine_block.png",
+      "native_size": [
+        72,
+        59
+      ],
+      "compact_size": [
+        36,
+        30
+      ],
+      "native_opaque_pixels": 3215,
+      "native_components": [
+        3215
+      ],
+      "compact_components": [
+        836
+      ],
+      "removed_isolated_pixels": [
+        0,
+        0
+      ],
+      "native_atlas": {
+        "frame_index": 10,
+        "cell_rect": [
+          160,
+          144,
+          80,
+          72
+        ],
+        "content_rect": [
+          164,
+          150,
+          72,
+          59
+        ],
+        "origin_in_cell": [
+          40.0,
+          36.0
+        ]
+      },
+      "compact_atlas": {
+        "frame_index": 10,
+        "cell_rect": [
+          80,
+          72,
+          40,
+          36
+        ],
+        "content_rect": [
+          82,
+          75,
+          36,
+          30
+        ],
+        "origin_in_cell": [
+          20.0,
+          18.0
+        ]
+      }
+    },
+    {
+      "id": 12,
+      "name": "composite_shielding",
+      "source_bbox": [
+        1119,
+        770,
+        1411,
+        1014
+      ],
+      "recovered_size": [
+        72,
+        60
+      ],
+      "category": "large",
+      "native_filename": "native/12_composite_shielding.png",
+      "compact_filename": "compact/12_composite_shielding.png",
+      "native_size": [
+        72,
+        60
+      ],
+      "compact_size": [
+        36,
+        30
+      ],
+      "native_opaque_pixels": 2762,
+      "native_components": [
+        2762
+      ],
+      "compact_components": [
+        703
+      ],
+      "removed_isolated_pixels": [
+        0,
+        0
+      ],
+      "native_atlas": {
+        "frame_index": 11,
+        "cell_rect": [
+          240,
+          144,
+          80,
+          72
+        ],
+        "content_rect": [
+          244,
+          150,
+          72,
+          60
+        ],
+        "origin_in_cell": [
+          40.0,
+          36.0
+        ]
+      },
+      "compact_atlas": {
+        "frame_index": 11,
+        "cell_rect": [
+          120,
+          72,
+          40,
+          36
+        ],
+        "content_rect": [
+          122,
+          75,
+          36,
+          30
+        ],
+        "origin_in_cell": [
+          20.0,
+          18.0
+        ]
+      }
+    }
+  ]
+}

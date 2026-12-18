@@ -1,0 +1,2 @@
+# Keep authoring JSON byte-identical to the Godot copies on every platform.
+/assets/**/*.json text eol=lf

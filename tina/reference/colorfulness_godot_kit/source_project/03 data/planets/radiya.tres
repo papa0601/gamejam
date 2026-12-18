@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="CsvPlanetData" format=3 uid="uid://cdrrbrey6j3hh"]
+
+[ext_resource type="Script" uid="uid://b2ol3offvhm5q" path="res://01 script/Memory/csv_planet_data.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://bybjbvev66el" path="res://01 script/Memory/memory_fragment_data.gd" id="2_fragment_script"]
+[ext_resource type="Texture2D" uid="uid://bqgfdr1gwqwji" path="res://02 sprite/planets/terra.png" id="3_texture"]
+[ext_resource type="Resource" path="res://03 data/memory/radiya_origin.tres" id="4_faded"]
+[ext_resource type="Resource" path="res://03 data/memory/radiya_trace.tres" id="5_first"]
+[ext_resource type="Resource" path="res://03 data/memory/radiya_echo.tres" id="6_second"]
+[ext_resource type="PackedScene" path="res://05 components/planets/yellow/radiya.tscn" id="7_world"]
+
+[resource]
+script = ExtResource("1_script")
+planet_id = &"radiya"
+group_id = &"yellow"
+display_name = "라디아"
+description = "빛의 첨탑"
+galactic_position = Vector2(300, 322)
+previous_galactic_positions = Array[Vector2]([Vector2(-489, -1678), Vector2(276, 364)])
+color = Color(0.937255, 0.819608, 0.419608, 1)
+radius = 18.0
+texture = ExtResource("3_texture")
+world_scene = ExtResource("7_world")
+planet_memory_fragment = ExtResource("4_faded")
+memory_fragment_drops = Array[ExtResource("2_fragment_script")]([ExtResource("5_first"), ExtResource("6_second")])
+exploration_target = "1.92000000000000e16"

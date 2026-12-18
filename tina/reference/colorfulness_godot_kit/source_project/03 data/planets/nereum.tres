@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="CsvPlanetData" format=3 uid="uid://xp4fxxtj5sml"]
+
+[ext_resource type="Script" uid="uid://bybjbvev66el" path="res://01 script/Memory/memory_fragment_data.gd" id="1_qpfxj"]
+[ext_resource type="Script" uid="uid://b2ol3offvhm5q" path="res://01 script/Memory/csv_planet_data.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://bqgfdr1gwqwji" path="res://02 sprite/planets/terra.png" id="2_texture"]
+[ext_resource type="Resource" path="res://03 data/memory/nereum_origin.tres" id="3_faded"]
+[ext_resource type="Resource" path="res://03 data/memory/nereum_mist.tres" id="4_first"]
+[ext_resource type="Resource" path="res://03 data/memory/nereum_current.tres" id="5_second"]
+[ext_resource type="PackedScene" path="res://05 components/planets/blue/nereum.tscn" id="6_world"]
+
+[resource]
+script = ExtResource("1_script")
+planet_id = &"nereum"
+group_id = &"blue"
+display_name = "네레움"
+description = "푸른 안개가 흐르는 바다 행성"
+galactic_position = Vector2(-187, -54)
+previous_galactic_positions = Array[Vector2]([Vector2(-36, 115), Vector2(-30, 118), Vector2(-218, -39)])
+color = Color(0.25, 0.65, 1, 1)
+radius = 22.0
+texture = ExtResource("2_texture")
+world_scene = ExtResource("6_world")
+planet_memory_fragment = ExtResource("3_faded")
+memory_fragment_drops = Array[ExtResource("1_qpfxj")]([ExtResource("4_first"), ExtResource("5_second")])
+exploration_target = "3000"

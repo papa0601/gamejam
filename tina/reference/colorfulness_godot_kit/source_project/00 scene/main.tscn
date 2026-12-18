@@ -1,0 +1,1171 @@
+[gd_scene format=3 uid="uid://bix4s05fc70hg"]
+
+[ext_resource type="Script" uid="uid://r4ojx7uabc1e" path="res://01 script/Core/bootstrap_memory.gd" id="1_aunvi"]
+[ext_resource type="Script" uid="uid://si48fpg66shi" path="res://01 script/Core/background.gd" id="1_cfxjr"]
+[ext_resource type="Shader" uid="uid://cqh1k3o3fgqrq" path="res://nebula.gdshader" id="2_cfxjr"]
+[ext_resource type="Script" uid="uid://cgnq2c3yppxcq" path="res://01 script/Core/nebula.gd" id="3_7v72j"]
+[ext_resource type="Script" uid="uid://c4ukr04h4g1wa" path="res://01 script/Core/star_field.gd" id="4_u8vf4"]
+[ext_resource type="Script" uid="uid://cdeg48o6g65ul" path="res://01 script/Core/player_state.gd" id="5_7v72j"]
+[ext_resource type="Script" uid="uid://dhoqa6c4r4s0q" path="res://01 script/Core/ether_controller.gd" id="6_u8vf4"]
+[ext_resource type="Script" uid="uid://h0d1w0gkx8vf" path="res://01 script/Core/essence_controller.gd" id="7_u8vf4"]
+[ext_resource type="Script" uid="uid://cxob6osnrokty" path="res://01 script/UI/cohesion_bar.gd" id="8_plado"]
+[ext_resource type="Script" uid="uid://21b4br6bx73e" path="res://01 script/UI/cohesion_text.gd" id="9_i814y"]
+[ext_resource type="Script" uid="uid://dsjfj62ts5ec3" path="res://01 script/UI/ether_text.gd" id="9_ud56p"]
+[ext_resource type="Script" uid="uid://nfqbhimkmp18" path="res://01 script/UI/essence_text.gd" id="10_3rth5"]
+[ext_resource type="Script" uid="uid://d2juq1i2rajj4" path="res://01 script/UI/essence_collect_bar.gd" id="10_j4y50"]
+[ext_resource type="Script" uid="uid://cslwucxwih4ee" path="res://01 script/UI/color_energy_panel.gd" id="11_color_energy"]
+[ext_resource type="Script" uid="uid://d2pks5jmpqsdm" path="res://01 script/Memory/csv_map.gd" id="11_map"]
+[ext_resource type="Script" uid="uid://qkc71x8xx1g2" path="res://01 script/Core/spaceship.gd" id="12_ship"]
+[ext_resource type="Script" uid="uid://c8eobrfsior7o" path="res://01 script/Memory/memory_system.gd" id="13_memory"]
+[ext_resource type="Script" uid="uid://cjy2qwjjy7ryo" path="res://01 script/UI/memory_collection_panel.gd" id="14_memory_panel"]
+[ext_resource type="Script" uid="uid://bp1e8uxoiqtpa" path="res://01 script/UI/acquisition_toast.gd" id="15_acquisition_toast"]
+[ext_resource type="Texture2D" uid="uid://bsd4t6he30e7y" path="res://02 sprite/spaceship/default/spaceship.tres" id="16_ntl0u"]
+[ext_resource type="Script" uid="uid://drsoh6g0v50sn" path="res://01 script/Core/spaceship_upgrade_system.gd" id="16_upgrade_system"]
+[ext_resource type="Script" uid="uid://cl7w4nkdyqdur" path="res://01 script/UI/spaceship_module_dock.gd" id="17_upgrade_dock"]
+[ext_resource type="PackedScene" path="res://05 components/spaceship/fire.tscn" id="18_ntl0u"]
+[ext_resource type="Script" uid="uid://d10egqub18tlb" path="res://01 script/Core/spaceship_parts_system.gd" id="18_parts_system"]
+[ext_resource type="Script" uid="uid://1dpt7po8lkok" path="res://01 script/Core/navigation_system.gd" id="19_navigation_system"]
+[ext_resource type="Script" uid="uid://b6twqu2im011a" path="res://01 script/UI/spaceship_parts_dock.gd" id="20_parts_dock"]
+[ext_resource type="Script" uid="uid://cjpovxq8lamjx" path="res://01 script/Core/lumi_system.gd" id="22_lumi_system"]
+[ext_resource type="Script" uid="uid://dmvfjxx0jnwo" path="res://01 script/UI/lumi_upgrade_dock.gd" id="23_lumi_dock"]
+[ext_resource type="Script" uid="uid://cwa6ea6liqj0x" path="res://01 script/UI/navigation_hud.gd" id="24_navigation_hud"]
+[ext_resource type="Script" uid="uid://414535e5e40g" path="res://01 script/Core/save_system.gd" id="25_save_system"]
+[ext_resource type="Script" uid="uid://ce7b5lbabwrn7" path="res://01 script/Memory/current_planet.gd" id="26_current_planet"]
+[ext_resource type="Texture2D" uid="uid://bq4ffbgrtnkjn" path="res://02 sprite/UI/Cohession/pipe.png" id="27_og5r7"]
+[ext_resource type="Script" uid="uid://bud6komcee0yy" path="res://01 script/UI/spaceship_modules_visual.gd" id="28_modules_visual"]
+[ext_resource type="Material" uid="uid://b1lenipdpf4sm" path="res://05 components/UI/materials/cohesion_liquid.tres" id="29_cohesion_liquid"]
+[ext_resource type="Material" uid="uid://d2g7tsmsgjyo" path="res://05 components/UI/materials/essence_collection_liquid.tres" id="30_collection_liquid"]
+[ext_resource type="Theme" path="res://05 components/UI/map_theme.tres" id="31_map_theme"]
+[ext_resource type="Script" uid="uid://cn1j8pwo4ayjx" path="res://01 script/UI/main_canvas.gd" id="32_main_canvas"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_0xm2m"]
+shader = ExtResource("2_cfxjr")
+shader_parameter/scroll_offset = 0.0
+shader_parameter/pixel_size = 4.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ship_panel"]
+bg_color = Color(0.0470588, 0.0784314, 0.137255, 0.97)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.34902, 0.717647, 0.756863, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_navigation_track"]
+bg_color = Color(0.13, 0.21, 0.3, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_navigation_fill"]
+bg_color = Color(0.494, 0.906, 1, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_liquid_background"]
+bg_color = Color(1, 1, 1, 1)
+
+[sub_resource type="StyleBoxEmpty" id="StyleBox_liquid_fill"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_module_normal"]
+bg_color = Color(0.0980392, 0.188235, 0.313726, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.34902, 0.717647, 0.756863, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_module_hover"]
+bg_color = Color(0.133333, 0.282353, 0.415686, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.494118, 0.866667, 0.886275, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_module_disabled"]
+bg_color = Color(0.0666667, 0.101961, 0.168627, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.192157, 0.345098, 0.470588, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="CanvasTexture" id="CanvasTexture_84t0o"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_color_energy_header"]
+bg_color = Color(0.12549, 0.156863, 0.235294, 0.8)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.470588, 0.564706, 0.721569, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_color_energy_detail"]
+bg_color = Color(0.082353, 0.105882, 0.172549, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.337255, 0.419608, 0.568627, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="Main" type="Node2D" unique_id=2060370644]
+script = ExtResource("1_aunvi")
+
+[node name="Background" type="Node2D" parent="." unique_id=158327535 node_paths=PackedStringArray("star_field", "nebula")]
+script = ExtResource("1_cfxjr")
+star_field = NodePath("StarField")
+nebula = NodePath("Nebula")
+
+[node name="CanvasModulate" type="CanvasModulate" parent="Background" unique_id=371424311]
+color = Color(0.63410455, 0.6317983, 0.8098405, 1)
+
+[node name="Nebula" type="ColorRect" parent="Background" unique_id=1161940483]
+z_index = -100
+material = SubResource("ShaderMaterial_0xm2m")
+offset_right = 1920.0
+offset_bottom = 1080.0
+script = ExtResource("3_7v72j")
+
+[node name="StarField" type="Node2D" parent="Background" unique_id=2065697390]
+z_index = -90
+script = ExtResource("4_u8vf4")
+
+[node name="Sprite2D" type="Sprite2D" parent="Background" unique_id=1606644732]
+z_index = 40
+position = Vector2(200, 420)
+scale = Vector2(4, 4)
+texture = ExtResource("27_og5r7")
+
+[node name="CurrentPlanet" type="Node2D" parent="." unique_id=28786415]
+script = ExtResource("26_current_planet")
+
+[node name="Spaceship" type="Node2D" parent="." unique_id=550428428]
+script = ExtResource("12_ship")
+galactic_position = Vector2(-220, -100)
+
+[node name="Fire" parent="Spaceship" unique_id=1346727892 instance=ExtResource("18_ntl0u")]
+z_index = 20
+position = Vector2(404, 688)
+scale = Vector2(4, 4)
+
+[node name="Sprite2D" type="Sprite2D" parent="Spaceship" unique_id=443312414]
+z_index = 30
+texture_filter = 1
+position = Vector2(960, 652)
+scale = Vector2(4, 4)
+texture = ExtResource("16_ntl0u")
+script = ExtResource("28_modules_visual")
+
+[node name="PlayerState" type="Node2D" parent="." unique_id=2131612392]
+script = ExtResource("5_7v72j")
+
+[node name="EtherController" type="Node2D" parent="PlayerState" unique_id=792277664]
+script = ExtResource("6_u8vf4")
+
+[node name="Timer" type="Timer" parent="PlayerState/EtherController" unique_id=66740469]
+autostart = true
+
+[node name="EssenceController" type="Node2D" parent="PlayerState" unique_id=1103362458]
+script = ExtResource("7_u8vf4")
+
+[node name="Timer" type="Timer" parent="PlayerState/EssenceController" unique_id=2087730109]
+wait_time = 10.0
+one_shot = true
+
+[node name="MemorySystem" type="Node" parent="." unique_id=1006522131]
+script = ExtResource("13_memory")
+
+[node name="SpaceshipUpgradeSystem" type="Node" parent="." unique_id=1779927353]
+script = ExtResource("16_upgrade_system")
+
+[node name="SpaceshipPartsSystem" type="Node" parent="." unique_id=1809927353]
+script = ExtResource("18_parts_system")
+
+[node name="NavigationSystem" type="Node" parent="." unique_id=1819927353]
+script = ExtResource("19_navigation_system")
+
+[node name="LumiSystem" type="Node" parent="." unique_id=1829927353]
+script = ExtResource("22_lumi_system")
+
+[node name="SaveSystem" type="Node" parent="." unique_id=1933449246]
+script = ExtResource("25_save_system")
+
+[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=527588982]
+
+[node name="Map" type="Node2D" parent="CanvasLayer" unique_id=1915787428]
+visible = false
+z_index = 40
+script = ExtResource("11_map")
+
+[node name="Canvas" type="Control" parent="CanvasLayer/Map" unique_id=2115603664]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 1920.0
+offset_bottom = 1080.0
+mouse_filter = 2
+
+[node name="Scroll" type="ScrollContainer" parent="CanvasLayer/Map/Canvas" unique_id=2074050885]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = 20.0
+offset_right = -20.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 2
+follow_focus = true
+
+[node name="PlanetMarkers" type="Control" parent="CanvasLayer/Map/Canvas/Scroll" unique_id=36038304]
+custom_minimum_size = Vector2(3016, 2176)
+layout_mode = 2
+mouse_filter = 1
+
+[node name="Panel" type="PanelContainer" parent="CanvasLayer/Map/Canvas" unique_id=61321891]
+z_index = 10
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = -600.0
+offset_right = 300.0
+offset_bottom = -20.0
+grow_vertical = 0
+theme = ExtResource("31_map_theme")
+theme_override_styles/panel = SubResource("StyleBoxFlat_ship_panel")
+
+[node name="Margin" type="MarginContainer" parent="CanvasLayer/Map/Canvas/Panel" unique_id=1011447724]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="VBox" type="VBoxContainer" parent="CanvasLayer/Map/Canvas/Panel/Margin" unique_id=1188257134]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="CanvasLayer/Map/Canvas/Panel/Margin/VBox" unique_id=1021172297]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "성도 지도"
+
+[node name="PositionLabel" type="Label" parent="CanvasLayer/Map/Canvas/Panel/Margin/VBox" unique_id=1752118103]
+layout_mode = 2
+text = "현재 위치"
+
+[node name="SelectionLabel" type="Label" parent="CanvasLayer/Map/Canvas/Panel/Margin/VBox" unique_id=1192235779]
+custom_minimum_size = Vector2(0, 128)
+layout_mode = 2
+size_flags_vertical = 3
+text = "행성을 선택하세요"
+autowrap_mode = 2
+
+[node name="TravelButton" type="Button" parent="CanvasLayer/Map/Canvas/Panel/Margin/VBox" unique_id=2046747306]
+layout_mode = 2
+text = "항해 시작"
+
+[node name="StopButton" type="Button" parent="CanvasLayer/Map/Canvas/Panel/Margin/VBox" unique_id=211860852]
+visible = false
+layout_mode = 2
+text = "항해 중지"
+
+[node name="CloseButton" type="Button" parent="CanvasLayer/Map/Canvas/Panel/Margin/VBox" unique_id=1681368224]
+layout_mode = 2
+text = "메인 화면"
+
+[node name="CenterButton" type="Button" parent="CanvasLayer/Map/Canvas/Panel/Margin/VBox" unique_id=238703599]
+layout_mode = 2
+text = "현재 위치로"
+
+[node name="Hint" type="Label" parent="CanvasLayer/Map/Canvas/Panel/Margin/VBox" unique_id=1182581038]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "좌클릭 드래그 · 지도 탐색"
+autowrap_mode = 2
+
+[node name="Canvas" type="Control" parent="CanvasLayer" unique_id=1365317563]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("32_main_canvas")
+
+[node name="MapButton" type="Button" parent="CanvasLayer/Canvas" unique_id=1415108672]
+layout_mode = 1
+offset_left = 40.0
+offset_top = 48.0
+offset_right = 184.0
+offset_bottom = 96.0
+text = "전역 맵"
+
+[node name="MemoryRestoreButton" type="Button" parent="CanvasLayer/Canvas" unique_id=2053265601]
+layout_mode = 1
+offset_left = 192.0
+offset_top = 48.0
+offset_right = 392.0
+offset_bottom = 96.0
+text = "기억 복원"
+
+[node name="SpaceshipUpgradeButton" type="Button" parent="CanvasLayer/Canvas" unique_id=1193570606]
+layout_mode = 1
+offset_left = 400.0
+offset_top = 48.0
+offset_right = 600.0
+offset_bottom = 96.0
+text = "우주선 업그레이드"
+
+[node name="LumiButton" type="Button" parent="CanvasLayer/Canvas" unique_id=1193570607]
+layout_mode = 1
+offset_left = 608.0
+offset_top = 48.0
+offset_right = 752.0
+offset_bottom = 96.0
+text = "루미"
+
+[node name="NavigationHUD" type="PanelContainer" parent="CanvasLayer/Canvas" unique_id=130135841]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 120.0
+offset_right = 424.0
+offset_bottom = 280.0
+mouse_filter = 1
+theme_override_styles/panel = SubResource("StyleBoxFlat_ship_panel")
+script = ExtResource("24_navigation_hud")
+
+[node name="Margin" type="MarginContainer" parent="CanvasLayer/Canvas/NavigationHUD" unique_id=157717387]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="Content" type="VBoxContainer" parent="CanvasLayer/Canvas/NavigationHUD/Margin" unique_id=1140627749]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Route" type="Label" parent="CanvasLayer/Canvas/NavigationHUD/Margin/Content" unique_id=355319065]
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+text = "현재 위치 · 테라"
+text_overrun_behavior = 3
+
+[node name="Progress" type="ProgressBar" parent="CanvasLayer/Canvas/NavigationHUD/Margin/Content" unique_id=1003789692]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_navigation_track")
+theme_override_styles/fill = SubResource("StyleBoxFlat_navigation_fill")
+show_percentage = false
+
+[node name="Details" type="HBoxContainer" parent="CanvasLayer/Canvas/NavigationHUD/Margin/Content" unique_id=1153552946]
+layout_mode = 2
+
+[node name="Status" type="Label" parent="CanvasLayer/Canvas/NavigationHUD/Margin/Content/Details" unique_id=303627080]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+text = "● 정지"
+
+[node name="ETA" type="Label" parent="CanvasLayer/Canvas/NavigationHUD/Margin/Content/Details" unique_id=1015337652]
+layout_mode = 2
+
+[node name="Coordinates" type="Label" parent="CanvasLayer/Canvas/NavigationHUD/Margin/Content" unique_id=2002236828]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.725, 0.776, 0.875, 1)
+text = "현재 좌표  (0.0, 0.0)"
+
+[node name="CancelButton" type="Button" parent="CanvasLayer/Canvas/NavigationHUD/Margin/Content" unique_id=1385447132]
+visible = false
+custom_minimum_size = Vector2(112, 32)
+layout_mode = 2
+size_flags_horizontal = 8
+theme_override_font_sizes/font_size = 20
+text = "항해 취소"
+
+[node name="CohesionBar" type="Control" parent="CanvasLayer/Canvas" unique_id=1338240823]
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+grow_vertical = 2
+
+[node name="ProgressBar" type="ProgressBar" parent="CanvasLayer/Canvas/CohesionBar" unique_id=1258784150]
+texture_filter = 1
+material = ExtResource("29_cohesion_liquid")
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 72.0
+offset_top = -144.0
+offset_right = 176.0
+offset_bottom = 112.0
+grow_vertical = 2
+theme_override_styles/background = SubResource("StyleBox_liquid_background")
+theme_override_styles/fill = SubResource("StyleBox_liquid_fill")
+fill_mode = 3
+show_percentage = false
+script = ExtResource("8_plado")
+editor_preview_ratio = 0.48
+
+[node name="RichTextLabel" type="RichTextLabel" parent="CanvasLayer/Canvas/CohesionBar" unique_id=72825110]
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 72.0
+offset_top = 128.0
+offset_right = 176.0
+offset_bottom = 168.0
+grow_vertical = 2
+theme_override_font_sizes/normal_font_size = 32
+text = "응집도"
+horizontal_alignment = 1
+vertical_alignment = 1
+script = ExtResource("9_i814y")
+
+[node name="CohesionText" type="RichTextLabel" parent="CanvasLayer/Canvas/CohesionBar" unique_id=1296967334]
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 24.0
+offset_top = 168.0
+offset_right = 224.0
+offset_bottom = 208.0
+grow_vertical = 2
+text = "2000/2000"
+horizontal_alignment = 1
+vertical_alignment = 1
+script = ExtResource("9_i814y")
+
+[node name="CollectionBar" type="ProgressBar" parent="CanvasLayer/Canvas/CohesionBar" unique_id=103511132]
+texture_filter = 1
+material = ExtResource("30_collection_liquid")
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 240.0
+offset_top = -8.0
+offset_right = 300.0
+offset_bottom = 92.0
+grow_vertical = 2
+theme_override_font_sizes/font_size = 24
+theme_override_styles/background = SubResource("StyleBox_liquid_background")
+theme_override_styles/fill = SubResource("StyleBox_liquid_fill")
+fill_mode = 3
+show_percentage = false
+script = ExtResource("10_j4y50")
+editor_preview_ratio = 0.66
+
+[node name="SpaceshipModuleDock" type="HBoxContainer" parent="CanvasLayer/Canvas" unique_id=1653722082]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -480.0
+offset_top = -168.0
+offset_right = 480.0
+offset_bottom = -56.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 16
+script = ExtResource("17_upgrade_dock")
+
+[node name="collector_lens" type="Button" parent="CanvasLayer/Canvas/SpaceshipModuleDock" unique_id=313706360]
+custom_minimum_size = Vector2(232, 112)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_module_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_module_hover")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_module_disabled")
+text = "집광 렌즈"
+autowrap_mode = 2
+
+[node name="photo_panel" type="Button" parent="CanvasLayer/Canvas/SpaceshipModuleDock" unique_id=1640784067]
+custom_minimum_size = Vector2(232, 112)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_module_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_module_hover")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_module_disabled")
+text = "광전 패널"
+autowrap_mode = 2
+
+[node name="radio_telescope" type="Button" parent="CanvasLayer/Canvas/SpaceshipModuleDock" unique_id=1668955847]
+custom_minimum_size = Vector2(232, 112)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_module_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_module_hover")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_module_disabled")
+text = "전파 망원경"
+autowrap_mode = 2
+
+[node name="cohesion_module" type="Button" parent="CanvasLayer/Canvas/SpaceshipModuleDock" unique_id=1659207343]
+custom_minimum_size = Vector2(232, 112)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_module_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_module_hover")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_module_disabled")
+text = "응집 모듈"
+autowrap_mode = 2
+
+[node name="EtherText" type="Control" parent="CanvasLayer/Canvas" unique_id=561236112]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+grow_horizontal = 0
+
+[node name="TextureRect" type="TextureRect" parent="CanvasLayer/Canvas/EtherText" unique_id=36190311]
+modulate = Color(0.5019608, 0.5019608, 0.5019608, 0.5019608)
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -920.0
+offset_top = 48.0
+offset_right = -720.0
+offset_bottom = 112.0
+grow_horizontal = 0
+texture = SubResource("CanvasTexture_84t0o")
+
+[node name="RichTextLabel" type="RichTextLabel" parent="CanvasLayer/Canvas/EtherText" unique_id=2042582516]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -912.0
+offset_top = 56.0
+offset_right = -728.0
+offset_bottom = 104.0
+grow_horizontal = 0
+theme_override_font_sizes/normal_font_size = 32
+text = "9999/9999"
+scroll_active = false
+script = ExtResource("9_ud56p")
+
+[node name="EssenceText" type="Control" parent="CanvasLayer/Canvas" unique_id=137951156]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+grow_horizontal = 0
+
+[node name="TextureRect" type="TextureRect" parent="CanvasLayer/Canvas/EssenceText" unique_id=173414246]
+modulate = Color(0.5019608, 0.5019608, 0.5019608, 0.5019608)
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -624.0
+offset_top = 48.0
+offset_right = -416.0
+offset_bottom = 112.0
+grow_horizontal = 0
+texture = SubResource("CanvasTexture_84t0o")
+
+[node name="RichTextLabel" type="RichTextLabel" parent="CanvasLayer/Canvas/EssenceText" unique_id=1143464231]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -608.0
+offset_top = 56.0
+offset_right = -432.0
+offset_bottom = 104.0
+grow_horizontal = 0
+theme_override_font_sizes/normal_font_size = 32
+text = "0
+"
+scroll_active = false
+script = ExtResource("10_3rth5")
+
+[node name="ColorEnergyPanel" type="Control" parent="CanvasLayer/Canvas" unique_id=132720634]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -400.0
+offset_top = 48.0
+offset_right = -120.0
+offset_bottom = 320.0
+grow_horizontal = 0
+script = ExtResource("11_color_energy")
+
+[node name="Header" type="Panel" parent="CanvasLayer/Canvas/ColorEnergyPanel" unique_id=572257483]
+layout_mode = 0
+offset_right = 280.0
+offset_bottom = 48.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_color_energy_header")
+
+[node name="ToggleButton" type="Button" parent="CanvasLayer/Canvas/ColorEnergyPanel/Header" unique_id=1304847863]
+layout_mode = 0
+offset_left = 8.0
+offset_right = 272.0
+offset_bottom = 32.0
+text = "색채 에너지 ▼"
+flat = true
+alignment = 0
+
+[node name="Swatches" type="HBoxContainer" parent="CanvasLayer/Canvas/ColorEnergyPanel/Header" unique_id=188033281]
+layout_mode = 0
+offset_left = 8.0
+offset_top = 32.0
+offset_right = 272.0
+offset_bottom = 48.0
+theme_override_constants/separation = 16
+
+[node name="Blue" type="ColorRect" parent="CanvasLayer/Canvas/ColorEnergyPanel/Header/Swatches" unique_id=1377212989]
+custom_minimum_size = Vector2(16, 8)
+layout_mode = 2
+tooltip_text = "파랑"
+color = Color(0.301961, 0.65098, 1, 1)
+
+[node name="Red" type="ColorRect" parent="CanvasLayer/Canvas/ColorEnergyPanel/Header/Swatches" unique_id=2063967425]
+custom_minimum_size = Vector2(16, 8)
+layout_mode = 2
+tooltip_text = "빨강"
+color = Color(1, 0.360784, 0.360784, 1)
+
+[node name="Yellow" type="ColorRect" parent="CanvasLayer/Canvas/ColorEnergyPanel/Header/Swatches" unique_id=1840377397]
+custom_minimum_size = Vector2(16, 8)
+layout_mode = 2
+tooltip_text = "노랑"
+color = Color(1, 0.847059, 0.301961, 1)
+
+[node name="Green" type="ColorRect" parent="CanvasLayer/Canvas/ColorEnergyPanel/Header/Swatches" unique_id=369858263]
+custom_minimum_size = Vector2(16, 8)
+layout_mode = 2
+tooltip_text = "녹색"
+color = Color(0.384314, 0.839216, 0.478431, 1)
+
+[node name="Orange" type="ColorRect" parent="CanvasLayer/Canvas/ColorEnergyPanel/Header/Swatches" unique_id=1746834098]
+custom_minimum_size = Vector2(16, 8)
+layout_mode = 2
+tooltip_text = "주황"
+color = Color(1, 0.607843, 0.301961, 1)
+
+[node name="Purple" type="ColorRect" parent="CanvasLayer/Canvas/ColorEnergyPanel/Header/Swatches" unique_id=1092155151]
+custom_minimum_size = Vector2(16, 8)
+layout_mode = 2
+tooltip_text = "보라"
+color = Color(0.662745, 0.470588, 1, 1)
+
+[node name="DetailPanel" type="Panel" parent="CanvasLayer/Canvas/ColorEnergyPanel" unique_id=747092940]
+visible = false
+z_index = 10
+layout_mode = 0
+offset_top = 56.0
+offset_right = 280.0
+offset_bottom = 272.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_color_energy_detail")
+
+[node name="Rows" type="VBoxContainer" parent="CanvasLayer/Canvas/ColorEnergyPanel/DetailPanel" unique_id=338507704]
+layout_mode = 0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 272.0
+offset_bottom = 208.0
+theme_override_constants/separation = 0
+
+[node name="Blue" type="HBoxContainer" parent="CanvasLayer/Canvas/ColorEnergyPanel/DetailPanel/Rows" unique_id=1394041562]
+custom_minimum_size = Vector2(264, 32)
+layout_mode = 2
+theme_override_constants/separation = 8
+metadata/color_id = "blue"
+
+[node name="Color" type="ColorRect" parent="CanvasLayer/Canvas/ColorEnergyPanel/DetailPanel/Rows/Blue" unique_id=1541701153]
+custom_minimum_size = Vector2(8, 24)
+layout_mode = 2
+color = Color(0.301961, 0.65098, 1, 1)
+
+[node name="Name" type="Label" parent="CanvasLayer/Canvas/ColorEnergyPanel/DetailPanel/Rows/Blue" unique_id=2011065814]
+custom_minimum_size = Vector2(48, 24)
+layout_mode = 2
+text = "파랑"
+vertical_alignment = 1
+
+[node name="Amount" type="Label" parent="CanvasLayer/Canvas/ColorEnergyPanel/DetailPanel/Rows/Blue" unique_id=602097793]
+custom_minimum_size = Vector2(48, 24)
+layout_mode = 2
+text = "0"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Description" type="Label" parent="CanvasLayer/Canvas/ColorEnergyPanel/DetailPanel/Rows/Blue" unique_id=1824327048]
+custom_minimum_size = Vector2(128, 24)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72549, 0.776471, 0.87451, 1)
+text = "차분함과 집중"
+vertical_alignment = 1
+
+[node name="Red" type="HBoxContainer" parent="CanvasLayer/Canvas/ColorEnergyPanel/DetailPanel/Rows" unique_id=335591244]
+custom_minimum_size = Vector2(264, 32)
+layout_mode = 2
+theme_override_constants/separation = 8
+metadata/color_id = "red"
+
+[node name="Color" type="ColorRect" parent="CanvasLayer/Canvas/ColorEnergyPanel/DetailPanel/Rows/Red" unique_id=1886005184]
+custom_minimum_size = Vector2(8, 24)
+layout_mode = 2
+color = Color(1, 0.360784, 0.360784, 1)
+
+[node name="Name" type="Label" parent="CanvasLayer/Canvas/ColorEnergyPanel/DetailPanel/Rows/Red" unique_id=1061905590]
+custom_minimum_size = Vector2(48, 24)
+layout_mode = 2
+text = "빨강"
+vertical_alignment = 1
+
+[node name="Amount" type="Label" parent="CanvasLayer/Canvas/ColorEnergyPanel/DetailPanel/Rows/Red" unique_id=1652777730]
+custom_minimum_size = Vector2(48, 24)
+layout_mode = 2
+text = "0"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Description" type="Label" parent="CanvasLayer/Canvas/ColorEnergyPanel/DetailPanel/Rows/Red" unique_id=818233576]
+custom_minimum_size = Vector2(128, 24)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72549, 0.776471, 0.87451, 1)
+text = "열정과 추진력"
+vertical_alignment = 1
+
+[node name="Yellow" type="HBoxContainer" parent="CanvasLayer/Canvas/ColorEnergyPanel/DetailPanel/Rows" unique_id=473446712]
+custom_minimum_size = Vector2(264, 32)
+layout_mode = 2
+theme_override_constants/separation = 8
+metadata/color_id = "yellow"
+
+[node name="Color" type="ColorRect" parent="CanvasLayer/Canvas/ColorEnergyPanel/DetailPanel/Rows/Yellow" unique_id=1526886594]
+custom_minimum_size = Vector2(8, 24)
+layout_mode = 2
+color = Color(1, 0.847059, 0.301961, 1)
+
+[node name="Name" type="Label" parent="CanvasLayer/Canvas/ColorEnergyPanel/DetailPanel/Rows/Yellow" unique_id=676852222]
+custom_minimum_size = Vector2(48, 24)
+layout_mode = 2
+text = "노랑"
+vertical_alignment = 1
+
+[node name="Amount" type="Label" parent="CanvasLayer/Canvas/ColorEnergyPanel/DetailPanel/Rows/Yellow" unique_id=1802934660]
+custom_minimum_size = Vector2(48, 24)
+layout_mode = 2
+text = "0"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Description" type="Label" parent="CanvasLayer/Canvas/ColorEnergyPanel/DetailPanel/Rows/Yellow" unique_id=29271393]
+custom_minimum_size = Vector2(128, 24)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72549, 0.776471, 0.87451, 1)
+text = "영감과 활기"
+vertical_alignment = 1
+
+[node name="Green" type="HBoxContainer" parent="CanvasLayer/Canvas/ColorEnergyPanel/DetailPanel/Rows" unique_id=1939378373]
+custom_minimum_size = Vector2(264, 32)
+layout_mode = 2
+theme_override_constants/separation = 8
+metadata/color_id = "green"
+
+[node name="Color" type="ColorRect" parent="CanvasLayer/Canvas/ColorEnergyPanel/DetailPanel/Rows/Green" unique_id=789352384]
+custom_minimum_size = Vector2(8, 24)
+layout_mode = 2
+color = Color(0.384314, 0.839216, 0.478431, 1)
+
+[node name="Name" type="Label" parent="CanvasLayer/Canvas/ColorEnergyPanel/DetailPanel/Rows/Green" unique_id=1792466714]
+custom_minimum_size = Vector2(48, 24)
+layout_mode = 2
+text = "녹색"
+vertical_alignment = 1
+
+[node name="Amount" type="Label" parent="CanvasLayer/Canvas/ColorEnergyPanel/DetailPanel/Rows/Green" unique_id=327924626]
+custom_minimum_size = Vector2(48, 24)
+layout_mode = 2
+text = "0"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Description" type="Label" parent="CanvasLayer/Canvas/ColorEnergyPanel/DetailPanel/Rows/Green" unique_id=337868993]
+custom_minimum_size = Vector2(128, 24)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72549, 0.776471, 0.87451, 1)
+text = "회복과 조화"
+vertical_alignment = 1
+
+[node name="Orange" type="HBoxContainer" parent="CanvasLayer/Canvas/ColorEnergyPanel/DetailPanel/Rows" unique_id=1890898227]
+custom_minimum_size = Vector2(264, 32)
+layout_mode = 2
+theme_override_constants/separation = 8
+metadata/color_id = "orange"
+
+[node name="Color" type="ColorRect" parent="CanvasLayer/Canvas/ColorEnergyPanel/DetailPanel/Rows/Orange" unique_id=271478106]
+custom_minimum_size = Vector2(8, 24)
+layout_mode = 2
+color = Color(1, 0.607843, 0.301961, 1)
+
+[node name="Name" type="Label" parent="CanvasLayer/Canvas/ColorEnergyPanel/DetailPanel/Rows/Orange" unique_id=1100617434]
+custom_minimum_size = Vector2(48, 24)
+layout_mode = 2
+text = "주황"
+vertical_alignment = 1
+
+[node name="Amount" type="Label" parent="CanvasLayer/Canvas/ColorEnergyPanel/DetailPanel/Rows/Orange" unique_id=466474933]
+custom_minimum_size = Vector2(48, 24)
+layout_mode = 2
+text = "0"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Description" type="Label" parent="CanvasLayer/Canvas/ColorEnergyPanel/DetailPanel/Rows/Orange" unique_id=1182174820]
+custom_minimum_size = Vector2(128, 24)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72549, 0.776471, 0.87451, 1)
+text = "창의와 모험"
+vertical_alignment = 1
+
+[node name="Purple" type="HBoxContainer" parent="CanvasLayer/Canvas/ColorEnergyPanel/DetailPanel/Rows" unique_id=1943763399]
+custom_minimum_size = Vector2(264, 32)
+layout_mode = 2
+theme_override_constants/separation = 8
+metadata/color_id = "purple"
+
+[node name="Color" type="ColorRect" parent="CanvasLayer/Canvas/ColorEnergyPanel/DetailPanel/Rows/Purple" unique_id=641838973]
+custom_minimum_size = Vector2(8, 24)
+layout_mode = 2
+color = Color(0.662745, 0.470588, 1, 1)
+
+[node name="Name" type="Label" parent="CanvasLayer/Canvas/ColorEnergyPanel/DetailPanel/Rows/Purple" unique_id=1092199697]
+custom_minimum_size = Vector2(48, 24)
+layout_mode = 2
+text = "보라"
+vertical_alignment = 1
+
+[node name="Amount" type="Label" parent="CanvasLayer/Canvas/ColorEnergyPanel/DetailPanel/Rows/Purple" unique_id=460725226]
+custom_minimum_size = Vector2(48, 24)
+layout_mode = 2
+text = "0"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Description" type="Label" parent="CanvasLayer/Canvas/ColorEnergyPanel/DetailPanel/Rows/Purple" unique_id=264868717]
+custom_minimum_size = Vector2(128, 24)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72549, 0.776471, 0.87451, 1)
+text = "직관과 신비"
+vertical_alignment = 1
+
+[node name="MemoryRestorePanel" type="PanelContainer" parent="CanvasLayer/Canvas" unique_id=1557613494]
+visible = false
+z_index = 40
+layout_mode = 0
+offset_left = 644.0
+offset_top = 124.0
+offset_right = 1284.0
+offset_bottom = 828.0
+script = ExtResource("14_memory_panel")
+
+[node name="Margin" type="MarginContainer" parent="CanvasLayer/Canvas/MemoryRestorePanel" unique_id=1545705703]
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="CanvasLayer/Canvas/MemoryRestorePanel/Margin" unique_id=1317496735]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Header" type="HBoxContainer" parent="CanvasLayer/Canvas/MemoryRestorePanel/Margin/VBox" unique_id=843095257]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BackButton" type="Button" parent="CanvasLayer/Canvas/MemoryRestorePanel/Margin/VBox/Header" unique_id=121558429]
+custom_minimum_size = Vector2(88, 40)
+layout_mode = 2
+text = "← 이전"
+
+[node name="Title" type="Label" parent="CanvasLayer/Canvas/MemoryRestorePanel/Margin/VBox/Header" unique_id=1374030016]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 32
+text = "기억 복원"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="HeaderSpacer" type="Control" parent="CanvasLayer/Canvas/MemoryRestorePanel/Margin/VBox/Header" unique_id=1400029740]
+custom_minimum_size = Vector2(88, 0)
+layout_mode = 2
+
+[node name="CategoryView" type="VBoxContainer" parent="CanvasLayer/Canvas/MemoryRestorePanel/Margin/VBox" unique_id=564189889]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="Description" type="Label" parent="CanvasLayer/Canvas/MemoryRestorePanel/Margin/VBox/CategoryView" unique_id=2058800823]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.78, 0.9, 1)
+text = "복원할 기억의 종류를 선택하세요."
+horizontal_alignment = 1
+
+[node name="Fill" type="Control" parent="CanvasLayer/Canvas/MemoryRestorePanel/Margin/VBox/CategoryView" unique_id=224503588]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="CategoryButtons" type="HBoxContainer" parent="CanvasLayer/Canvas/MemoryRestorePanel/Margin/VBox/CategoryView" unique_id=408316806]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="FadedButton" type="Button" parent="CanvasLayer/Canvas/MemoryRestorePanel/Margin/VBox/CategoryView/CategoryButtons" unique_id=33788759]
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "빛바랜 기억 조각"
+
+[node name="FragmentButton" type="Button" parent="CanvasLayer/Canvas/MemoryRestorePanel/Margin/VBox/CategoryView/CategoryButtons" unique_id=825529914]
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "기억 파편"
+
+[node name="ListView" type="VBoxContainer" parent="CanvasLayer/Canvas/MemoryRestorePanel/Margin/VBox" unique_id=72968818]
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="Description" type="Label" parent="CanvasLayer/Canvas/MemoryRestorePanel/Margin/VBox/ListView" unique_id=1267459207]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.78, 0.9, 1)
+text = "복원할 항목을 선택하세요."
+
+[node name="Scroll" type="ScrollContainer" parent="CanvasLayer/Canvas/MemoryRestorePanel/Margin/VBox/ListView" unique_id=984667608]
+custom_minimum_size = Vector2(0, 520)
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="ItemList" type="GridContainer" parent="CanvasLayer/Canvas/MemoryRestorePanel/Margin/VBox/ListView/Scroll" unique_id=898153430]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="Footer" type="HBoxContainer" parent="CanvasLayer/Canvas/MemoryRestorePanel/Margin/VBox/ListView" unique_id=436570798]
+layout_mode = 2
+
+[node name="CategoryButton" type="Button" parent="CanvasLayer/Canvas/MemoryRestorePanel/Margin/VBox/ListView/Footer" unique_id=1379276448]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "종류 다시 선택"
+
+[node name="DetailView" type="VBoxContainer" parent="CanvasLayer/Canvas/MemoryRestorePanel/Margin/VBox" unique_id=1729166004]
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="Scroll" type="ScrollContainer" parent="CanvasLayer/Canvas/MemoryRestorePanel/Margin/VBox/DetailView" unique_id=2046109429]
+custom_minimum_size = Vector2(0, 432)
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Content" type="VBoxContainer" parent="CanvasLayer/Canvas/MemoryRestorePanel/Margin/VBox/DetailView/Scroll" unique_id=1927845446]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 16
+
+[node name="Footer" type="HBoxContainer" parent="CanvasLayer/Canvas/MemoryRestorePanel/Margin/VBox/DetailView" unique_id=1457336217]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ListButton" type="Button" parent="CanvasLayer/Canvas/MemoryRestorePanel/Margin/VBox/DetailView/Footer" unique_id=1670014979]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "목록으로"
+
+[node name="RestoreButton" type="Button" parent="CanvasLayer/Canvas/MemoryRestorePanel/Margin/VBox/DetailView/Footer" unique_id=1163205745]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "복원 시도"
+
+[node name="SpaceshipUpgradePanel" type="Panel" parent="CanvasLayer/Canvas" unique_id=1081304816]
+visible = false
+z_index = 40
+layout_mode = 0
+offset_left = 632.0
+offset_top = 144.0
+offset_right = 1288.0
+offset_bottom = 632.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_ship_panel")
+
+[node name="Margin" type="MarginContainer" parent="CanvasLayer/Canvas/SpaceshipUpgradePanel" unique_id=1412053279]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 32.0
+offset_top = 24.0
+offset_right = -32.0
+offset_bottom = -32.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Content" type="VBoxContainer" parent="CanvasLayer/Canvas/SpaceshipUpgradePanel/Margin" unique_id=1020762088]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Header" type="HBoxContainer" parent="CanvasLayer/Canvas/SpaceshipUpgradePanel/Margin/Content" unique_id=1360445335]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="CanvasLayer/Canvas/SpaceshipUpgradePanel/Margin/Content/Header" unique_id=1326778486]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.635294, 0.901961, 0.92549, 1)
+theme_override_font_sizes/font_size = 40
+text = "우주선 업그레이드"
+
+[node name="CloseButton" type="Button" parent="CanvasLayer/Canvas/SpaceshipUpgradePanel/Margin/Content/Header" unique_id=605251487]
+custom_minimum_size = Vector2(72, 40)
+layout_mode = 2
+text = "닫기"
+
+[node name="Description" type="Label" parent="CanvasLayer/Canvas/SpaceshipUpgradePanel/Margin/Content" unique_id=1383730351]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72549, 0.776471, 0.87451, 1)
+text = "모듈은 하단에서, 파츠는 여기서 강화합니다."
+
+[node name="Separator" type="HSeparator" parent="CanvasLayer/Canvas/SpaceshipUpgradePanel/Margin/Content" unique_id=437711053]
+layout_mode = 2
+
+[node name="Parts" type="VBoxContainer" parent="CanvasLayer/Canvas/SpaceshipUpgradePanel/Margin/Content" unique_id=996388305]
+layout_mode = 2
+theme_override_constants/separation = 8
+script = ExtResource("20_parts_dock")
+
+[node name="storage_battery" type="Button" parent="CanvasLayer/Canvas/SpaceshipUpgradePanel/Margin/Content/Parts" unique_id=889702310]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.635294, 0.901961, 0.92549, 1)
+text = "축광 배터리"
+
+[node name="gravity_engine" type="Button" parent="CanvasLayer/Canvas/SpaceshipUpgradePanel/Margin/Content/Parts" unique_id=2113111539]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.635294, 0.901961, 0.92549, 1)
+text = "중력 추진 엔진"
+
+[node name="spacetime_computer" type="Button" parent="CanvasLayer/Canvas/SpaceshipUpgradePanel/Margin/Content/Parts" unique_id=1838803708]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.635294, 0.901961, 0.92549, 1)
+text = "시공간 연산장치"
+
+[node name="mass_synthesizer" type="Button" parent="CanvasLayer/Canvas/SpaceshipUpgradePanel/Margin/Content/Parts" unique_id=392377436]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.635294, 0.901961, 0.92549, 1)
+text = "에너지-질량 합성장치"
+
+[node name="LumiUpgradePanel" type="Panel" parent="CanvasLayer/Canvas" unique_id=1081304817]
+visible = false
+z_index = 40
+layout_mode = 0
+offset_left = 632.0
+offset_top = 144.0
+offset_right = 1288.0
+offset_bottom = 592.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_ship_panel")
+
+[node name="Margin" type="MarginContainer" parent="CanvasLayer/Canvas/LumiUpgradePanel" unique_id=1412053280]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 32.0
+offset_top = 24.0
+offset_right = -32.0
+offset_bottom = -32.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Content" type="VBoxContainer" parent="CanvasLayer/Canvas/LumiUpgradePanel/Margin" unique_id=1020762089]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Header" type="HBoxContainer" parent="CanvasLayer/Canvas/LumiUpgradePanel/Margin/Content" unique_id=1360445340]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="CanvasLayer/Canvas/LumiUpgradePanel/Margin/Content/Header" unique_id=1326778480]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.635294, 0.901961, 0.92549, 1)
+theme_override_font_sizes/font_size = 40
+text = "루미 알고리즘"
+
+[node name="CloseButton" type="Button" parent="CanvasLayer/Canvas/LumiUpgradePanel/Margin/Content/Header" unique_id=605251488]
+custom_minimum_size = Vector2(72, 40)
+layout_mode = 2
+text = "닫기"
+
+[node name="Description" type="Label" parent="CanvasLayer/Canvas/LumiUpgradePanel/Margin/Content" unique_id=1383730352]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72549, 0.776471, 0.87451, 1)
+text = "관측은 탐사, 분석은 조사 복원도를 보정합니다."
+autowrap_mode = 2
+
+[node name="Separator" type="HSeparator" parent="CanvasLayer/Canvas/LumiUpgradePanel/Margin/Content" unique_id=437711054]
+layout_mode = 2
+
+[node name="LumiUpgradeDock" type="VBoxContainer" parent="CanvasLayer/Canvas/LumiUpgradePanel/Margin/Content" unique_id=996388306]
+layout_mode = 2
+theme_override_constants/separation = 8
+script = ExtResource("23_lumi_dock")
+
+[node name="AcquisitionToast" type="Control" parent="CanvasLayer/Canvas" unique_id=2032104170]
+z_index = 60
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 152.0
+offset_bottom = 200.0
+grow_horizontal = 2
+mouse_filter = 2
+script = ExtResource("15_acquisition_toast")
+
+[node name="Message" type="Label" parent="CanvasLayer/Canvas/AcquisitionToast" unique_id=610765551]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 40.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.8, 0.92, 1, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 32
+horizontal_alignment = 1

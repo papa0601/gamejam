@@ -1,0 +1,32 @@
+{
+  "frame_width": 20,
+  "frame_height": 20,
+  "columns": 3,
+  "rows": 1,
+  "frames": [
+    {
+      "name": "bracket",
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 20,
+      "h": 20
+    },
+    {
+      "name": "ceramic_shard",
+      "index": 1,
+      "x": 20,
+      "y": 0,
+      "w": 20,
+      "h": 20
+    },
+    {
+      "name": "coupler",
+      "index": 2,
+      "x": 40,
+      "y": 0,
+      "w": 20,
+      "h": 20
+    }
+  ]
+}

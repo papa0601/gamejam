@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="MemoryFragmentData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://01 script/Memory/memory_fragment_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://icon.svg" id="2_texture"]
+
+[resource]
+script = ExtResource("1_script")
+fragment_id = &"pelagia_depth"
+display_name = "심해의 기억"
+description = "깊은 물속에 가라앉은 이야기"
+texture = ExtResource("2_texture")
+base_level = 9
+base_restoration_requirement = 1350
+color_energy_reward = {"blue": 6, "red": 0, "yellow": 0, "green": 0, "orange": 0, "purple": 2}

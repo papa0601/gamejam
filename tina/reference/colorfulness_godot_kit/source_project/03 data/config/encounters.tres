@@ -1,0 +1,16 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://01 script/Core/encounter_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+max_signals = 10
+spawn_interval = Vector2(180, 300)
+detector_radius = 160.0
+detector_unlock_planet = &"sangria"
+detector_ether_per_second = 100000
+encounter_radius = 12.0
+port_clearance = 16.0
+pickup_seconds = 8.0
+material_reward = 1
+seed_first_signal = true

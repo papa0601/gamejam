@@ -1,0 +1,8 @@
+[gd_resource type="CanvasTexture" format=3 uid="uid://dd1mnlh21klol"]
+
+[ext_resource type="Texture2D" uid="uid://2bkiqua3g3wq" path="res://02 sprite/spaceship/default/texture/modules.png" id="1_1gxlk"]
+[ext_resource type="Texture2D" uid="uid://dopd23mqacdl3" path="res://02 sprite/spaceship/default/normal/modules_normal.png" id="2_kh6mo"]
+
+[resource]
+diffuse_texture = ExtResource("1_1gxlk")
+normal_texture = ExtResource("2_kh6mo")

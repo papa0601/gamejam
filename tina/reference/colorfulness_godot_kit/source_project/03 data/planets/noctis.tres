@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="CsvPlanetData" format=3 uid="uid://b7rg4nw1hbbv5"]
+
+[ext_resource type="Script" uid="uid://bybjbvev66el" path="res://01 script/Memory/memory_fragment_data.gd" id="1_irlch"]
+[ext_resource type="Script" uid="uid://b2ol3offvhm5q" path="res://01 script/Memory/csv_planet_data.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://br8pr4ev71my4" path="res://02 sprite/planets/aurelia.png" id="2_texture"]
+[ext_resource type="Resource" path="res://03 data/memory/noctis_origin.tres" id="3_faded"]
+[ext_resource type="Resource" path="res://03 data/memory/noctis_night.tres" id="4_first"]
+[ext_resource type="Resource" path="res://03 data/memory/noctis_star.tres" id="5_second"]
+[ext_resource type="PackedScene" path="res://05 components/planets/purple/noctis.tscn" id="6_world"]
+
+[resource]
+script = ExtResource("1_script")
+planet_id = &"noctis"
+group_id = &"purple"
+display_name = "녹티스"
+description = "보랏빛 밤이 긴 행성"
+galactic_position = Vector2(-11, -219)
+previous_galactic_positions = Array[Vector2]([Vector2(115, -36), Vector2(226, -146), Vector2(-7, -228)])
+color = Color(0.48, 0.3, 0.76, 1)
+radius = 18.0
+texture = ExtResource("2_texture")
+world_scene = ExtResource("6_world")
+planet_memory_fragment = ExtResource("3_faded")
+memory_fragment_drops = Array[ExtResource("1_irlch")]([ExtResource("4_first"), ExtResource("5_second")])
+exploration_target = "31000"

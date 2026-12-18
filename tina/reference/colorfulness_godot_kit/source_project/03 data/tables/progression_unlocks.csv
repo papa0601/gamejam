@@ -1,0 +1,17 @@
+target_kind,target_id,planet_id,memory_id,max_level,quest_id
+module,collector_lens,terra,,0,intro
+module,photo_panel,azula,,0,photo_panel_tutorial
+module,radio_telescope,irys,,0,radio_telescope_tutorial
+module,cohesion_module,ferron,,0,cohesion_module_tutorial
+part,storage_battery,cobaltis,,0,storage_battery_tutorial
+part,gravity_engine,pelagia,,0,gravity_engine_tutorial
+part,spacetime_computer,viola,,0,spacetime_computer_tutorial
+part,mass_synthesizer,noctis,,0,mass_synthesizer_tutorial
+lumi,analysis_algorithm,nereum,first_fragment,0,analysis_tutorial
+lumi,observation_algorithm,aurelia,,0,observation_tutorial
+lumi_tier,both,,,40,
+lumi_tier,both,,aurelia_origin,100,
+lumi_tier,both,,rubra_origin,150,
+lumi_tier,both,,solis_origin,200,
+lumi_tier,both,,helia_origin,250,
+lumi_tier,both,,viridia_origin,300,

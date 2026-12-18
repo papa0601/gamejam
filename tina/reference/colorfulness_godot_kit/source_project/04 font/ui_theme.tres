@@ -1,0 +1,7 @@
+[gd_resource type="Theme" format=3 uid="uid://5lniyngaiya1"]
+
+[ext_resource type="FontFile" uid="uid://b34ia6hqh6ld1" path="res://04 font/01 Main/Mona10x12.ttf" id="1_mona"]
+
+[resource]
+default_font = ExtResource("1_mona")
+default_font_size = 24

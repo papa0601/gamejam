@@ -1,0 +1,18 @@
+# 라이선스상 공개 저장소에 올릴 수 없는 에셋 (오너 결정, 2026-12-19)
+# pixel-beam 팩(laser_beam): 원본과 Godot import 사본 모두 추적하지 않는다.
+assets/vfx/pixel_beam/
+singularity/assets/vfx/pixel_beam/
+
+# 재배포 권한 확인 전 팀 로컬 설치 파일
+/assets/character_astronaut/source/
+/assets/character_astronaut/frames/
+/assets/character_astronaut/single/
+/assets/character_astronaut/sheet/*.png
+/assets/character_astronaut/masks/
+/assets/character_astronaut/layers/
+/singularity/assets/imported/character_astronaut/*.png
+/singularity/assets/imported/character_astronaut/*.png.import
+/singularity/assets/imported/character_astronaut/masks/
+/singularity/assets/imported/character_astronaut/layers/
+/singularity/assets/fonts/Mona*.ttf*
+/reference/colorfulness_godot_kit/source_project/04 font/01 Main/Mona*.ttf*

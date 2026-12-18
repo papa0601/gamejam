@@ -1,0 +1,69 @@
+[gd_resource type="Resource" script_class="DialogueConfig" format=3 uid="uid://b8y545v4lveee"]
+
+[ext_resource type="Script" uid="uid://bax2bk1kv7ni2" path="res://01 script/Dialogue/dialogue_config.gd" id="1"]
+[ext_resource type="Script" uid="uid://dtao7tl3bpbp5" path="res://01 script/Dialogue/dialogue_event_binding.gd" id="2"]
+[ext_resource type="Resource" path="res://03 data/dialogue/lumi.tres" id="3"]
+[ext_resource type="Resource" path="res://03 data/dialogue/terra_trader.tres" id="4"]
+[ext_resource type="Script" uid="uid://c4smunfj3h2hh" path="res://01 script/Dialogue/dialogue_speaker.gd" id="4_v7x1y"]
+[ext_resource type="Script" uid="uid://e1sfkx25m2f7" path="res://01 script/Dialogue/lumi_auto_dialogue_binding.gd" id="5"]
+
+[sub_resource type="Resource" id="event_0"]
+script = ExtResource("2")
+event = &"planet_arrived"
+dialogue_id = &"lumi_arrival"
+
+[sub_resource type="Resource" id="event_1"]
+script = ExtResource("2")
+event = &"memory_restored"
+dialogue_id = &"lumi_restored"
+
+[sub_resource type="Resource" id="event_2"]
+script = ExtResource("2")
+event = &"algorithm_purchased"
+dialogue_id = &"lumi_upgrade"
+
+[sub_resource type="Resource" id="event_3"]
+script = ExtResource("2")
+event = &"exchange_succeeded"
+dialogue_id = &"npc_success"
+
+[sub_resource type="Resource" id="event_4"]
+script = ExtResource("2")
+event = &"exchange_failed"
+dialogue_id = &"npc_failure"
+
+[sub_resource type="Resource" id="lumi_auto_default"]
+script = ExtResource("5")
+progress_key = &"default"
+dialogue_id = &"lumi_auto_default"
+
+[sub_resource type="Resource" id="lumi_auto_observation"]
+script = ExtResource("5")
+progress_key = &"default"
+dialogue_id = &"lumi_auto_observation"
+
+[sub_resource type="Resource" id="lumi_auto_memory"]
+script = ExtResource("5")
+progress_key = &"default"
+dialogue_id = &"lumi_auto_memory"
+
+[sub_resource type="Resource" id="lumi_auto_route"]
+script = ExtResource("5")
+progress_key = &"default"
+dialogue_id = &"lumi_auto_route"
+
+[sub_resource type="StyleBoxFlat" id="style"]
+bg_color = Color(0.055, 0.075, 0.13, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.55, 0.68, 0.82, 1)
+
+[resource]
+script = ExtResource("1")
+csv_path = "res://03 data/tables/dialogue.csv"
+speakers = Array[ExtResource("4_v7x1y")]([ExtResource("3"), ExtResource("4")])
+events = Array[ExtResource("2")]([SubResource("event_0"), SubResource("event_1"), SubResource("event_2"), SubResource("event_3"), SubResource("event_4")])
+lumi_auto_dialogues = Array[ExtResource("5")]([SubResource("lumi_auto_default"), SubResource("lumi_auto_observation"), SubResource("lumi_auto_memory"), SubResource("lumi_auto_route")])
+panel_style = SubResource("style")

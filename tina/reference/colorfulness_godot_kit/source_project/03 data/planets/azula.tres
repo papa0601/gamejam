@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="CsvPlanetData" format=3 uid="uid://cw84h2hpta45s"]
+
+[ext_resource type="Script" uid="uid://bybjbvev66el" path="res://01 script/Memory/memory_fragment_data.gd" id="1_j28xi"]
+[ext_resource type="Script" uid="uid://b2ol3offvhm5q" path="res://01 script/Memory/csv_planet_data.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://bqgfdr1gwqwji" path="res://02 sprite/planets/terra.png" id="2_texture"]
+[ext_resource type="Resource" path="res://03 data/memory/azula_origin.tres" id="3_faded"]
+[ext_resource type="Resource" path="res://03 data/memory/azula_crystal.tres" id="4_first"]
+[ext_resource type="Resource" path="res://03 data/memory/azula_horizon.tres" id="5_second"]
+[ext_resource type="PackedScene" path="res://05 components/planets/blue/azula.tscn" id="6_world"]
+
+[resource]
+script = ExtResource("1_script")
+planet_id = &"azula"
+group_id = &"blue"
+display_name = "아줄라"
+description = "청색 수정이 빛나는 행성"
+galactic_position = Vector2(-277, -88)
+previous_galactic_positions = Array[Vector2]([Vector2(38, 114), Vector2(58, 117), Vector2(-296, -100)])
+color = Color(0.3, 0.55, 1, 1)
+radius = 22.0
+texture = ExtResource("2_texture")
+world_scene = ExtResource("6_world")
+planet_memory_fragment = ExtResource("3_faded")
+memory_fragment_drops = Array[ExtResource("1_j28xi")]([ExtResource("4_first"), ExtResource("5_second")])
+exploration_target = "6500"

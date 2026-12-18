@@ -1,0 +1,213 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://01 script/UI/debug_playtest_panel.gd" id="1"]
+[ext_resource type="Theme" path="res://04 font/ui_theme.tres" id="2"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.07, 0.09, 0.14, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.32, 0.42, 0.58, 1)
+
+[node name="DebugPlaytestPanel" type="CanvasLayer"]
+process_mode = 3
+layer = 100
+script = ExtResource("1")
+
+[node name="OpenPanel" type="Button" parent="."]
+visible = false
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -176.0
+offset_top = -68.0
+offset_right = -24.0
+offset_bottom = -24.0
+grow_horizontal = 0
+grow_vertical = 0
+focus_mode = 0
+theme = ExtResource("2")
+text = "디버그 · F4"
+
+[node name="Overlay" type="ColorRect" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2")
+color = Color(0.02, 0.04, 0.08, 0.76)
+metadata/blocks_ether_click = true
+
+[node name="Center" type="Control" parent="Overlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="Overlay/Center"]
+custom_minimum_size = Vector2(760, 0)
+layout_mode = 0
+offset_right = 760.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Margin" type="MarginContainer" parent="Overlay/Center/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="Fields" type="VBoxContainer" parent="Overlay/Center/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Header" type="HBoxContainer" parent="Overlay/Center/Panel/Margin/Fields"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Overlay/Center/Panel/Margin/Fields/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 32
+text = "플레이테스트"
+
+[node name="Close" type="Button" parent="Overlay/Center/Panel/Margin/Fields/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 44)
+layout_mode = 2
+text = "플레이 재개 · F4"
+
+[node name="SaveNote" type="Label" parent="Overlay/Center/Panel/Margin/Fields"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.69, 0.77, 0.89, 1)
+text = "디버그 전용 자동 저장 · 패널을 닫으면 플레이 재개"
+
+[node name="Route" type="HBoxContainer" parent="Overlay/Center/Panel/Margin/Fields"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Planets" type="OptionButton" parent="Overlay/Center/Panel/Margin/Fields/Route"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+fit_to_longest_item = false
+text_overrun_behavior = 3
+
+[node name="OpenRoute" type="Button" parent="Overlay/Center/Panel/Margin/Fields/Route"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(192, 44)
+layout_mode = 2
+tooltip_text = "앞선 빛바랜 기억을 순서대로 복원합니다. 행성에는 직접 도착해야 합니다."
+text = "여기까지 개방"
+
+[node name="Explore" type="HBoxContainer" parent="Overlay/Center/Panel/Margin/Fields"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Exploration" type="Label" parent="Overlay/Center/Panel/Margin/Fields/Explore"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text_overrun_behavior = 3
+
+[node name="FinishExploration" type="Button" parent="Overlay/Center/Panel/Margin/Fields/Explore"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(192, 44)
+layout_mode = 2
+text = "탐사 즉시 완료"
+
+[node name="Restoration" type="HBoxContainer" parent="Overlay/Center/Panel/Margin/Fields"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Pieces" type="OptionButton" parent="Overlay/Center/Panel/Margin/Fields/Restoration"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+fit_to_longest_item = false
+text_overrun_behavior = 3
+
+[node name="Restore" type="Button" parent="Overlay/Center/Panel/Margin/Fields/Restoration"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(192, 44)
+layout_mode = 2
+tooltip_text = "조사 비용을 생략하고 선택한 기억을 복원 완료합니다."
+text = "즉시 복원"
+
+[node name="Currency" type="HBoxContainer" parent="Overlay/Center/Panel/Margin/Fields"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Currencies" type="OptionButton" parent="Overlay/Center/Panel/Margin/Fields/Currency"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+fit_to_longest_item = false
+text_overrun_behavior = 3
+
+[node name="Amount" type="LineEdit" parent="Overlay/Center/Panel/Margin/Fields/Currency"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(188, 44)
+layout_mode = 2
+alignment = 2
+text = "1000"
+placeholder_text = "지급량"
+max_length = 28
+tooltip_text = "에테르와 별빛 정수는 1e18 형식도 입력할 수 있습니다."
+
+[node name="Credit" type="Button" parent="Overlay/Center/Panel/Margin/Fields/Currency"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(192, 44)
+layout_mode = 2
+tooltip_text = "에테르는 지갑의 보유 용량까지 지급합니다."
+text = "정수 지급"
+
+[node name="PartSettings" type="HBoxContainer" parent="Overlay/Center/Panel/Margin/Fields"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Parts" type="OptionButton" parent="Overlay/Center/Panel/Margin/Fields/PartSettings"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+fit_to_longest_item = false
+text_overrun_behavior = 3
+tooltip_text = "우주선 또는 별빛 정수 시설 파츠를 선택하세요."
+
+[node name="PartLevel" type="LineEdit" parent="Overlay/Center/Panel/Margin/Fields/PartSettings"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(124, 44)
+layout_mode = 2
+alignment = 2
+placeholder_text = "레벨"
+max_length = 10
+
+[node name="SetPartLevel" type="Button" parent="Overlay/Center/Panel/Margin/Fields/PartSettings"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(192, 44)
+layout_mode = 2
+text = "파츠 레벨 설정"
+
+[node name="Result" type="Label" parent="Overlay/Center/Panel/Margin/Fields"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.86, 1, 1)
+text_overrun_behavior = 3

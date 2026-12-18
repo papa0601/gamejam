@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="MemoryFragmentData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://01 script/Memory/memory_fragment_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://icon.svg" id="2_texture"]
+
+[resource]
+script = ExtResource("1_script")
+fragment_id = &"mossia_echo"
+display_name = "모시아의 메아리"
+description = "이끼 협곡에 남은 기억 파편"
+texture = ExtResource("2_texture")
+base_level = 63
+base_restoration_requirement = 9450
+color_energy_reward = {"blue": 0, "red": 0, "yellow": 2, "green": 29, "orange": 0, "purple": 0}

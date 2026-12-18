@@ -1,0 +1,115 @@
+{
+  "frame_width": 64,
+  "frame_height": 64,
+  "columns": 7,
+  "rows": 1,
+  "frames": [
+    {
+      "name": "idle_shoot_00",
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        23,
+        23,
+        42,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_shoot_01",
+      "index": 1,
+      "x": 64,
+      "y": 0,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        23,
+        23,
+        45,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_shoot_02",
+      "index": 2,
+      "x": 128,
+      "y": 0,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        23,
+        24,
+        51,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_shoot_03",
+      "index": 3,
+      "x": 192,
+      "y": 0,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        23,
+        25,
+        51,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_shoot_04",
+      "index": 4,
+      "x": 256,
+      "y": 0,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        22,
+        23,
+        48,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_shoot_05",
+      "index": 5,
+      "x": 320,
+      "y": 0,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        22,
+        23,
+        41,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_shoot_06",
+      "index": 6,
+      "x": 384,
+      "y": 0,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        21,
+        23,
+        38,
+        48
+      ],
+      "padding": false
+    }
+  ],
+  "source_png": "../source/idle_shoot(64,64).png",
+  "playable_frame_count": 7
+}

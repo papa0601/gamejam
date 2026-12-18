@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="CsvPlanetData" format=3 uid="uid://oym1k3psevmj"]
+
+[ext_resource type="Script" uid="uid://bybjbvev66el" path="res://01 script/Memory/memory_fragment_data.gd" id="1_21k6l"]
+[ext_resource type="Script" uid="uid://b2ol3offvhm5q" path="res://01 script/Memory/csv_planet_data.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://br8pr4ev71my4" path="res://02 sprite/planets/aurelia.png" id="2_texture"]
+[ext_resource type="Resource" path="res://03 data/memory/orphia_origin.tres" id="3_faded"]
+[ext_resource type="Resource" path="res://03 data/memory/orphia_aurora.tres" id="4_first"]
+[ext_resource type="Resource" path="res://03 data/memory/orphia_chord.tres" id="5_second"]
+[ext_resource type="PackedScene" path="res://05 components/planets/purple/orphia.tscn" id="6_world"]
+
+[resource]
+script = ExtResource("1_script")
+planet_id = &"orphia"
+group_id = &"purple"
+display_name = "오르피아"
+description = "자색 오로라가 흐르는 행성"
+galactic_position = Vector2(-56, -145)
+previous_galactic_positions = Array[Vector2]([Vector2(98, -69), Vector2(206, -184), Vector2(-38, -171)])
+color = Color(0.7, 0.4, 0.9, 1)
+radius = 18.0
+texture = ExtResource("2_texture")
+world_scene = ExtResource("6_world")
+planet_memory_fragment = ExtResource("3_faded")
+memory_fragment_drops = Array[ExtResource("1_21k6l")]([ExtResource("4_first"), ExtResource("5_second")])
+exploration_target = "41000"

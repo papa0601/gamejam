@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="TravelDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://01 script/Core/travel_definition.gd" id="1_travel"]
+
+[resource]
+script = ExtResource("1_travel")
+base_fuel_cost_per_distance = 5.0
+base_travel_speed = 2.3
+departure_grace_seconds = 1.5
+warp_acceleration_seconds = 3.0
+warp_deceleration_seconds = 4.0
+galaxy_bounds = Rect2(-520.0, -348.0, 1056.0, 912.0)

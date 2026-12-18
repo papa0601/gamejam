@@ -1,0 +1,5 @@
+id,label,effect,material,base_amount,amount_per_level,cost_step,max_level
+storage_a,저장 파츠 A,storage,a,2160,540,15,10
+storage_b,저장 파츠 B,storage,b,2160,540,15,10
+production_c,생산 파츠 C,production,c,180,45,15,10
+production_d,생산 파츠 D,production,d,180,45,15,10

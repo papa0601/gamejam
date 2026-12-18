@@ -1,0 +1,951 @@
+{
+  "source": "Retro-futuristic debris fragment sheet.png",
+  "nominal_pitch": 4.04,
+  "native_cell_size": [
+    80,
+    60
+  ],
+  "compact_cell_size": [
+    40,
+    30
+  ],
+  "compact_scale": 0.5,
+  "palette": [
+    [
+      16,
+      30,
+      56
+    ],
+    [
+      24,
+      30,
+      45
+    ],
+    [
+      38,
+      35,
+      49
+    ],
+    [
+      48,
+      46,
+      59
+    ],
+    [
+      63,
+      53,
+      60
+    ],
+    [
+      81,
+      74,
+      80
+    ],
+    [
+      97,
+      85,
+      87
+    ],
+    [
+      104,
+      95,
+      107
+    ],
+    [
+      120,
+      113,
+      120
+    ],
+    [
+      140,
+      135,
+      140
+    ],
+    [
+      52,
+      69,
+      90
+    ],
+    [
+      76,
+      91,
+      109
+    ],
+    [
+      87,
+      109,
+      130
+    ],
+    [
+      113,
+      125,
+      139
+    ],
+    [
+      128,
+      113,
+      109
+    ],
+    [
+      150,
+      131,
+      127
+    ],
+    [
+      157,
+      147,
+      145
+    ],
+    [
+      180,
+      163,
+      153
+    ],
+    [
+      194,
+      177,
+      163
+    ],
+    [
+      194,
+      183,
+      173
+    ],
+    [
+      128,
+      83,
+      60
+    ],
+    [
+      138,
+      70,
+      44
+    ],
+    [
+      192,
+      113,
+      43
+    ],
+    [
+      195,
+      136,
+      50
+    ],
+    [
+      204,
+      172,
+      86
+    ],
+    [
+      199,
+      151,
+      123
+    ],
+    [
+      63,
+      56,
+      84
+    ],
+    [
+      94,
+      70,
+      94
+    ],
+    [
+      140,
+      102,
+      90
+    ],
+    [
+      55,
+      84,
+      93
+    ],
+    [
+      76,
+      110,
+      119
+    ],
+    [
+      118,
+      141,
+      146
+    ]
+  ],
+  "reference_palette": "throwable_debris/manifest.json plus muted PCB/glass pigments",
+  "presentation": "Palette is subdued for non-interactive background decoration; alpha is binary. Glass tile intentionally comprises multiple pieces.",
+  "pieces": [
+    {
+      "id": 1,
+      "name": "circuit_board",
+      "source_bbox": [
+        45,
+        105,
+        316,
+        293
+      ],
+      "native_filename": "native/01_circuit_board.png",
+      "compact_filename": "compact/01_circuit_board.png",
+      "native_size": [
+        67,
+        47
+      ],
+      "compact_size": [
+        34,
+        24
+      ],
+      "native_components": [
+        2174
+      ],
+      "compact_components": [
+        586
+      ],
+      "repaired_gaps": [
+        0,
+        0
+      ],
+      "removed_fragments": [
+        0,
+        0
+      ],
+      "native_atlas": {
+        "frame_index": 0,
+        "cell_rect": [
+          0,
+          0,
+          80,
+          60
+        ],
+        "content_rect": [
+          6,
+          6,
+          67,
+          47
+        ]
+      },
+      "compact_atlas": {
+        "frame_index": 0,
+        "cell_rect": [
+          0,
+          0,
+          40,
+          30
+        ],
+        "content_rect": [
+          3,
+          3,
+          34,
+          24
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "name": "edge_connector_board",
+      "source_bbox": [
+        396,
+        125,
+        689,
+        273
+      ],
+      "native_filename": "native/02_edge_connector_board.png",
+      "compact_filename": "compact/02_edge_connector_board.png",
+      "native_size": [
+        73,
+        37
+      ],
+      "compact_size": [
+        36,
+        18
+      ],
+      "native_components": [
+        1238
+      ],
+      "compact_components": [
+        307
+      ],
+      "repaired_gaps": [
+        0,
+        0
+      ],
+      "removed_fragments": [
+        0,
+        0
+      ],
+      "native_atlas": {
+        "frame_index": 1,
+        "cell_rect": [
+          80,
+          0,
+          80,
+          60
+        ],
+        "content_rect": [
+          83,
+          11,
+          73,
+          37
+        ]
+      },
+      "compact_atlas": {
+        "frame_index": 1,
+        "cell_rect": [
+          40,
+          0,
+          40,
+          30
+        ],
+        "content_rect": [
+          42,
+          6,
+          36,
+          18
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "name": "wire_harness",
+      "source_bbox": [
+        759,
+        111,
+        1035,
+        291
+      ],
+      "native_filename": "native/03_wire_harness.png",
+      "compact_filename": "compact/03_wire_harness.png",
+      "native_size": [
+        68,
+        45
+      ],
+      "compact_size": [
+        34,
+        22
+      ],
+      "native_components": [
+        945
+      ],
+      "compact_components": [
+        248
+      ],
+      "repaired_gaps": [
+        0,
+        0
+      ],
+      "removed_fragments": [
+        0,
+        0
+      ],
+      "native_atlas": {
+        "frame_index": 2,
+        "cell_rect": [
+          160,
+          0,
+          80,
+          60
+        ],
+        "content_rect": [
+          166,
+          7,
+          68,
+          45
+        ]
+      },
+      "compact_atlas": {
+        "frame_index": 2,
+        "cell_rect": [
+          80,
+          0,
+          40,
+          30
+        ],
+        "content_rect": [
+          83,
+          4,
+          34,
+          22
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "name": "ribbon_cable",
+      "source_bbox": [
+        1121,
+        143,
+        1410,
+        251
+      ],
+      "native_filename": "native/04_ribbon_cable.png",
+      "compact_filename": "compact/04_ribbon_cable.png",
+      "native_size": [
+        72,
+        27
+      ],
+      "compact_size": [
+        36,
+        14
+      ],
+      "native_components": [
+        783
+      ],
+      "compact_components": [
+        217
+      ],
+      "repaired_gaps": [
+        0,
+        0
+      ],
+      "removed_fragments": [
+        0,
+        0
+      ],
+      "native_atlas": {
+        "frame_index": 3,
+        "cell_rect": [
+          240,
+          0,
+          80,
+          60
+        ],
+        "content_rect": [
+          244,
+          16,
+          72,
+          27
+        ]
+      },
+      "compact_atlas": {
+        "frame_index": 3,
+        "cell_rect": [
+          120,
+          0,
+          40,
+          30
+        ],
+        "content_rect": [
+          122,
+          8,
+          36,
+          14
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "name": "curved_pipe",
+      "source_bbox": [
+        69,
+        461,
+        295,
+        628
+      ],
+      "native_filename": "native/05_curved_pipe.png",
+      "compact_filename": "compact/05_curved_pipe.png",
+      "native_size": [
+        56,
+        41
+      ],
+      "compact_size": [
+        28,
+        20
+      ],
+      "native_components": [
+        929
+      ],
+      "compact_components": [
+        240
+      ],
+      "repaired_gaps": [
+        0,
+        0
+      ],
+      "removed_fragments": [
+        0,
+        0
+      ],
+      "native_atlas": {
+        "frame_index": 4,
+        "cell_rect": [
+          0,
+          60,
+          80,
+          60
+        ],
+        "content_rect": [
+          12,
+          69,
+          56,
+          41
+        ]
+      },
+      "compact_atlas": {
+        "frame_index": 4,
+        "cell_rect": [
+          0,
+          30,
+          40,
+          30
+        ],
+        "content_rect": [
+          6,
+          35,
+          28,
+          20
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "name": "valve_pipes",
+      "source_bbox": [
+        409,
+        467,
+        685,
+        605
+      ],
+      "native_filename": "native/06_valve_pipes.png",
+      "compact_filename": "compact/06_valve_pipes.png",
+      "native_size": [
+        68,
+        34
+      ],
+      "compact_size": [
+        34,
+        17
+      ],
+      "native_components": [
+        976
+      ],
+      "compact_components": [
+        264
+      ],
+      "repaired_gaps": [
+        0,
+        0
+      ],
+      "removed_fragments": [
+        0,
+        0
+      ],
+      "native_atlas": {
+        "frame_index": 5,
+        "cell_rect": [
+          80,
+          60,
+          80,
+          60
+        ],
+        "content_rect": [
+          86,
+          73,
+          68,
+          34
+        ]
+      },
+      "compact_atlas": {
+        "frame_index": 5,
+        "cell_rect": [
+          40,
+          30,
+          40,
+          30
+        ],
+        "content_rect": [
+          43,
+          36,
+          34,
+          17
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "name": "vent_grille",
+      "source_bbox": [
+        777,
+        447,
+        1031,
+        629
+      ],
+      "native_filename": "native/07_vent_grille.png",
+      "compact_filename": "compact/07_vent_grille.png",
+      "native_size": [
+        63,
+        45
+      ],
+      "compact_size": [
+        32,
+        22
+      ],
+      "native_components": [
+        2328
+      ],
+      "compact_components": [
+        605
+      ],
+      "repaired_gaps": [
+        0,
+        0
+      ],
+      "removed_fragments": [
+        0,
+        0
+      ],
+      "native_atlas": {
+        "frame_index": 6,
+        "cell_rect": [
+          160,
+          60,
+          80,
+          60
+        ],
+        "content_rect": [
+          168,
+          67,
+          63,
+          45
+        ]
+      },
+      "compact_atlas": {
+        "frame_index": 6,
+        "cell_rect": [
+          80,
+          30,
+          40,
+          30
+        ],
+        "content_rect": [
+          84,
+          34,
+          32,
+          22
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "name": "broken_fan",
+      "source_bbox": [
+        1179,
+        444,
+        1357,
+        629
+      ],
+      "native_filename": "native/08_broken_fan.png",
+      "compact_filename": "compact/08_broken_fan.png",
+      "native_size": [
+        44,
+        46
+      ],
+      "compact_size": [
+        22,
+        23
+      ],
+      "native_components": [
+        1484
+      ],
+      "compact_components": [
+        399
+      ],
+      "repaired_gaps": [
+        0,
+        0
+      ],
+      "removed_fragments": [
+        0,
+        0
+      ],
+      "native_atlas": {
+        "frame_index": 7,
+        "cell_rect": [
+          240,
+          60,
+          80,
+          60
+        ],
+        "content_rect": [
+          258,
+          67,
+          44,
+          46
+        ]
+      },
+      "compact_atlas": {
+        "frame_index": 7,
+        "cell_rect": [
+          120,
+          30,
+          40,
+          30
+        ],
+        "content_rect": [
+          129,
+          33,
+          22,
+          23
+        ]
+      }
+    },
+    {
+      "id": 9,
+      "name": "thermal_foil",
+      "source_bbox": [
+        59,
+        817,
+        314,
+        968
+      ],
+      "native_filename": "native/09_thermal_foil.png",
+      "compact_filename": "compact/09_thermal_foil.png",
+      "native_size": [
+        63,
+        37
+      ],
+      "compact_size": [
+        32,
+        18
+      ],
+      "native_components": [
+        1390
+      ],
+      "compact_components": [
+        354
+      ],
+      "repaired_gaps": [
+        0,
+        0
+      ],
+      "removed_fragments": [
+        0,
+        0
+      ],
+      "native_atlas": {
+        "frame_index": 8,
+        "cell_rect": [
+          0,
+          120,
+          80,
+          60
+        ],
+        "content_rect": [
+          8,
+          131,
+          63,
+          37
+        ]
+      },
+      "compact_atlas": {
+        "frame_index": 8,
+        "cell_rect": [
+          0,
+          60,
+          40,
+          30
+        ],
+        "content_rect": [
+          4,
+          66,
+          32,
+          18
+        ]
+      }
+    },
+    {
+      "id": 10,
+      "name": "cracked_instrument",
+      "source_bbox": [
+        419,
+        794,
+        669,
+        1004
+      ],
+      "native_filename": "native/10_cracked_instrument.png",
+      "compact_filename": "compact/10_cracked_instrument.png",
+      "native_size": [
+        62,
+        52
+      ],
+      "compact_size": [
+        31,
+        26
+      ],
+      "native_components": [
+        2165
+      ],
+      "compact_components": [
+        571
+      ],
+      "repaired_gaps": [
+        0,
+        0
+      ],
+      "removed_fragments": [
+        0,
+        0
+      ],
+      "native_atlas": {
+        "frame_index": 9,
+        "cell_rect": [
+          80,
+          120,
+          80,
+          60
+        ],
+        "content_rect": [
+          89,
+          124,
+          62,
+          52
+        ]
+      },
+      "compact_atlas": {
+        "frame_index": 9,
+        "cell_rect": [
+          40,
+          60,
+          40,
+          30
+        ],
+        "content_rect": [
+          44,
+          62,
+          31,
+          26
+        ]
+      }
+    },
+    {
+      "id": 11,
+      "name": "glass_cluster",
+      "source_bbox": [
+        779,
+        799,
+        1027,
+        993
+      ],
+      "native_filename": "native/11_glass_cluster.png",
+      "compact_filename": "compact/11_glass_cluster.png",
+      "native_size": [
+        61,
+        48
+      ],
+      "compact_size": [
+        30,
+        24
+      ],
+      "native_components": [
+        813,
+        430,
+        201
+      ],
+      "compact_components": [
+        204,
+        108,
+        45
+      ],
+      "repaired_gaps": [
+        0,
+        0
+      ],
+      "removed_fragments": [
+        0,
+        0
+      ],
+      "native_atlas": {
+        "frame_index": 10,
+        "cell_rect": [
+          160,
+          120,
+          80,
+          60
+        ],
+        "content_rect": [
+          169,
+          126,
+          61,
+          48
+        ]
+      },
+      "compact_atlas": {
+        "frame_index": 10,
+        "cell_rect": [
+          80,
+          60,
+          40,
+          30
+        ],
+        "content_rect": [
+          85,
+          63,
+          30,
+          24
+        ]
+      }
+    },
+    {
+      "id": 12,
+      "name": "bent_bracket",
+      "source_bbox": [
+        1145,
+        797,
+        1392,
+        991
+      ],
+      "native_filename": "native/12_bent_bracket.png",
+      "compact_filename": "compact/12_bent_bracket.png",
+      "native_size": [
+        61,
+        48
+      ],
+      "compact_size": [
+        30,
+        24
+      ],
+      "native_components": [
+        951
+      ],
+      "compact_components": [
+        250
+      ],
+      "repaired_gaps": [
+        0,
+        0
+      ],
+      "removed_fragments": [
+        0,
+        0
+      ],
+      "native_atlas": {
+        "frame_index": 11,
+        "cell_rect": [
+          240,
+          120,
+          80,
+          60
+        ],
+        "content_rect": [
+          249,
+          126,
+          61,
+          48
+        ]
+      },
+      "compact_atlas": {
+        "frame_index": 11,
+        "cell_rect": [
+          120,
+          60,
+          40,
+          30
+        ],
+        "content_rect": [
+          125,
+          63,
+          30,
+          24
+        ]
+      }
+    }
+  ]
+}

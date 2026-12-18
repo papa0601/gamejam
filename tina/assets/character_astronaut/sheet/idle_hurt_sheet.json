@@ -1,0 +1,100 @@
+{
+  "frame_width": 64,
+  "frame_height": 64,
+  "columns": 3,
+  "rows": 2,
+  "frames": [
+    {
+      "name": "idle_hurt_00",
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        17,
+        23,
+        37,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_hurt_01",
+      "index": 1,
+      "x": 64,
+      "y": 0,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        16,
+        23,
+        37,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_hurt_02",
+      "index": 2,
+      "x": 128,
+      "y": 0,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        16,
+        25,
+        36,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_hurt_03",
+      "index": 3,
+      "x": 0,
+      "y": 64,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        17,
+        23,
+        36,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_hurt_04",
+      "index": 4,
+      "x": 64,
+      "y": 64,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        22,
+        22,
+        40,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_hurt_05",
+      "index": 5,
+      "x": 128,
+      "y": 64,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        23,
+        22,
+        42,
+        48
+      ],
+      "padding": false
+    }
+  ],
+  "source_png": "../source/idle_hurt(64,64).png",
+  "playable_frame_count": 6
+}

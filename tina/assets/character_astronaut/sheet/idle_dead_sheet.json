@@ -1,0 +1,185 @@
+{
+  "frame_width": 64,
+  "frame_height": 64,
+  "columns": 4,
+  "rows": 3,
+  "frames": [
+    {
+      "name": "idle_dead_00",
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        15,
+        24,
+        36,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_dead_01",
+      "index": 1,
+      "x": 64,
+      "y": 0,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        14,
+        24,
+        36,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_dead_02",
+      "index": 2,
+      "x": 128,
+      "y": 0,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        8,
+        25,
+        36,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_dead_03",
+      "index": 3,
+      "x": 192,
+      "y": 0,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        4,
+        22,
+        37,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_dead_04",
+      "index": 4,
+      "x": 0,
+      "y": 64,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        5,
+        24,
+        43,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_dead_05",
+      "index": 5,
+      "x": 64,
+      "y": 64,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        4,
+        22,
+        45,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_dead_06",
+      "index": 6,
+      "x": 128,
+      "y": 64,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        3,
+        21,
+        52,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_dead_07",
+      "index": 7,
+      "x": 192,
+      "y": 64,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        23,
+        32,
+        52,
+        46
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_dead_08",
+      "index": 8,
+      "x": 0,
+      "y": 128,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        23,
+        34,
+        52,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_dead_09",
+      "index": 9,
+      "x": 64,
+      "y": 128,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        23,
+        33,
+        52,
+        47
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_dead_10",
+      "index": 10,
+      "x": 128,
+      "y": 128,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": [
+        23,
+        34,
+        52,
+        48
+      ],
+      "padding": false
+    },
+    {
+      "name": "idle_dead_11",
+      "index": 11,
+      "x": 192,
+      "y": 128,
+      "w": 64,
+      "h": 64,
+      "visible_bbox_xyxy": null,
+      "padding": true
+    }
+  ],
+  "source_png": "../source/idle_dead(64,64).png",
+  "playable_frame_count": 11
+}

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ModuleSkinDefinition" format=3 uid="uid://blt0vlifkm4hx"]
+
+[ext_resource type="Script" uid="uid://cceq3ox0hor2e" path="res://01 script/Skins/module_skin_definition.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://dd1mnlh21klol" path="res://02 sprite/spaceship/default/modules.tres" id="2"]
+[ext_resource type="Script" uid="uid://2r6h8q2r0o64" path="res://01 script/Skins/module_light_definition.gd" id="3"]
+[ext_resource type="Texture2D" uid="uid://bavcclkjrdr3f" path="res://02 sprite/textures/light_gradient.tres" id="4"]
+
+[sub_resource type="Resource" id="Light"]
+script = ExtResource("3")
+color = Color(0.88318765, 0.84806883, 0.29268515, 1)
+energy = 3.0
+texture = ExtResource("4")
+texture_scale = 20.0
+
+[resource]
+script = ExtResource("1")
+skin_id = &"module.cohesion_module.default"
+module_id = &"cohesion_module"
+texture = ExtResource("2")
+region = Rect2i(192, 0, 64, 64)
+light = SubResource("Light")
