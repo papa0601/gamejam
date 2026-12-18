@@ -5,3 +5,8 @@ export const PULL_SCALE = 1_700_000;
 export function blackHolePull(size, distance) {
   return (PULL_SCALE * size) / distance ** 2;
 }
+
+// from에서 쏘아 올려 정점이 to가 되는 속도(px/s). 둘 다 중심까지의 거리.
+export function speedToReach(size, from, to) {
+  return Math.sqrt(2 * PULL_SCALE * size * (1 / from - 1 / to));
+}

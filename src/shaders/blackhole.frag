@@ -8,7 +8,7 @@ uniform vec2 uCenter; // 블랙홀 중심(px, 왼쪽 위 기준)
 uniform float uRadius; // 블랙홀 반지름(px, 줌 적용 전). 이 원이 곧 낙사 판정이다.
 uniform float uZoom;
 uniform float uErgoRadius; // 에르고스피어 바깥 경계(px)
-uniform float uCharge; // 잔해를 들고 있으면 1
+uniform float uCharge; // 잔해를 들고 블랙홀에 가까워질수록 커진다(0이면 안 든 상태)
 uniform float uRotation; // 세상이 돌아간 각도(rad)
 
 varying vec2 outTexCoord;

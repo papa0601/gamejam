@@ -16,7 +16,7 @@ const OUTER_VIEW = { radius: RINGS.at(-1).radius, zoom: 0.76, holeY: 715 };
 const TURN_FOLLOW = 10; // 클수록 회전이 주인공에 바짝 붙는다
 const ZOOM_FOLLOW = 4;
 const TOP_MARGIN = 70; // 크게 튀어 올라도 주인공 위로 남기는 화면 여백(px)
-const BOOST_FREEZE = 0.06; // 부스트 순간 잠깐 멈추는 시간(초)
+const BOOST_FREEZE = 0.08; // 가장 세게 튈 때 잠깐 멈추는 시간(초)
 
 const PLATFORM_THICKNESS = 14;
 const SOLID_COLOR = 0x161a2e;
@@ -36,7 +36,7 @@ export class GameScene extends Phaser.Scene {
     this.addShader('Backdrop', backdropShader, { uEscapeRadius: ESCAPE_RADIUS });
     this.world = this.add.container(); // 원점 = 블랙홀 중심
     PLATFORMS.forEach((platform) => this.createPlatform(platform));
-    this.booster = new PenroseBooster(this, this.world, DEBRIS_SPOTS);
+    this.booster = new PenroseBooster(this, this.world, HOLE_SIZE, DEBRIS_SPOTS);
     this.addShader('BlackHole', blackHoleShader, { uErgoRadius: ERGO_RADIUS }); // 발판보다 앞
     this.createDust();
 
@@ -45,7 +45,6 @@ export class GameScene extends Phaser.Scene {
       .setTint(COOL_LIGHT)
       .setBlendMode(Phaser.BlendModes.ADD);
     this.player = new Player(this);
-    this.children.bringToTop(this.booster.ring);
     this.leftover = 0;
     this.freeze = 0;
     this.restart();
@@ -66,17 +65,26 @@ export class GameScene extends Phaser.Scene {
       this.freeze -= STEP;
       return;
     }
-    if (booster.step(STEP, player, HOLE_SIZE) === 'boost') {
-      this.freeze = BOOST_FREEZE;
-      this.cameras.main.shake(160, 0.006);
-    }
+    const dt = STEP * booster.timeScale(player);
+    const power = booster.step(dt, player);
+    if (power !== null) this.pop(power);
     if (player.alive) {
-      player.step(STEP, HOLE_SIZE);
+      player.step(dt, HOLE_SIZE);
       if (player.centerRadius <= HOLE_SIZE) this.swallow();
       else if (player.radius >= ESCAPE_RADIUS) this.restart(0xdcecff); // 탈출 성공. 다음 구역이 생기기 전까지는 처음으로.
     }
     view.angle += (player.angleAround - view.angle) * (1 - Math.exp(-TURN_FOLLOW * STEP));
     if (player.alive) view.radius += (player.radius - view.radius) * (1 - Math.exp(-ZOOM_FOLLOW * STEP));
+  }
+
+  // 퐁: 블랙홀에서 튕겨 나오는 순간의 손맛. 세게 튈수록 강하다.
+  pop(power) {
+    const { stretch } = this.player;
+    this.freeze = BOOST_FREEZE * power;
+    this.cameras.main.shake(90 + 110 * power, 0.002 + 0.007 * power);
+    stretch.x = 1 + 0.5 * power; // 납작하게 눌렸다가
+    stretch.y = 1 - 0.45 * power;
+    this.tweens.add({ targets: stretch, x: 1, y: 1, delay: this.freeze * 1000, duration: 520, ease: 'Elastic.easeOut' });
   }
 
   // 블랙홀 기준 위치를 화면 위치로 옮긴다.
@@ -107,7 +115,7 @@ export class GameScene extends Phaser.Scene {
       .setPosition(player.x, player.y)
       .setDisplaySize(150 * view.zoom, 150 * view.zoom)
       .setAlpha(0.45 * player.alpha);
-    this.booster.draw(player, view.zoom, HOLE_SIZE);
+    this.booster.draw(player);
   }
 
   // 낙사: 중심 쪽으로 길게 늘어나며 빨려 들어간다.
@@ -115,6 +123,7 @@ export class GameScene extends Phaser.Scene {
     const { player } = this;
     player.alive = false;
     this.booster.drop();
+    this.tweens.killTweensOf(player.stretch);
     this.tweens.add({ targets: player.stretch, x: 0.1, y: 2.2, duration: 420, ease: 'Quad.easeIn' });
     this.tweens.add({
       targets: player,
@@ -146,7 +155,7 @@ export class GameScene extends Phaser.Scene {
       setUniform('uRadius', HOLE_SIZE);
       setUniform('uZoom', view.zoom);
       setUniform('uRotation', view.angle);
-      setUniform('uCharge', this.booster.held ? 1 : 0); // 잔해를 들면 에르고스피어가 밝아진다
+      setUniform('uCharge', this.booster.held ? 0.4 + 0.9 * this.booster.power(this.player) : 0);
     };
     return this.add.shader(
       { name, fragmentSource, initialUniforms, setupUniforms },
