@@ -14,13 +14,11 @@ import { PLAYER_SCALE, Player } from '../Player.js';
 import { DEBRIS_SPOTS, GUN_SPOT, PLATFORMS } from '../rings.js';
 import backdropShader from '../shaders/backdrop.frag?raw';
 import blackHoleShader from '../shaders/blackhole.frag?raw';
+import { viewAt } from '../view.js';
 
 const HOLE_SIZE = 310; // 블랙홀 반지름(px). 이 원에 닿으면 낙사한다.
 
-// 카메라: 주인공을 따라 세상이 블랙홀을 축으로 돈다.
-// 바깥 고리로 갈수록 줌아웃해서 블랙홀이 늘 화면 아래에 남는다.
-const INNER_VIEW = { radius: 400, zoom: 1, holeY: 690 };
-const OUTER_VIEW = { radius: 720, zoom: 0.76, holeY: 715 };
+// 카메라: 주인공을 따라 세상이 블랙홀을 축으로 돈다. 높이에 따른 줌은 view.js에 있다.
 const TURN_FOLLOW = 10; // 클수록 회전이 주인공에 바짝 붙는다
 const ZOOM_FOLLOW = 4;
 const REACH_FOLLOW = 14; // 부스트 궤적 끝이 보이게 물러나는 빠르기
@@ -152,14 +150,10 @@ export class GameScene extends Phaser.Scene {
   // 블랙홀 기준 위치를 화면 위치로 옮긴다.
   placeWorld() {
     const { view, player } = this;
-    const out = Phaser.Math.Clamp(
-      (view.radius - INNER_VIEW.radius) / (OUTER_VIEW.radius - INNER_VIEW.radius),
-      0,
-      1,
-    );
-    view.y = Phaser.Math.Linear(INNER_VIEW.holeY, OUTER_VIEW.holeY, out);
+    const { zoom, holeY } = viewAt(view.radius);
+    view.y = holeY;
     view.zoom = Math.min(
-      Phaser.Math.Linear(INNER_VIEW.zoom, OUTER_VIEW.zoom, out),
+      zoom,
       (view.y - TOP_MARGIN) / player.centerRadius,
       (view.y - TOP_MARGIN / 2) / view.reach,
     );

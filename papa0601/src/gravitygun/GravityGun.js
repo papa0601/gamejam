@@ -4,8 +4,9 @@ import { GunFx } from './GunFx.js';
 import { GunSprite, HAND_HEIGHT } from './GunSprite.js';
 import { PULL_COLOR, PUSH_COLOR, drawReticle } from './reticle.js';
 import {
-  AIM_SLACK, BREAK_RANGE, CATCH_SPEED, DOCK_GAP, DRAIN_AIR, DRAIN_GROUND, HOVER_FALL, PLATFORM_ACCEL, PLATFORM_SPEED,
-  RANGE, RECOIL_ACCEL, RECOIL_SPEED, RECOVERED, REEL_ACCEL, REEL_SPEED, REGEN, STICKY_TIME,
+  AIM_SLACK, BREAK_RANGE, CATCH_SPEED, DOCK_DROP, DOCK_GAP, DRAIN_AIR, DRAIN_GROUND, FULL_HEIGHT, HOVER_FALL,
+  PLATFORM_ACCEL, PLATFORM_SPEED, RANGE, RECOIL_ACCEL, RECOIL_SPEED, RECOVERED, REEL_ACCEL, REEL_SPEED, REGEN, STICKY_TIME, WEAK_HEIGHT,
+  WEAK_POWER, WEAK_RANGE,
 } from './tuning.js';
 
 // 중력건. 발판을 겨누고 누르고 있는 동안 힘이 걸린다. 좌클릭은 당기기, 우클릭은 밀기.
@@ -16,14 +17,20 @@ import {
 
 const DEAD_COLOR = 0xff6a6a;
 const IDLE_COLOR = 0xa9b8c8;
+const JAMMED_COLOR = 0xa98bff; // 블랙홀이 방해하는 만큼의 눈금. 보라 띠와 같은 색
+const POWER_BARS = 5;
 const EDGE = 40; // 끌려가서 내려앉는 곳은 발판 끝에서 이만큼 안쪽(px)
 const ARRIVE = 24; // 이만큼 가까우면 도착한 것으로 친다(px)
 const LIFT = 26; // 발판 윗면보다 이만큼 위로 끌려간다(px)
 const UNDER_FEET = 10; // 공중에서 부른 발판이 자리 잡는 발밑 거리(px)
+const SNAP = 50; // 부른 발판이 이만큼 가까우면 몸도 발판 쪽으로 끌려 내려앉는다(px)
 const FOLLOW = 7; // 클수록 목표 가까이까지 빠르게 온다
 
-const { Clamp } = Phaser.Math;
+const { Clamp, Linear, SmoothStep } = Phaser.Math;
 const { Wrap } = Phaser.Math.Angle;
+
+// 블랙홀 중심에서 height만큼 떨어진 곳에서 나오는 출력(0~1)
+const powerAt = (height) => Linear(WEAK_POWER, 1, SmoothStep(height, WEAK_HEIGHT, FULL_HEIGHT));
 
 // 위치 from에서 to까지 { around, out, distance }
 function between(from, to) {
@@ -76,6 +83,7 @@ export class GravityGun {
     this.sticky = 0;
     this.target = null; // 잡고 있는 발판
     this.energy = 1;
+    this.power = 1; // 지금 높이에서 나오는 출력(0~1)
     this.empty = false; // 바닥나서 다시 차기를 기다리는 중인지
     this.armed = false; // 버튼을 새로 눌러야 다시 잡는다
     this.sinceHum = 0;
@@ -102,12 +110,13 @@ export class GravityGun {
     if (!owned) this.hovered = null;
     this.owned = owned;
     if (!owned) return;
+    this.power = powerAt(player.centerRadius);
 
     const { trigger } = this;
     if (!trigger) this.armed = true;
     this.look(dt, player, aim);
     if (this.target) {
-      const gone = this.reachTo(player, this.target) > RANGE[this.target.weight] * BREAK_RANGE;
+      const gone = this.reachTo(player, this.target) > this.rangeTo(this.target) * BREAK_RANGE;
       const boarded = player.grounded && player.standingOn === this.target;
       if (trigger !== this.action || gone || boarded) this.release(player, gone || boarded);
     } else if (trigger && this.armed && this.hovered && !this.empty) {
@@ -121,6 +130,10 @@ export class GravityGun {
     else this.push(dt, player);
   }
 
+  rangeTo({ weight }) {
+    return RANGE[weight] * Linear(WEAK_RANGE, 1, this.power);
+  }
+
   reachTo(player, platform) {
     const body = { angle: player.angleAround, radius: player.centerRadius };
     return between(body, nearestOn(platform, body)).distance;
@@ -132,7 +145,7 @@ export class GravityGun {
     const others = this.platforms.filter(
       (platform) => platform.radius !== Infinity && !(player.grounded && platform === player.standingOn),
     );
-    const inRange = (platform) => this.reachTo(player, platform) <= RANGE[platform.weight];
+    const inRange = (platform) => this.reachTo(player, platform) <= this.rangeTo(platform);
     const toMouse = (platform) => between(aim, nearestOn(platform, aim)).distance;
     const pointed = closest(others, (platform) => (toMouse(platform) <= AIM_SLACK ? toMouse(platform) : Infinity));
     this.tooFar = pointed !== null && !inRange(pointed);
@@ -203,31 +216,32 @@ export class GravityGun {
     }
   }
 
-  // 땅에서 당긴 발판이 멈출 자리: 서 있는 발판의 끝, 같은 높이
+  // 땅에서 당긴 발판이 멈출 자리: 서 있는 발판의 끝, 거의 같은 높이
   dock(player, target) {
     const floor = player.standingOn;
     const side = Math.sign(Wrap(target.angle - player.angleAround)) || 1;
     const reach = floor.length / 2 + DOCK_GAP + target.length / 2;
-    return { angle: floor.angle + (side * reach) / floor.radius, radius: floor.radius };
+    return { angle: floor.angle + (side * reach) / floor.radius, radius: floor.radius - DOCK_DROP };
   }
 
   // 발판을 (around, out)만큼 떨어진 곳으로 몰아간다. 가까워지면 느려진다.
   drive(dt, around, out, speed, accel, base = { around: 0, out: 0 }) {
     const distance = Math.hypot(around, out) || 1;
-    const wanted = Math.min(speed, distance * FOLLOW) / distance;
-    this.target.steer(base.around + around * wanted, base.out + out * wanted, accel * dt);
+    const wanted = Math.min(speed * this.power, distance * FOLLOW) / distance;
+    this.target.steer(base.around + around * wanted, base.out + out * wanted, accel * this.power * dt);
   }
 
-  // 가벼운 발판을 발밑으로 부른다. 주인공은 빔에 매달려 천천히 떨어진다.
+  // 가벼운 발판을 발밑으로 부른다. 주인공은 빔에 매달려 천천히 떨어지고, 발판이 다 오면 서로 끌려 붙는다.
   callUnder(dt, player) {
-    player.fallSpeed = Math.min(player.fallSpeed, HOVER_FALL);
+    player.fallSpeed = Math.min(player.fallSpeed, HOVER_FALL / this.power);
     const under = { angle: player.angleAround, radius: player.radius - UNDER_FEET };
-    const { around, out } = between(this.target, under);
+    const { around, out, distance } = between(this.target, under);
+    if (distance < SNAP) player.fallSpeed = Math.min(HOVER_FALL, player.fallSpeed + REEL_ACCEL * this.power * dt);
     const speed = { around: player.speedAround, out: -player.fallSpeed };
     this.drive(dt, around, out, CATCH_SPEED, PLATFORM_ACCEL.light * 3, speed);
   }
 
-  // 발판 위로 끌려간다. 그동안은 중력을 받지 않는다.
+  // 발판 위로 끌려간다. 제 힘이면 중력을 다 이기고, 출력이 약하면 그만큼 블랙홀 쪽으로 처진다.
   reel(dt, player) {
     const feet = { angle: player.angleAround, radius: player.radius };
     const spot = nearestOn(this.target, feet, EDGE);
@@ -240,11 +254,11 @@ export class GravityGun {
       return;
     }
     player.reeling = true;
-    player.glide = 0;
+    player.glide = 1 - this.power;
     player.launched = false;
     player.jumpHold = 0;
     const speed = Math.min(REEL_SPEED, 160 + distance * FOLLOW) / distance;
-    this.hurl(player, around * speed, out * speed, REEL_ACCEL * dt);
+    this.hurl(player, around * speed, out * speed, REEL_ACCEL * this.power * dt);
   }
 
   // 주인공의 속도를 (around, out) 쪽으로 최대 change(px/s)만큼 바꾼다.
@@ -261,11 +275,11 @@ export class GravityGun {
     const body = { angle: player.angleAround, radius: player.centerRadius };
     const { around, out, distance } = between(body, player.grounded ? target : nearestOn(target, body));
     const away = { around: around / (distance || 1), out: out / (distance || 1) };
-    const speed = PLATFORM_SPEED[target.weight];
-    target.steer(away.around * speed, away.out * speed, PLATFORM_ACCEL[target.weight] * dt);
+    const speed = PLATFORM_SPEED[target.weight] * this.power;
+    target.steer(away.around * speed, away.out * speed, PLATFORM_ACCEL[target.weight] * this.power * dt);
     if (player.grounded) return;
 
-    const change = RECOIL_ACCEL[target.weight] * dt;
+    const change = RECOIL_ACCEL[target.weight] * this.power * dt;
     const leaving = -(player.speedAround * away.around - player.fallSpeed * away.out); // 이미 멀어지는 속도
     const kick = Math.min(change, Math.max(0, RECOIL_SPEED - leaving));
     player.speedAround -= away.around * kick;
@@ -294,11 +308,12 @@ export class GravityGun {
     const aimed = target ?? this.hovered;
     const color = target ? (this.action === 'pull' ? PULL_COLOR : PUSH_COLOR) : 0xffffff;
     if (aimed) this.outline(aimed, color, target ? 1 : 0.7, zoom, project);
-    const link = target && { from: muzzle, to: grip, pull: this.action === 'pull', held: true };
+    const link = target && { from: muzzle, to: grip, pull: this.action === 'pull', held: true, power: this.power };
     this.fx.draw(dt, link, zoom, project);
     const dead = this.empty || (this.tooFar && !target);
     drawReticle(this.lines, mouse.x, mouse.y, 15, dead ? DEAD_COLOR : aimed ? color : IDLE_COLOR);
     this.drawEnergy(mouse);
+    this.drawPower(mouse);
   }
 
   // 겨눈 발판의 윗면과 양 끝을 밝힌다.
@@ -309,6 +324,19 @@ export class GravityGun {
     for (const [edge, inward] of [[start, 10], [end, -10]]) {
       const corner = [[inward, 3], [0, 3], [0, -16], [inward, -16]];
       this.lines.strokePoints(corner.map(([x, y]) => project(edge + x / radius, radius + y)));
+    }
+  }
+
+  // 조준선 아래의 눈금이 지금 높이에서 나오는 출력이다. 블랙홀이 방해하는 만큼 보라색으로 꺼지고 떨린다.
+  drawPower({ x, y }) {
+    const lit = this.power * POWER_BARS;
+    const width = 0.3; // 눈금 하나의 너비(rad)
+    for (let i = 0; i < POWER_BARS; i++) {
+      const from = Math.PI / 2 + (POWER_BARS / 2 - i) * (width + 0.07);
+      const full = Clamp(lit - i, 0, 1);
+      const jitter = full < 0.5 ? Math.random() * 2 : 0;
+      this.lines.lineStyle(5, full < 0.5 ? JAMMED_COLOR : PULL_COLOR, full < 0.5 ? 0.35 : 0.5 + 0.5 * full);
+      this.lines.beginPath().arc(x, y, 41 + jitter, from - width, from).strokePath();
     }
   }
 

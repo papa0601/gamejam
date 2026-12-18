@@ -1,15 +1,22 @@
 // 중력건 조절값
 
-export const RANGE = { fixed: 520, heavy: 520, light: 700 }; // 겨눌 수 있는 거리(px)
+// 출력: 블랙홀에 가까우면 블랙홀이 방해해서 약해진다. 높이 = 블랙홀 중심에서의 거리(px)
+export const WEAK_HEIGHT = 450; // 이보다 낮으면 WEAK_POWER만 나온다(보라 띠 안)
+export const FULL_HEIGHT = 1100; // 이보다 높으면 제 힘이 다 나온다
+export const WEAK_POWER = 0.12;
+export const WEAK_RANGE = 0.6; // 출력이 0에 가까울 때 사거리가 줄어드는 비율
+
+export const RANGE = { fixed: 600, heavy: 600, light: 740 }; // 제 힘일 때 겨눌 수 있는 거리(px)
 export const BREAK_RANGE = 1.25; // 잡은 뒤 이 배율만큼 멀어지면 끊긴다
 export const AIM_SLACK = 110; // 조준이 발판에서 이만큼 벗어나도 잡는다(px)
 export const STICKY_TIME = 0.14; // 조준이 잠깐 벗어나도 겨눈 발판을 기억하는 시간(초)
 
-// 발판이 끌려오거나 밀려나는 빠르기(px/s)와 가속(px/s²)
-export const PLATFORM_SPEED = { fixed: 0, heavy: 70, light: 460 };
-export const PLATFORM_ACCEL = { fixed: 0, heavy: 260, light: 1700 };
+// 발판이 끌려오거나 밀려나는 빠르기(px/s)와 가속(px/s²). heavy가 작을수록 무거운 발판이 더 버틴다
+export const PLATFORM_SPEED = { fixed: 0, heavy: 12, light: 460 };
+export const PLATFORM_ACCEL = { fixed: 0, heavy: 40, light: 1700 };
 export const CATCH_SPEED = 820; // 공중에서 가벼운 발판을 발밑으로 부를 때의 빠르기(px/s)
 export const DOCK_GAP = 16; // 땅에서 당긴 발판이 멈추는 곳. 서 있는 발판 끝에서의 틈(px)
+export const DOCK_DROP = 3; // 멈추는 높이. 이만큼 낮아야 걸어서 건너갈 때 뚫고 떨어지지 않는다(px)
 export const HOVER_FALL = 240; // 가벼운 발판을 당기는 동안 주인공이 떨어지는 속도의 한도(px/s)
 
 // 공중에서 무거운 발판으로 끌려갈 때

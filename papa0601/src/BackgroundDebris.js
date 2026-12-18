@@ -3,9 +3,9 @@ import * as Phaser from 'phaser';
 // 배경에 떠다니는 시설 조각. 별보다 앞, 발판보다 뒤에 있고 게임에는 영향을 주지 않는다.
 // 멀리 있는 것일수록 작고 어둡고 느리게 지나간다.
 
-const PIECE_COUNT = 13; // 큰 조각 수. 블랙홀 둘레 한 바퀴에 흩어져 있어서 한 화면에는 두세 개가 보인다
-const CRUMB_COUNT = 34; // 부스러기 수
-const HEIGHT = [500, 930]; // 떠 있는 높이의 범위(블랙홀 중심에서, px)
+const PIECE_COUNT = 20; // 큰 조각 수. 블랙홀 둘레 한 바퀴에 흩어져 있어서 한 화면에는 두세 개가 보인다
+const CRUMB_COUNT = 54; // 부스러기 수
+const HEIGHT = [500, 1550]; // 떠 있는 높이의 범위(블랙홀 중심에서, px)
 const PARALLAX = [0.66, 0.84]; // 발판에 견준 도는 빠르기 [먼 것, 가까운 것]. 별은 0.6
 const PIECE_SIZE = [0.55, 1]; // 그림 배율 [먼 것, 가까운 것]
 const CRUMB_SIZE = [0.5, 0.9];

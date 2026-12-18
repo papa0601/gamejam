@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { STEP } from '../physics.js';
-import { GUN_SPOT, findPlatform } from '../rings.js';
+import { GUN_SPOT, PLATFORMS, findPlatform } from '../rings.js';
 import { CursorDemo } from './CursorDemo.js';
 import { GunMoment } from './GunMoment.js';
 import { KeyPrompt } from './KeyPrompt.js';
@@ -12,7 +12,7 @@ const PENROSE_COLOR = 0xd9ccff;
 const GUN_COLOR = 0x34e9ed;
 
 // 게임 첫 장면: 가라앉는 시설 조각에서 눈뜨기 → 첫 펜로즈 → 몇 번의 다이빙 → 중력건
-// 죽으면 마지막으로 밟은 발판에서 바로 다시 시작한다.
+// 죽으면 가장 멀리 간 발판에서 바로 다시 시작한다.
 export class Opening {
   constructor(scene) {
     this.scene = scene;
@@ -67,7 +67,8 @@ export class Opening {
     player.locked = this.waking !== null || this.pickup.busy;
 
     const platform = player.grounded && player.standingOn;
-    if (platform && platform !== this.checkpoint) {
+    // 위에서 떨어져 낮은 발판에 내려앉아도, 다시 시작할 곳은 가장 멀리 간 발판이다.
+    if (platform && PLATFORMS.indexOf(platform) > PLATFORMS.indexOf(this.checkpoint)) {
       this.checkpoint = platform;
       this.learned = true;
     }
@@ -90,7 +91,9 @@ export class Opening {
     this.sinking += dt;
     const t = this.sinking;
     const radius = this.wreck.home.radius - SINK_SPEED * (t + t ** 3 / (3 * SINK_RAMP ** 2));
-    this.wreck.radius = radius > 270 ? radius : Infinity; // 삼켜지면 없는 발판이 된다
+    // 삼켜지면 없는 발판이 된다. 중력건을 얻을 때까지 남아 있으면 다음 다이빙 길을 막으므로 화면 밖에서 없앤다.
+    const gone = radius <= 270 || this.pickup.state !== 'floating';
+    this.wreck.radius = gone ? Infinity : radius;
     this.wreck.radiusBefore = this.wreck.radius;
   }
 

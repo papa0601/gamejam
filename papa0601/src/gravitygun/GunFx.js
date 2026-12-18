@@ -61,7 +61,8 @@ export class GunFx {
     this.bursts.push({ sprite, spot, time: 0 });
   }
 
-  // link: 이어져 있으면 { from, to, pull, held }, 아니면 null. 위치는 화면 기준이고 held = 빔이 발판에 닿았는지
+  // link: 이어져 있으면 { from, to, pull, held, power }, 아니면 null. 위치는 화면 기준이고 held = 빔이 발판에 닿았는지,
+  // power = 출력(0~1). 약하면 빔이 가늘어지고 깜빡인다
   draw(dt, link, zoom, project) {
     this.clock += dt;
     for (const part of [this.beam, this.muzzle, this.field]) part.setVisible(link !== null);
@@ -81,12 +82,13 @@ export class GunFx {
     });
   }
 
-  drawLink({ from, to, pull, held }, zoom) {
+  drawLink({ from, to, pull, held, power = 1 }, zoom) {
     const step = Math.floor(this.clock / LOOP_TIME) % FRAMES;
     const frame = pull ? step : FRAMES - 1 - step; // 밀 때는 거꾸로 흐른다
     const aim = Math.atan2(to.y - from.y, to.x - from.x);
     const length = Math.hypot(to.x - from.x, to.y - from.y);
-    const thick = zoom * THICK;
+    const thick = zoom * THICK * (0.5 + 0.5 * power);
+    this.beam.setAlpha(1 - (1 - power) * Math.random() * 0.8);
     this.beam.setTexture(keyOf('beam', pull), frame).setPosition(from.x, from.y).setRotation(aim).setScale(thick);
     this.beam.setSize(Math.max(1, length / thick), BEAM.height);
     this.muzzle.setTexture(keyOf('muzzle', pull), frame).setPosition(from.x, from.y).setRotation(aim).setScale(thick);
