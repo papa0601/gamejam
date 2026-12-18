@@ -96,7 +96,7 @@ export class Player extends Phaser.GameObjects.Sprite {
 
   // 지금 이 속도로 튀어 나가면 그릴 궤적. 누르고 있는 방향키를 계속 누른다고 본다.
   // dtAt(i): i번째 스텝에 흐르는 게임 시간(초)
-  // isGoal(angle, centerRadius): 거기 닿으면 목표를 이룬 것인지
+  // isGoal(angle, centerRadius, dt): 스텝마다 차례로 불러, 목표를 이루면 true
   // end: 'land'(발판) | 'goal'(목표) | 'hole'(블랙홀) | 'far'(아직 공중)
   predictLaunch(speed, dtAt, holeSize, isGoal, maxSteps) {
     const { angleAround, radius, speedAround, controls } = this;
@@ -110,7 +110,7 @@ export class Player extends Phaser.GameObjects.Sprite {
       points.push({ angle: ghost.angleAround, radius: centerRadius(ghost), rising: ghost.fallSpeed < 0 });
       apex = Math.max(apex, centerRadius(ghost));
       if (ghost.grounded) end = 'land';
-      else if (isGoal(ghost.angleAround, centerRadius(ghost))) end = 'goal';
+      else if (isGoal(ghost.angleAround, centerRadius(ghost), dtAt(i))) end = 'goal';
       else if (centerRadius(ghost) <= holeSize) end = 'hole';
     }
     return { points, end, apex };

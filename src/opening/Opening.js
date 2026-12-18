@@ -66,7 +66,7 @@ export class Opening {
   step(dt, player) {
     this.wake(player);
     this.sink(dt);
-    const carried = this.hook.step(player);
+    const carried = this.hook.step(dt, player);
     player.locked = this.waking !== null || this.hook.busy;
 
     const platform = player.grounded && player.standingOn;

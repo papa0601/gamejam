@@ -125,7 +125,7 @@ export class GameScene extends Phaser.Scene {
           speed,
           (step) => STEP * scaleAt(step),
           HOLE_SIZE,
-          (angle, radius) => this.opening.hook.touches(angle, radius),
+          this.opening.hook.foresee(),
           steps,
         ),
     });

@@ -8,7 +8,7 @@ const MAP = {
   first: { radius: 460, arc: [43, 62] },
   second: { radius: 540, arc: [92, 109] },
   third: { radius: 610, arc: [140, 159] }, // 여기서 길이 끊긴다
-  beyond: { radius: 900, arc: [221, 239] }, // 그래플링 훅으로만 닿는 곳
+  beyond: { radius: 900, arc: [244, 262] }, // 그래플링 훅으로만 닿는 곳
 };
 
 // 부스터에 쓰는 잔해: 각도(도), 높이의 기준이 되는 발판 높이, 무거운지
@@ -19,8 +19,9 @@ const DEBRIS = [
   { degrees: 154, radius: 610 },
 ];
 
-// 그래플링 훅이 떠 있는 곳. 마지막 다이빙으로 솟는 길목이라, 속도가 남은 채로 잡게 된다. radius = 중심에서 훅까지(px)
-export const HOOK_SPOT = { angle: 186 * RAD, radius: 745 };
+// 그래플링 훅이 떠 있는 곳. 세 번째 발판에서 앞으로 뛰어내려 솟을 때 지나는 길 옆이고,
+// 가까이 지나가면 훅이 끌려온다. radius = 중심에서 훅까지(px)
+export const HOOK_SPOT = { angle: 204 * RAD, radius: 725 };
 
 export const PLATFORMS = Object.entries(MAP).map(([name, { radius, arc }]) => ({
   name,

@@ -3,12 +3,12 @@ import { playTone } from '../penrose/sound.js';
 import { STEP } from '../physics.js';
 import { EdgeBlur } from './EdgeBlur.js';
 import {
-  AIM_SLACK, BLUR_IN_TIME, BLUR_OUT_TIME, CATCH_DISTANCE, FIRE_TIME, GLIDE_GRAVITY, GLIDE_SPEED, LINK_DELAY, LINK_TIME, PROMPT_DELAY, PULL_ARC, PULL_TIME,
-  SLOW_IN_TIME, SLOW_SCALE,
+  AIM_SLACK, BLUR_IN_TIME, BLUR_OUT_TIME, CATCH_DISTANCE, FIRE_TIME, GLIDE_GRAVITY, GLIDE_SPEED, LINK_DELAY, LINK_TIME,
+  MAGNET_RANGE, MAGNET_SPEED, PROMPT_DELAY, PULL_ARC, PULL_TIME, SLOW_IN_TIME, SLOW_SCALE,
 } from './tuning.js';
 
 // 그래플링 훅을 얻는 장면. 훅의 실제 기능이 아니라 한 번뿐인 연출이다.
-//   floating(떠 있음) → offered(잡음, 슬로우, 점선과 커서 시연) → firing(발사) → pulling(끌려감) → done
+//   floating(떠 있음, 가까이 가면 끌려옴) → offered(잡음, 슬로우, 점선과 커서 시연) → firing(발사) → pulling(끌려감) → done
 // offered 동안 마우스로 조준하고, 발판 쪽을 향한 채 좌클릭하면 발사한다.
 // 진짜 훅 코드와 합칠 때는 firing부터를 그 코드로 바꾸면 된다.
 
@@ -20,10 +20,33 @@ const ITEM = { width: 50, height: 25 };
 const HEAD = { width: 13, height: 12, tetherX: 1, tetherY: 6 };
 const HAND_HEIGHT = 15; // 발에서 손까지(px)
 const GUN_SCALE = 0.8;
+const GLIDE_LIFT = 1400; // 떨어지다 잡았을 때 떠오르는 가속(px/s²)
+const GLIDE_STOP = 0.28; // 흘러가다 목표 발판에 이만큼 가까워지면 옆으로는 멈춘다(rad)
+const RETURN_SPEED = 90; // 놓친 훅이 제자리로 돌아가는 빠르기(px/s)
 
 const { Clamp, Linear, Easing } = Phaser.Math;
 
 const angleTo = (from, to) => Math.atan2(to.y - from.y, to.x - from.x);
+
+// 블랙홀 기준 위치 사이의 거리(px)
+const distanceBetween = (a, b) =>
+  Math.hypot(2 * a.radius * Math.sin((a.angle - b.angle) / 2), a.radius - b.radius);
+
+// item을 goal 쪽으로 step(px)만큼 옮긴다.
+function moveToward(item, goal, step) {
+  const distance = distanceBetween(item, goal);
+  const t = distance > step ? step / distance : 1;
+  item.angle += (goal.angle - item.angle) * t;
+  item.radius += (goal.radius - item.radius) * t;
+}
+
+// 자석: 훅이 hand 쪽으로 끌려온다. 끌리는 정도(0~1)를 돌려주고, 범위 밖이면 0이다.
+function attract(item, hand, dt) {
+  const near = 1 - distanceBetween(item, hand) / MAGNET_RANGE;
+  if (near <= 0) return 0;
+  moveToward(item, hand, MAGNET_SPEED * (0.4 + 0.6 * near) * dt);
+  return near;
+}
 
 export class HookMoment {
   // spot: 훅이 떠 있는 곳 { angle, radius }, target: 끌려갈 발판
@@ -55,6 +78,8 @@ export class HookMoment {
     this.timeScale = 1;
     this.clock = 0;
     this.aimPath = null;
+    this.place = { ...this.spot }; // 떠 있는 훅의 지금 위치
+    this.pulled = 0; // 주인공에게 끌려오는 정도(0~1)
     this.blur = 0; // 테두리 블러가 들어온 정도(0~1)
     this.edgeBlur.set(0);
   }
@@ -84,20 +109,24 @@ export class HookMoment {
     return this.state === 'offered' && this.time > LINK_DELAY + LINK_TIME + PROMPT_DELAY;
   }
 
-  // 몸 중심이 여기 있으면 훅을 잡는지
-  touches(angle, centerRadius) {
-    if (this.state !== 'floating') return false;
-    const across = Math.sin((angle - this.spot.angle) / 2) * 2 * this.spot.radius;
-    return Math.hypot(across, centerRadius - this.spot.radius) <= CATCH_DISTANCE;
+  // 궤적 미리보기용. 날아가는 동안의 몸 중심 위치를 차례로 주면, 훅이 끌려와 잡히는 순간 true를 돌려준다.
+  foresee() {
+    if (this.state !== 'floating') return () => false;
+    const item = { ...this.place };
+    return (angle, radius, dt) => {
+      attract(item, { angle, radius }, dt);
+      return distanceBetween(item, { angle, radius }) <= CATCH_DISTANCE;
+    };
   }
 
   // 물리 스텝마다 부른다. 주인공을 직접 끌고 가는 동안에는 true를 돌려준다(물리를 건너뛴다).
-  step(player) {
+  // dt = 이번 스텝에 흐르는 게임 시간(초)
+  step(dt, player) {
     this.time += STEP;
     if (this.state === 'floating') {
-      if (player.alive && this.touches(player.angleAround, player.centerRadius)) this.catch(player);
+      this.float(dt, player);
     } else if (this.state === 'offered') {
-      if (player.alive) this.slow();
+      if (player.alive) this.slow(player);
     } else if (this.state === 'firing') {
       if (this.time >= FIRE_TIME) this.bite(player);
     } else if (this.state === 'pulling') {
@@ -106,17 +135,27 @@ export class HookMoment {
     return this.state === 'pulling';
   }
 
+  float(dt, player) {
+    const hand = { angle: player.angleAround, radius: player.centerRadius };
+    this.pulled = player.alive ? attract(this.place, hand, dt) : 0;
+    if (this.pulled === 0) moveToward(this.place, this.spot, RETURN_SPEED * dt);
+    else if (distanceBetween(this.place, hand) <= CATCH_DISTANCE) this.catch(player);
+  }
+
   catch(player) {
     this.enter('offered');
     this.linked = false; // 점선이 뻗기 시작했는지
-    const [slowest, fastest] = GLIDE_SPEED;
-    player.fallSpeed = -Clamp(-player.fallSpeed, slowest, fastest);
+    player.fallSpeed = Math.max(player.fallSpeed, -GLIDE_SPEED[1]);
     player.glide = GLIDE_GRAVITY; // 날아가던 기세 그대로 흘러간다
     player.setFlipX(false);
     playTone(this.scene, 'sine', 0.35, 520, 780, 0.07);
   }
 
-  slow() {
+  slow(player) {
+    if (this.time < SLOW_IN_TIME && player.fallSpeed > -GLIDE_SPEED[0]) {
+      player.fallSpeed = Math.max(player.fallSpeed - GLIDE_LIFT * STEP, -GLIDE_SPEED[0]);
+    }
+    if (this.target.start - player.angleAround < GLIDE_STOP) player.speedAround *= 0.97;
     this.timeScale = Linear(1, SLOW_SCALE, Easing.Sine.InOut(Clamp(this.time / SLOW_IN_TIME, 0, 1)));
     if (!this.linked && this.time >= LINK_DELAY) playTone(this.scene, 'triangle', 0.12, 900, 1400, 0.05);
     this.linked = this.time >= LINK_DELAY;
@@ -178,10 +217,16 @@ export class HookMoment {
   }
 
   drawItem(zoom, project) {
-    const at = project(this.spot.angle, this.spot.radius + 5 * Math.sin(this.clock * 2.2));
-    const size = (150 + 25 * Math.sin(this.clock * 3)) * zoom;
-    this.item.setPosition(at.x, at.y).setRotation(at.lean - 0.25).setScale(zoom * 1.1);
-    this.glow.setPosition(at.x, at.y).setDisplaySize(size, size).setAlpha(0.75);
+    // 끌려올수록 밝아지고 잘게 떨린다.
+    const { pulled } = this;
+    const at = project(this.place.angle, this.place.radius + 5 * Math.sin(this.clock * 2.2) * (1 - pulled));
+    const shiver = pulled > 0 ? 1 + 2.5 * pulled : 0;
+    const x = at.x + shiver * Math.sin(this.clock * 95);
+    const y = at.y + shiver * Math.sin(this.clock * 120 + 1);
+    const size = (150 + 25 * Math.sin(this.clock * 3) + 150 * pulled) * zoom;
+    const lean = at.lean - 0.25 + 0.05 * shiver * Math.sin(this.clock * 80);
+    this.item.setPosition(x, y).setRotation(lean).setScale(zoom * (1.1 + 0.15 * pulled));
+    this.glow.setPosition(x, y).setDisplaySize(size, size).setAlpha(0.75 + 0.25 * pulled);
   }
 
   drawGun(player, zoom, project) {

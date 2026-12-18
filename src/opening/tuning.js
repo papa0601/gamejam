@@ -10,10 +10,12 @@ export const SINK_SPEED = 2; // 처음 가라앉는 속도(px/s)
 export const SINK_RAMP = 6; // 작을수록 빨리 빨라진다(초)
 
 // 그래플링 훅
-export const CATCH_DISTANCE = 60; // 이만큼 가까우면 잡는다(px)
+export const MAGNET_RANGE = 220; // 주인공이 이만큼 가까워지면 훅이 끌려온다(px). 0이면 자석 없음
+export const MAGNET_SPEED = 420; // 끌려오는 빠르기(px/s). 가까울수록 이 값에 가까워진다
+export const CATCH_DISTANCE = 34; // 이만큼 가까우면 손에 잡힌다(px)
 export const SLOW_SCALE = 0.1; // 잡은 뒤의 시간 빠르기(1이 보통). 멈추지 않고 계속 이 속도로 흐른다
 export const SLOW_IN_TIME = 0.8; // 감속 시간(초). 길수록 날아가던 기세로 더 멀리 밀려가며 느려진다
-export const GLIDE_SPEED = [320, 420]; // 잡는 순간 솟는 속도의 최소, 최대(px/s). 약하게 잡아도 기세가 보이게
+export const GLIDE_SPEED = [200, 420]; // 잡은 뒤 솟는 속도의 최소, 최대(px/s). 떨어지다 잡아도 감속하는 동안 부드럽게 떠오른다
 export const GLIDE_GRAVITY = 0.4; // 잡은 뒤의 중력 비율. 작을수록 날아가던 방향으로 오래 흘러간다
 export const BLUR_STRENGTH = 9; // 화면 맨 가장자리가 흐려지는 폭(px). 0이면 블러 없음
 export const BLUR_START = 0.55; // 흐려지기 시작하는 곳(화면 가운데 0, 옆 끝 1). 작을수록 안쪽까지 흐리다
