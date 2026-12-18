@@ -12,10 +12,12 @@ export const CELL_GAIN = 0.5; // 차는 양(가득 = 1)
 export const CELL_BACK = 5; // 다시 나타나는 데 걸리는 시간(초)
 export const CELL_REACH = 42; // 몸 중심이 이만큼 가까우면 줍는다(px)
 
-// 고정 궤도 발판: 레일을 따라 일정한 속도로 돈다
-export const ORBIT_SPEED = 100; // 높이 700에서 도는 빠르기(px/s)
+// 파편 고리: 깊이 방향의 축을 두고 돈다. 앞쪽 절반에 있는 파편만 밟을 수 있다
+export const ORBIT_SPEED = 100; // 높이 700에서 앞을 지나는 평균 빠르기(px/s)
 export const ORBIT_FALLOFF = 0.8; // 블랙홀에서 멀수록 느려지는 정도. 0이면 어디서나 같다
-export const ORBIT_WARN = 1.3; // 레일 끝에서 사라지기 전에 깜빡이는 시간(초)
+export const ORBIT_WARN = 1.1; // 뒤로 돌아가기 전에 깜빡이는 시간(초)
+export const ORBIT_GAP = 150; // 앞을 지나는 파편 사이의 가장 큰 빈틈(px). 작을수록 파편이 많아진다
+export const ORBIT_RISE = 95; // 고리의 뒤쪽이 앞쪽보다 위로 보이는 높이(px)
 
 // 중력파: 물결이 지날 때마다 발판 사이가 좁아졌다 넓어진다
 export const WAVE_PERIOD = 5; // 한 번 좁아졌다 넓어지는 시간(초). 한 번 뛰면 1.2초쯤 떠 있으니 절반이 그보다 넉넉히 길어야 한다

@@ -1,58 +1,67 @@
 import * as Phaser from 'phaser';
 import { ORBITS } from '../rings.js';
-import { ORBIT_FALLOFF, ORBIT_SPEED, ORBIT_WARN } from './tuning.js';
+import { ORBIT_FALLOFF, ORBIT_RISE, ORBIT_SPEED, ORBIT_WARN } from './tuning.js';
 
-const RAIL_COLOR = 0xffd98a;
-const LEAVE_COLOR = 0xff7a66; // 곧 레일 끝에서 사라진다
-const RAIL_DEPTH = 20; // 발판 윗면에서 레일까지(px)
-const TIE_EVERY = 46; // 레일 눈금의 간격(px)
-const SEEN = 1.7; // 주인공에게서 이 각도 안에 있는 레일만 그린다(rad)
+const GLOW = 0xffd98a;
+const LEAVE = 0xff7a66; // 곧 뒤로 돌아간다
+const BACK = 0x6f7fa8;
+const DUST = 90; // 고리 하나에 흐르는 먼지의 수
+const SEEN = 1.7; // 주인공에게서 이 각도 안에 있는 고리만 그린다(rad)
 const { Wrap } = Phaser.Math.Angle;
+const TAU = Math.PI * 2;
 
-// 그 높이의 궤도가 도는 빠르기(px/s). 블랙홀에 가까울수록 빠르다.
+// 그 높이의 고리가 도는 빠르기(px/s). 블랙홀에 가까울수록 빠르다.
 const speedAt = (radius) => ORBIT_SPEED * (700 / radius) ** ORBIT_FALLOFF;
 
-// 고정 궤도 발판. 레일을 따라 일정한 속도로 오른쪽으로 돌고, 레일 끝에서 사라졌다가 처음에서 다시 나온다.
-// 간격이 일정해서 기다리면 늘 다음 발판이 온다. 중력건으로는 잡히지 않는다.
+// 파편 고리: 화면 깊이 방향의 축을 두고 도는 파편들. 앞쪽 절반은 오른쪽으로 지나가며 밟을 수 있고,
+// 끝에서 뒤로 돌아가 작고 어둡게 되돌아온다. 뒤에 있는 동안에는 밟히지도 잡히지도 않는다.
+// 고리 위의 자리 turn(rad): 0 = 맨 앞 가운데, ±π/2 = 양 끝, π = 맨 뒤 가운데
 export class Orbits {
-  // world: 원점이 블랙홀 중심인 컨테이너. 발판보다 먼저 만들어야 레일이 발판 뒤에 그려진다
+  // world: 원점이 블랙홀 중심인 컨테이너. 발판보다 먼저 만들어야 고리가 발판 뒤에 그려진다
   constructor(scene, world) {
     this.art = scene.add.graphics();
     world.add(this.art);
     for (const orbit of ORBITS) {
-      orbit.speed = speedAt(orbit.radius) * orbit.rush;
+      orbit.spin = (Math.PI * speedAt(orbit.radius) * orbit.rush) / orbit.span; // 도는 빠르기(rad/s). 앞을 지나는 평균 빠르기가 speedAt이 된다
       orbit.cars.forEach((car, i) => {
-        car.drift = orbit.speed;
-        car.path = (ahead) => this.angleAt(orbit, i, this.time + ahead);
+        const turn = (ahead) => this.turn(orbit, i, this.time + ahead);
+        car.path = (ahead) => this.angleAt(orbit, turn(ahead));
+        car.behindIn = (ahead) => Math.cos(turn(ahead)) < 0;
       });
+      orbit.dust = Array.from({ length: DUST }, () => ({ turn: Math.random() * TAU, off: Math.random() ** 2 * 26 - 8, size: 1 + Math.random() * 2.2 }));
     }
     this.reset();
   }
 
   reset() {
     this.time = 0;
+    for (const orbit of ORBITS) this.place(orbit);
   }
 
-  // 레일 처음에서 발판 왼쪽 끝까지(px)
-  along({ speed, every, cars }, i, time) {
-    return (i * every + speed * time) % (cars.length * every);
+  turn({ spin, cars }, i, time) {
+    return Phaser.Math.Wrap(spin * time + (i * TAU) / cars.length, -Math.PI, Math.PI);
   }
 
-  angleAt(orbit, i, time) {
-    return orbit.start + (this.along(orbit, i, time) + orbit.long / 2) / orbit.radius;
+  angleAt({ middle, span, radius }, turn) {
+    return middle + (Math.sin(turn) * span) / 2 / radius;
+  }
+
+  place(orbit) {
+    orbit.cars.forEach((car, i) => {
+      const turn = this.turn(orbit, i, this.time);
+      const { spin, span } = orbit;
+      car.moveTo(this.angleAt(orbit, turn));
+      car.behind = Math.cos(turn) < 0;
+      car.depth = Math.max(0, -Math.cos(turn)); // 뒤로 물러난 정도(0~1)
+      car.drift = car.behind ? 0 : (spin * span * Math.cos(turn)) / 2;
+      car.leaving = (Math.PI / 2 - turn) / spin; // 뒤로 돌아갈 때까지 남은 시간(초)
+    });
   }
 
   // 발판들이 움직이기 전에 물리 스텝마다 부른다.
   step(dt) {
-    const before = this.time;
     this.time += dt;
-    for (const orbit of ORBITS) {
-      orbit.cars.forEach((car, i) => {
-        const restarted = this.along(orbit, i, this.time) < this.along(orbit, i, before);
-        car.moveTo(this.angleAt(orbit, i, this.time));
-        if (restarted) car.moved.angle = 0; // 위에 선 주인공은 레일 끝에 남는다
-      });
-    }
+    for (const orbit of ORBITS) this.place(orbit);
   }
 
   draw(player, zoom) {
@@ -60,42 +69,40 @@ export class Orbits {
     art.clear();
     for (const orbit of ORBITS) {
       const cars = orbit.cars.filter((car) => car.radius !== Infinity && car.collapsing === 0);
-      const middle = orbit.start + orbit.length / 2 / orbit.radius;
-      if (cars.length === 0 || Math.abs(Wrap(middle - player.angleAround)) > SEEN) continue;
-      this.drawRail(orbit, zoom);
-      for (const car of cars) this.drawClamps(orbit, car, orbit.cars.indexOf(car), zoom);
+      if (cars.length === 0 || Math.abs(Wrap(orbit.middle - player.angleAround)) > SEEN) continue;
+      this.drawRing(orbit, zoom);
+      for (const car of cars) if (!car.behind) this.drawEdge(car);
     }
   }
 
-  // 희미한 궤도선. 눈금은 발판과 같은 빠르기로 흐른다.
-  drawRail({ start, length, radius, speed }, zoom) {
+  // 고리 위의 자리 → 세상 좌표. out = 고리에서 바깥으로 벗어난 거리(px)
+  spot(orbit, turn, out = 0) {
+    const angle = this.angleAt({ ...orbit, span: orbit.span + orbit.long }, turn);
+    const radius = orbit.radius - 12 + out + ORBIT_RISE * Math.max(0, -Math.cos(turn));
+    return { x: Math.sin(angle) * radius, y: -Math.cos(angle) * radius };
+  }
+
+  // 기울어진 고리와 그 위를 같은 빠르기로 흐르는 먼지. 앞은 밝고 크고, 뒤는 어둡고 작다.
+  drawRing(orbit, zoom) {
     const { art } = this;
-    const rail = radius - RAIL_DEPTH;
-    const at = (x) => start + x / radius - Math.PI / 2;
-    art.lineStyle(2 / zoom, RAIL_COLOR, 0.38).beginPath().arc(0, 0, rail, at(0), at(length)).strokePath();
-    for (let x = (speed * this.time) % TIE_EVERY; x < length; x += TIE_EVERY) this.mark(at(x), rail - 5, rail + 5, 1.5 / zoom, RAIL_COLOR, 0.3);
-    for (const x of [0, length]) this.mark(at(x), rail - 12, rail + 12, 3 / zoom, RAIL_COLOR, 0.6);
-  }
-
-  // 발판을 레일에 문 집게. 곧 사라질 발판은 깜빡인다.
-  drawClamps(orbit, car, i, zoom) {
-    const left = (orbit.cars.length * orbit.every - this.along(orbit, i, this.time)) / orbit.speed;
-    const leaving = left < ORBIT_WARN;
-    const color = leaving ? LEAVE_COLOR : RAIL_COLOR;
-    const blink = leaving ? 0.35 + 0.65 * Math.sin((ORBIT_WARN - left) * 16) ** 2 : 1;
-    const half = car.length / 2;
-    const at = (x) => car.angle + x / car.radius - Math.PI / 2;
-    for (const x of [-half * 0.6, half * 0.6]) {
-      this.mark(at(x), car.radius - RAIL_DEPTH - 5, car.radius - 4, 7, color, 0.9 * blink);
-      this.mark(at(x - 8), car.radius - RAIL_DEPTH, car.radius - RAIL_DEPTH + 4, 9, color, 0.9 * blink);
-      this.mark(at(x + 8), car.radius - RAIL_DEPTH, car.radius - RAIL_DEPTH + 4, 9, color, 0.9 * blink);
+    const half = (from) => Array.from({ length: 33 }, (_, i) => this.spot(orbit, from + (i / 32) * Math.PI));
+    art.lineStyle(1.5 / zoom, BACK, 0.35).strokePoints(half(Math.PI / 2));
+    art.lineStyle(2 / zoom, GLOW, 0.22).strokePoints(half(-Math.PI / 2));
+    for (const { turn, off, size } of orbit.dust) {
+      const now = turn + orbit.spin * this.time;
+      const near = (1 + Math.cos(now)) / 2;
+      const { x, y } = this.spot(orbit, now, off);
+      art.fillStyle(near > 0.5 ? GLOW : BACK, 0.2 + 0.5 * near).fillCircle(x, y, size * (0.6 + 0.7 * near));
     }
-    this.art.lineStyle(3, color, 0.85 * blink).beginPath().arc(0, 0, car.radius + 2, at(-half), at(half)).strokePath();
   }
 
-  // 중심에서 뻗는 방향의 짧은 선. angle은 Phaser의 각도(오른쪽이 0)
-  mark(angle, from, to, width, color, alpha) {
-    const [x, y] = [Math.cos(angle), Math.sin(angle)];
-    this.art.lineStyle(width, color, alpha).lineBetween(x * from, y * from, x * to, y * to);
+  // 밟을 수 있는 파편의 윗면. 앞으로 나오면서 켜지고, 뒤로 돌아가기 전에 깜빡인다.
+  drawEdge(car) {
+    const leaving = car.leaving < ORBIT_WARN;
+    const blink = leaving ? 0.35 + 0.65 * Math.sin((ORBIT_WARN - car.leaving) * 14) ** 2 : 1;
+    const half = car.length / 2 / car.radius;
+    const from = car.angle - Math.PI / 2 - half;
+    this.art.lineStyle(9, leaving ? LEAVE : GLOW, 0.16 * blink).beginPath().arc(0, 0, car.radius + 1, from, from + half * 2).strokePath();
+    this.art.lineStyle(3, leaving ? LEAVE : GLOW, 0.9 * blink).beginPath().arc(0, 0, car.radius + 2, from, from + half * 2).strokePath();
   }
 }

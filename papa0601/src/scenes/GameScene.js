@@ -14,6 +14,7 @@ import { Cells } from '../gimmicks/Cells.js';
 import { Chips } from '../gimmicks/Chips.js';
 import { Lab } from '../gimmicks/Lab.js';
 import { Orbits } from '../gimmicks/Orbit.js';
+import { ORBIT_RISE } from '../gimmicks/tuning.js';
 import { Shelters } from '../gimmicks/Shelter.js';
 import { speedToReach } from '../gravity.js';
 import { GravityGun } from '../gravitygun/GravityGun.js';
@@ -46,6 +47,7 @@ const LOUD_FALL = 700; // 이 빠르기로 내려앉으면 착지 소리가 가�
 const WARM_LIGHT = 0xff9a4a; // 블랙홀이 비추는 빛
 const COOL_LIGHT = 0xa9d4ff; // 주인공 둘레의 빛
 const DANGER_TINT = 0xff7060; // 위험할 때 몸에 입히는 색
+const BACK_TINT = 0x7d8bb5; // 파편 고리의 뒤쪽
 const DANGER_LIGHT = 0xff5040; // 삼켜지기 직전
 
 export class GameScene extends Phaser.Scene {
@@ -428,6 +430,7 @@ export class GameScene extends Phaser.Scene {
       let left = -built / 2;
       placed = pieces.map(({ sheet, frame, width, origin }) => {
         const image = this.add.image(0, 0, sheet, frame).setOrigin(origin.x, origin.y).setScale(scale);
+        image.home = scale;
         holder.add(image);
         const offset = left + (width * scale) / 2; // 발판 가운데에서 조각 가운데까지(px)
         left += width * scale;
@@ -447,14 +450,17 @@ export class GameScene extends Phaser.Scene {
       for (let i = 1; i < platform.mass; i++) add('join-seam', 0, JOIN_SEAM, (i / platform.mass - 0.5) * built);
     };
     return () => {
-      const { angle, radius } = platform;
+      const { angle, depth } = platform;
+      const radius = platform.radius + ORBIT_RISE * depth;
+      const near = 1 - 0.45 * depth; // 고리 뒤쪽의 파편은 작고 어둡다
       if (built !== platform.length) build();
       for (const { image, offset, seam } of placed) {
         if (seam) image.setFrame(Math.floor(this.clock * 4.5) % 2);
         image.setVisible(radius !== Infinity);
         if (!image.visible) continue;
-        const middle = angle + offset / radius;
+        const middle = angle + (offset * near) / radius;
         image.setPosition(Math.sin(middle) * radius, -Math.cos(middle) * radius).setRotation(middle);
+        if (platform.path) image.setScale(image.home * near).setAlpha(depth > 0 ? 0.75 - 0.3 * depth : 1).setTint(depth > 0 ? BACK_TINT : 0xffffff);
       }
     };
   }

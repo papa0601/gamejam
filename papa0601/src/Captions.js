@@ -5,7 +5,7 @@ const FADE_TIME = 0.5;
 
 // 기믹이 처음 나오는 안전한 발판에 내려앉으면 뜨는 짧은 안내
 const CAPTIONS = {
-  ledge: { name: '궤도 발판', line: '레일을 따라 돕니다. 블랙홀에 가까운 궤도일수록 빠릅니다', color: '#ffd98a' },
+  ledge: { name: '파편 고리', line: '앞으로 나온 파편만 밟을 수 있습니다. 깜빡이면 곧 뒤로 돌아갑니다', color: '#ffd98a' },
   blockA: { name: '에너지 셀', line: '지나가면 중력건 에너지가 찹니다. 잠시 뒤 다시 나타납니다', color: '#34e9ed' },
   shelterA: { name: '조석 쉘터', line: 'S를 누른 채 낮은 터널을 지나면, 나올 때 튀어 오릅니다', color: '#82f6f4' },
   blockC: { name: '조각 합치기', line: '틈 아래의 조각을 끌어 올려 합치세요. 그 끝에서 뛰면 중력건이 건너편에 닿습니다', color: '#8ff3c8' },
