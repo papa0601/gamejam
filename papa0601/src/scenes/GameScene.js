@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { choosePieces, loadAssets } from '../assets.js';
+import { JOIN_ENDS, JOIN_SEAM, choosePieces, loadAssets } from '../assets.js';
 import { Ambience } from '../Ambience.js';
 import { Captions } from '../Captions.js';
 import { BackgroundDebris } from '../BackgroundDebris.js';
@@ -428,11 +428,24 @@ export class GameScene extends Phaser.Scene {
         left += width * scale;
         return { image, offset };
       });
+      if (weight === 'light') fit();
+    };
+    // 가벼운 조각의 양 끝 부품과, 합쳐진 곳마다의 이음매
+    const fit = () => {
+      const add = (sheet, frame, origin, offset) => {
+        const image = this.add.image(0, 0, sheet, frame).setOrigin(origin.x, origin.y);
+        holder.add(image);
+        placed.push({ image, offset, seam: sheet === 'join-seam' });
+      };
+      add('join-ends', 0, JOIN_ENDS[0], -built / 2);
+      add('join-ends', 1, JOIN_ENDS[1], built / 2);
+      for (let i = 1; i < platform.mass; i++) add('join-seam', 0, JOIN_SEAM, (i / platform.mass - 0.5) * built);
     };
     return () => {
       const { angle, radius } = platform;
       if (built !== platform.length) build();
-      for (const { image, offset } of placed) {
+      for (const { image, offset, seam } of placed) {
+        if (seam) image.setFrame(Math.floor(this.clock * 4.5) % 2);
         image.setVisible(radius !== Infinity);
         if (!image.visible) continue;
         const middle = angle + offset / radius;

@@ -34,6 +34,5 @@ export const SHELTER_TUBE = [-240, -60]; // 터널이 놓인 곳. 쉘터 오른�
 export const SHELTER_ROOM = 40; // 바닥에서 천장까지(px). 늘어난 키보다는 낮고 웅크린 키보다는 높아야 한다
 export const SHELTER_ROOF = 62; // 바닥에서 지붕 윗면까지(px)
 export const CROUCH_PACE = 0.4; // 웅크렸을 때 걷는 빠르기(달리기의 비율)
-export const CROUCH_SIZE = 0.55; // 웅크린 키의 비율
 export const PRESS_TIME = 2.4; // 힘이 가득 찰 때까지의 시간(초). 곧장 지나가면 3분의 2쯤 찬다
 export const SNAP_REACH = [180, 480]; // 튀어 오르는 높이, 쉘터에서부터(px). [힘이 없을 때, 가득 찼을 때]

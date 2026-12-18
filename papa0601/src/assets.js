@@ -4,10 +4,15 @@ export function loadAssets(scene) {
   scene.load.setPath('assets');
   scene.load.spritesheet('walk', 'researcher_walk.png', { frameWidth: 64, frameHeight: 96 }); // 걷기 8장
   scene.load.spritesheet('jump', 'researcher_jump.png', { frameWidth: 64, frameHeight: 96 }); // 서기와 점프 12장
+  scene.load.spritesheet('crouch', 'researcher_crouch_walk.png', { frameWidth: 64, frameHeight: 96 }); // 웅크려 걷기 6장
   scene.load.spritesheet('debris', 'debris.png', { frameWidth: 40, frameHeight: 36 }); // 작은 것 4개, 큰 것 8개
   scene.load.spritesheet('platforms', 'platforms.png', { frameWidth: 96, frameHeight: 24 });
   scene.load.spritesheet('platforms-light', 'platforms_light.png', { frameWidth: 96, frameHeight: 24 }); // 가벼운 발판 3종
   scene.load.spritesheet('platforms-heavy', 'platforms_heavy.png', { frameWidth: 96, frameHeight: 40 }); // 무거운 발판 왼쪽, 가운데, 오른쪽
+  scene.load.spritesheet('join-ends', 'platform_join_ends.png', { frameWidth: 16, frameHeight: 20 }); // 가벼운 조각의 왼쪽 끝, 오른쪽 끝
+  scene.load.spritesheet('join-seam', 'platform_join_seam.png', { frameWidth: 24, frameHeight: 20 }); // 합쳐진 이음매 2장
+  scene.load.spritesheet('energy-cell', 'energy_cell.png', { frameWidth: 24, frameHeight: 24 }); // 3장
+  scene.load.image('shelter-tunnel', 'shelter_tunnel.png'); // 안쪽 180×40, 바깥 200×62
   scene.load.image('gravity-item', 'gravity_item.png'); // 떠 있는 중력건
   scene.load.image('gravity-body', 'gravity_body.png'); // 손에 든 중력건
   scene.load.image('gravity-body-active', 'gravity_body_active.png'); // 힘을 쓰는 동안
@@ -44,6 +49,10 @@ const truss = plain(2, 58);
 const harvester = plain(3, 60);
 const corridor = plain(4, 80);
 const bridge = plain(5, 80);
+
+// 가벼운 조각에 덧대는 부품. origin = 발판 윗면의 끝이나 이음매에 맞출 곳(비율)
+export const JOIN_ENDS = [{ x: 6 / 16, y: 2 / 20 }, { x: 9 / 16, y: 2 / 20 }]; // 왼쪽, 오른쪽
+export const JOIN_SEAM = { x: 12 / 24, y: 2 / 20 };
 
 // 발판에 이어 붙일 조각들. 무게마다 그림이 다르다. 길이 차이가 가장 작은 조합을 고르고, 같으면 돌아가며 쓴다.
 const LAYOUTS = {

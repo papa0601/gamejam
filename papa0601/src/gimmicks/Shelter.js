@@ -15,7 +15,7 @@ const OPEN_COLOR = 0x82f6f4; // 들어갈 수 있다
 const SHUT_COLOR = 0xff7a66; // 키가 커서 못 들어간다
 const PRESS_COLOR = 0xa98bff; // 모인 힘
 const SINK_COLOR = 0xff3b2e; // 가라앉는 중
-const INSIDE_COLOR = 0x0a1020;
+const TUNNEL = { width: 200, height: 62, slice: 20 }; // 터널 그림(px). 휘어진 바닥에 맞게 slice씩 잘라 세운다
 
 // 맵에 있는 쉘터 전부
 export class Shelters {
@@ -66,6 +66,12 @@ class Shelter {
     this.scene = scene;
     this.floor = floor;
     this.roof = roof;
+    this.glow = scene.add.graphics();
+    const texture = scene.textures.get('shelter-tunnel');
+    this.tunnel = Array.from({ length: TUNNEL.width / TUNNEL.slice }, (_, i) => {
+      if (!texture.has(`slice${i}`)) texture.add(`slice${i}`, 0, i * TUNNEL.slice, 0, TUNNEL.slice, TUNNEL.height);
+      return { image: scene.add.image(0, 0, 'shelter-tunnel', `slice${i}`).setOrigin(0.5, 1), x: (i + 0.5) * TUNNEL.slice - TUNNEL.width / 2 };
+    });
     this.art = scene.add.graphics();
     this.reset();
   }
@@ -144,7 +150,10 @@ class Shelter {
   draw(player, zoom, project) {
     const { art, floor } = this;
     art.clear();
-    if (floor.radius === Infinity || floor.collapsing > 0) return;
+    this.glow.clear();
+    const shown = floor.radius !== Infinity && floor.collapsing === 0;
+    for (const { image } of this.tunnel) image.setVisible(shown);
+    if (!shown) return;
 
     const now = this.scene.time.now / 1000;
     const point = (x, height) => project(floor.end + x / floor.radius, floor.radius + height);
@@ -156,8 +165,11 @@ class Shelter {
 
     // 터널 둘레의 빛. 멀리서도 눈에 띄게 한다
     const frame = [...line(0), ...line(SHELTER_ROOM).reverse()];
-    art.lineStyle(16 * zoom, OPEN_COLOR, 0.08 + 0.12 * pulse).strokePoints(frame, true);
-    art.fillStyle(INSIDE_COLOR, 0.85).fillPoints(frame, true);
+    this.glow.lineStyle(22 * zoom, OPEN_COLOR, 0.08 + 0.12 * pulse).strokePoints(frame, true);
+    for (const { image, x } of this.tunnel) {
+      const spot = point((left + right) / 2 + x, 0);
+      image.setPosition(spot.x, spot.y).setRotation(spot.lean).setScale(zoom * 1.03, zoom); // 조각 사이가 벌어지지 않게 조금 넓힌다
+    }
 
     // 모인 힘: 천장에서 바닥으로 짓누르는 빛
     const glow = this.press * (0.75 + 0.25 * Math.sin(now * 20));

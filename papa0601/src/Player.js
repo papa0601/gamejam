@@ -1,13 +1,13 @@
 import * as Phaser from 'phaser';
 import { tidalStretch, tidalWidth } from './gimmicks/tidal.js';
-import { CROUCH_SIZE } from './gimmicks/tuning.js';
 import { JUMP_BUFFER_TIME, centerRadius, launchBody, stepBody } from './physics.js';
 
 export const PLAYER_SCALE = 0.5; // 그림 크기. 충돌 크기(physics.js의 BODY_*)와는 따로다
 const FEET = 95 / 96; // 그림에서 발바닥 높이(비율)
 const STRIDE = 20; // 걷기 그림 한 장마다 나아가는 거리(px)
+const CROUCH_STRIDE = 13; // 웅크려 걷는 그림 한 장마다
 // 'jump' 시트의 프레임
-const POSE = { idle: 0, crouch: 2, pushOff: 3, rise: 4, tuck: 5, apex: 6, fall: 7 };
+const POSE = { idle: 0, crouch: 2, pushOff: 3, rise: 4, tuck: 5, apex: 6, fall: 8 };
 const LANDING = [[0.06, 9], [0.15, 10], [0.26, 11]]; // [착지 후 이 시간까지(초), 프레임]
 const PUSH_OFF_TIME = 0.06;
 
@@ -53,7 +53,7 @@ export class Player extends Phaser.GameObjects.Sprite {
     this.diving = false; // Booster가 정한다
     this.locked = false; // 연출 중이라 조작할 수 없는지. Opening이 정한다
     this.crouching = false;
-    this.squat = 1; // 웅크려서 낮아진 키의 비율
+    this.squat = 0; // 웅크린 정도(0~1)
     this.glide = null; // 기세대로 흘러가거나 끌려가는 동안의 중력 비율
     this.tilt = 0; // 쓰러져 있을 때 기우는 각도(rad)
     this.standingOn = null;
@@ -77,25 +77,26 @@ export class Player extends Phaser.GameObjects.Sprite {
 
   step(dt, holeSize) {
     const { controls, grounded } = this;
-    this.squat += ((this.crouching ? CROUCH_SIZE : 1) - this.squat) * (1 - Math.exp(-16 * dt));
+    this.squat += (Number(this.crouching) - this.squat) * (1 - Math.exp(-16 * dt));
     stepBody(this, dt, holeSize, controls);
     if (controls.direction !== 0) this.setFlipX(controls.direction < 0);
     this.walked += Math.abs(this.speedAround) * dt;
     this.inPose = this.grounded === grounded ? this.inPose + dt : 0;
   }
 
-  // 그릴 때 곱하는 비율. 블랙홀에 가까울수록 길고 가늘어지고, 웅크리면 낮고 넓어진다.
+  // 그릴 때 곱하는 비율. 블랙홀에 가까울수록 길고 가늘어지고, 웅크리면 원래 크기로 돌아와 낮은 천장 아래로 들어간다.
   shape(holeSize) {
     const tide = 1 + (tidalStretch(this.centerRadius - holeSize) - 1) * Math.cos(this.tilt) ** 2; // 누워 있을 때는 늘어나지 않는다
     return {
-      x: this.stretch.x * tidalWidth(tide) * (1 + (1 - this.squat) * 0.3),
-      y: this.stretch.y * tide * this.squat,
+      x: this.stretch.x * Phaser.Math.Linear(tidalWidth(tide), 1, this.squat),
+      y: this.stretch.y * Phaser.Math.Linear(tide, 1, this.squat),
     };
   }
 
   // 지금 움직임에 맞는 그림을 고른다. braced: 부스트 직전에 웅크린 순간
   updatePose(braced) {
-    if (braced || this.crouching) this.setTexture('jump', POSE.crouch);
+    if (braced) this.setTexture('jump', POSE.crouch);
+    else if (this.crouching) this.setTexture('crouch', Math.floor(this.walked / CROUCH_STRIDE) % 6);
     else if (!this.grounded) this.setTexture('jump', this.airPose());
     else if (Math.abs(this.speedAround) > 20) this.setTexture('walk', Math.floor(this.walked / STRIDE) % 8);
     else this.setTexture('jump', LANDING.find(([until]) => this.inPose < until)?.[1] ?? POSE.idle);
