@@ -21,6 +21,8 @@ export class Opening {
     this.gunPlatform = findPlatform('beyond');
     this.pickup = new GunMoment(scene, GUN_SPOT, this.gunPlatform);
     this.prompt = new KeyPrompt(scene);
+    this.holdPrompt = new KeyPrompt(scene, null, true);
+    this.beforeLedge = findPlatform('stepA2'); // 여기서는 꾹 눌러 뛰어야 다음 발판에 오른다
     this.cursor = new CursorDemo(scene);
     this.anyKey = false;
     scene.input.keyboard.on('keydown', () => (this.anyKey = true));
@@ -31,6 +33,7 @@ export class Opening {
   begin() {
     this.checkpoint = this.wreck;
     this.waking = 0; // 눈뜨기 시작하고 지난 시간(초). 다 일어나면 null
+    this.climbed = false; // 꾹 눌러 높은 발판에 올라 봤는지
     this.learned = false; // 펜로즈로 첫 발판에 올라섰는지
     this.pickup.reset();
   }
@@ -89,6 +92,7 @@ export class Opening {
     player.locked = this.waking !== null || this.pickup.busy;
 
     const platform = player.grounded && player.standingOn;
+    this.climbed ||= PLATFORMS.indexOf(platform) > PLATFORMS.indexOf(this.beforeLedge);
     // 다시 시작할 곳은 가장 멀리 간 발판이다. 가벼운 발판은 잔해가 없어 다시 오를 수 없으므로 뺀다.
     if (platform && platform.weight !== 'light' && !platform.stone && PLATFORMS.indexOf(platform) > PLATFORMS.indexOf(this.checkpoint)) {
       this.checkpoint = platform;
@@ -128,5 +132,7 @@ export class Opening {
     const teach = !this.learned && booster.preview && booster.closeness(player) > PROMPT_CLOSENESS;
     const beside = project(player.angleAround, player.centerRadius);
     this.prompt.draw(dt, teach ? { x: beside.x + 84 * zoom, y: beside.y - 8 } : null, PENROSE_COLOR);
+    const high = !this.climbed && player.grounded && player.standingOn === this.beforeLedge && alive;
+    this.holdPrompt.draw(dt, high ? { x: beside.x, y: beside.y - 64 * zoom } : null, GUN_COLOR);
   }
 }

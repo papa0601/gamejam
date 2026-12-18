@@ -22,14 +22,14 @@ const ROUTE = [
   { name: 'first', radius: 460, after: 33, width: 29 },
   { name: 'stepA1', radius: 475, gap: 80, long: 120, step: true },
   { name: 'stepA2', radius: 505, gap: 100, long: 100, step: true },
-  { name: 'stepA3', radius: 530, gap: 115, long: 90, step: true },
-  { name: 'second', radius: 540, gap: 120, long: 230, part: [-28] }, // 점프로는 닿지 않는 틈
+  { name: 'stepA3', radius: 605, gap: 80, long: 90, step: true }, // 꾹 눌러 뛰어야 오른다
+  { name: 'second', radius: 540, gap: 140, long: 230, part: [-28] }, // 점프로는 닿지 않는 틈
   { name: 'ledge', radius: 600, after: 38, width: 24 },
   { name: 'stepB1', radius: 635, gap: 130, long: 90, step: true },
   { name: 'stepB2', radius: 590, gap: 165, long: 80, step: true },
   { name: 'stepB3', radius: 620, gap: 140, long: 80, step: true },
   { name: 'third', radius: 610, gap: 150, long: 300 }, // 여기서 길이 끊긴다. 솟는 길에 중력건이 떠 있다(GUN_SPOT)
-  { name: 'perchA', radius: 690, gap: -250, long: 80, part: [-40], aside: true, step: true }, // 부품을 주우러 올라갔다 온다
+  { name: 'perchA', radius: 720, gap: -250, long: 80, part: [-40], aside: true, step: true }, // 부품을 주우러 올라갔다 온다
 
   // 2. 중력건: 펜로즈로 솟아도 모자란 만큼을 당긴다
   { name: 'beyond', radius: 780, after: 72, width: 17.5, part: [-15] }, // 총 없이는 왼쪽 끝에 살짝 못 미친다
@@ -62,7 +62,7 @@ const ROUTE = [
   // 4. 중력파. 배우기: 아래에 그물 발판이 있어 떨어져도 다시 올라온다
   { name: 'blockC', radius: 1170, after: 13, width: 17.4, weight: 'heavy' },
   { name: 'waveA', radius: 1190, gap: 170, long: 170, wave: true, step: true },
-  { name: 'netA', radius: 1075, gap: -440, long: 730, aside: true, step: true },
+  { name: 'netA', radius: 1060, gap: -440, long: 730, aside: true, step: true },
   { name: 'blockW', radius: 1205, gap: 330, long: 260 },
   //    시험: 그물이 없고, 떨어지면 blockW부터 다시 건넌다
   { name: 'waveB', radius: 1225, gap: 175, long: 130, wave: true, step: true },
@@ -70,7 +70,7 @@ const ROUTE = [
   { name: 'waveC', radius: 1230, gap: 190, long: 120, wave: true, step: true },
   { name: 'waveD', radius: 1250, gap: 170, long: 130, wave: true, step: true },
   { name: 'blockX', radius: 1250, gap: 335, long: 270 },
-  { name: 'perchX', radius: 1335, gap: -230, long: 80, part: [-40], aside: true, step: true },
+  { name: 'perchX', radius: 1360, gap: -230, long: 80, part: [-40], aside: true, step: true },
   //    조합: 펜로즈로 솟아 움직이는 발판을 중력건으로 잡는다
   { name: 'waveE', radius: 1270, after: 57, width: 11, wave: true, step: true },
   { name: 'stepF2', radius: 1300, gap: 335, long: 80, step: true },

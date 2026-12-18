@@ -6,9 +6,10 @@ const DEPTH = 5; // 키가 눌리는 깊이(px)
 const CYCLE = 0.85; // 한 번 누르는 주기(초)
 
 export class KeyPrompt {
-  // letter: 글자 키면 그 글자(누르고 있는 모습으로 나온다), 없으면 스페이스바
-  constructor(scene, letter) {
+  // letter: 글자 키면 그 글자, 없으면 스페이스바. held: 톡 누르지 않고 누르고 있는 모습으로 보여 준다
+  constructor(scene, letter, held = Boolean(letter)) {
     this.graphics = scene.add.graphics();
+    this.held = held;
     this.letter = letter && scene.add.text(0, 0, letter, { fontFamily: 'monospace', fontSize: 18, fontStyle: 'bold', color: '#0e1f3e' }).setOrigin(0.5);
     this.time = 0;
   }
@@ -24,7 +25,7 @@ export class KeyPrompt {
     const { x, y } = spot;
 
     const phase = (this.time % CYCLE) / CYCLE;
-    const pressed = phase > 0.5 && phase < (this.letter ? 0.97 : 0.75);
+    const pressed = phase > 0.5 && phase < (this.held ? 0.97 : 0.75);
     graphics.setAlpha(Math.min(1, this.time / 0.12));
 
     const left = Math.round(x - width / 2);

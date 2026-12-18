@@ -67,6 +67,16 @@ export class GameScene extends Phaser.Scene {
     this.impact = new Impact(this);
     this.addShader('BlackHole', blackHoleShader); // 발판보다 앞
     this.createDust();
+    this.jet = this.add.particles(0, 0, 'glow', {
+      emitting: false,
+      lifespan: { min: 160, max: 300 },
+      speed: { min: 10, max: 50 },
+      scale: { start: 0.16, end: 0 },
+      alpha: { start: 0.8, end: 0 },
+      tint: COOL_LIGHT,
+      blendMode: Phaser.BlendModes.ADD,
+    });
+    this.world.add(this.jet);
 
     this.playerGlow = this.add
       .image(0, 0, 'glow')
@@ -103,7 +113,7 @@ export class GameScene extends Phaser.Scene {
     }
     const { timeScale } = this.opening;
     this.clock += (delta / 1000) * timeScale;
-    for (const emitter of [this.dust, this.booster.sparks, this.booster.streaks]) emitter.timeScale = timeScale;
+    for (const emitter of [this.dust, this.jet, this.booster.sparks, this.booster.streaks]) emitter.timeScale = timeScale;
     this.placeWorld(delta / 1000);
     this.player.updatePose(this.impact.freeze > 0);
     this.boostFx.draw((delta / 1000) * timeScale, this.booster, this.player, this.player.shape(this.hole.size));
@@ -140,6 +150,7 @@ export class GameScene extends Phaser.Scene {
     if (player.alive && !carried) {
       this.shelters.before(player);
       player.step(dt, this.hole.size);
+      if (player.jumpHold > 0 && player.controls.jumpHeld) this.puff();
       const snap = this.shelters.after(dt, player, this.hole.size);
       if (snap) {
         const boost = { kind: 'penrose', power: 0.4 + 0.6 * snap.power };
@@ -166,6 +177,12 @@ export class GameScene extends Phaser.Scene {
     const running = !player.launched && !player.flung && !booster.held && !this.hole.active;
     view.close += (Number(running) - view.close) * (1 - Math.exp(-CLOSE_FOLLOW * STEP));
     if (player.alive) view.radius += (player.radius - view.radius) * (1 - Math.exp(-ZOOM_FOLLOW * STEP));
+  }
+
+  // 점프를 누르고 있는 동안 발밑에서 나오는 분사. 오래 누를수록 높이 뛴다는 것을 보여 준다.
+  puff() {
+    const { angleAround, radius } = this.player;
+    this.jet.emitParticleAt(Math.sin(angleAround) * radius, -Math.cos(angleAround) * radius, 2);
   }
 
   stepPlatforms(dt) {
