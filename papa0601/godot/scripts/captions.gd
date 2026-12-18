@@ -13,7 +13,8 @@ const CAPTIONS: Dictionary = {
 	"blockN": {"name": "중력파", "line": "발판이 깜빡이면 곧 움직입니다. 가까워졌을 때 뛰세요", "color": 0xc4b2ff},
 	"lab": {"name": "버려진 관측실", "line": "지도에 없는 시설입니다. 안에 무언가 남아 있습니다", "color": 0xffc46b},
 	"blockD": {"name": "추격", "line": "블랙홀이 붉은 점선까지 부풀어 오릅니다. 위로 달아나세요", "color": 0xff8a7a},
-	"blockJ": {"name": "갈림길", "line": "출구 하나를 고르세요. 어디로 나가느냐에 따라 결말이 다릅니다", "color": 0xf4f8ff},
+	"blockJ": {"name": "마지막 발판", "line": "파편을 들고 블랙홀 가까이 떨어져, 큰 펜로즈로 궤도 밖까지 날아오르세요", "color": 0xd9ccff},
+	"skyport": {"name": "궤도 밖", "line": "A·D로 날고, 발판을 당기다 놓으면 그 속도로 날아갑니다. 빛기둥 하나를 골라 나가세요", "color": 0xf4f8ff},
 }
 
 var name_label: Label

@@ -170,6 +170,8 @@ func after_move(player: Player) -> void:
 func penrose_speed(player: Player) -> float:
 	var from_r: float = player.center_radius
 	var target_r: float = PenroseRules.boost_reach(player.drop, closeness(player), from_r, hole_size)
+	if Flight.open:
+		target_r += Flight.BIG_LIFT * closeness(player)
 	return float(speed_to_reach_cb.call(from_r, target_r))
 
 

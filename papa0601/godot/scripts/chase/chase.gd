@@ -37,6 +37,10 @@ func calm() -> void:
 
 
 func restart(checkpoint: GamePlatform) -> void:
+	if checkpoint.name == Flight.PORT:
+		_give_up()
+		size = Flight.HOLE
+		return
 	if not active:
 		return
 	stage = stage_at(checkpoint)
@@ -61,7 +65,17 @@ func stage_at(checkpoint: GamePlatform) -> Dictionary:
 	return chosen
 
 
+## 하늘까지는 쫓아오지 못한다. 그 자리에서 낙사 구역으로 남는다
+func _give_up() -> void:
+	active = false
+	warning = 0.0
+
+
 func step(dt: float, player: Player, checkpoint: GamePlatform) -> void:
+	if checkpoint.name == Flight.PORT:
+		_give_up()
+		size = move_toward(size, Flight.HOLE, 260.0 * dt)
+		return
 	if not active:
 		if player.grounded and player.standing_on == platform:
 			_begin()

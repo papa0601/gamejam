@@ -6,7 +6,7 @@ const SINK_DRAG: float = 1.0
 const DRAG: float = 3.2
 const DIP_SPRING: float = 60.0
 const LOWEST: float = 480.0
-const HIGHEST: float = 3000.0
+const HIGHEST: float = 6000.0
 const COLLAPSE_PULL: float = 260.0
 const SWALLOWED: float = 270.0
 

@@ -107,7 +107,7 @@ func finish(ending: Dictionary) -> void:
 	name_label.add_theme_color_override("font_color", Easing.hex_color(int(ending["color"])))
 	story_label.text = String(ending["lines"])
 	record_label.text = "%s   ·   빨려 들어간 횟수 %d   ·   결말 %d/%d" % [clock_text(time_elapsed), deaths, seen.size(), EndingsData.ENDINGS.size()]
-	keys_label.text = "Space  갈림길로 돌아가기      R  처음부터 다시"
+	keys_label.text = "Space  하늘로 돌아가기      R  처음부터 다시"
 
 
 func draw_ending(dt: float) -> void:

@@ -5,6 +5,7 @@ const MARGIN_X: float = 70.0
 const MARGIN_Y: float = 34.0
 const LABEL_HEIGHT: float = 70.0
 const ARROW: float = 26.0
+const BEAM_UP: float = -500.0
 const LABEL_W: float = 240.0
 const LABEL_H: float = 36.0
 
@@ -53,6 +54,7 @@ func draw_exits(time_v: float, zoom: float, checkpoint: GamePlatform, project: C
 	var w: float = 960.0
 	var h: float = 540.0
 	arrows.clear()
+	var placed: Array[Vector2] = []
 	for sign_d in signs:
 		var platform: GamePlatform = sign_d["platform"]
 		var color: int = int(sign_d["color"])
@@ -60,9 +62,9 @@ func draw_exits(time_v: float, zoom: float, checkpoint: GamePlatform, project: C
 		var label: Label = sign_d["label"]
 		var shown: bool = platform.radius != INF
 		var pulse: float = 1.0 + 0.06 * sin(time_v * 3.0)
-		var base: Dictionary = project.call(platform.angle, platform.radius + 120.0 if shown else 0.0)
-		var widths: Array[float] = [260.0, 90.0]
-		var heights: Array[float] = [620.0, 480.0]
+		var base: Dictionary = project.call(platform.angle, platform.radius + BEAM_UP if shown else 0.0)
+		var widths: Array[float] = [420.0, 120.0]
+		var heights: Array[float] = [3600.0, 2400.0]
 		for i in range(2):
 			var g: Sprite2D = glows[i]
 			g.visible = shown
@@ -79,6 +81,11 @@ func draw_exits(time_v: float, zoom: float, checkpoint: GamePlatform, project: C
 		var sy: float = float(spot["y"])
 		var x: float = clampf(sx, MARGIN_X, w - MARGIN_X)
 		var y: float = clampf(sy, MARGIN_Y, h - MARGIN_Y)
+		# 같은 구석에 몰린 이름은 아래로(아래쪽 구석이면 위로) 비켜 쓴다
+		for other in placed:
+			if absf(other.x - x) < 110.0 and absf(other.y - y) < 26.0:
+				y = other.y + (28.0 if other.y < h * 0.5 else -28.0)
+		placed.append(Vector2(x, y))
 		label.position = Vector2(x - LABEL_W * 0.5, y - LABEL_H * 0.5)
 		var away: float = sqrt(pow(sx - x, 2.0) + pow(sy - y, 2.0))
 		if away < 1.0:

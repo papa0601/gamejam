@@ -55,8 +55,10 @@ static func center_radius(body: Variant) -> float:
 static func pull_on(body: Variant, hole_size: float) -> float:
 	var pull: float = Gravity.black_hole_pull(hole_size, center_radius(body))
 	if body.launched or body.flung or body.glide != null:
-		return pull
-	return maxf(pull, JUMP_PULL)
+		pass
+	else:
+		pull = maxf(pull, JUMP_PULL)
+	return lerpf(pull, Flight.PULL, Flight.amount(center_radius(body)))
 
 
 static func step_body(body: Variant, dt: float, hole_size: float, input_state: Dictionary, platforms: Array[GamePlatform], ahead: float = 0.0) -> void:
@@ -97,13 +99,18 @@ static func _control(body: Variant, dt: float, gravity: float, input_state: Dict
 	var overspeed: bool = direction != 0.0 and body.speed_around * direction > run_speed
 	var accel: float = (OVERSPEED_DECEL if overspeed else RUN_ACCEL) * (1.0 if body.grounded else AIR_CONTROL)
 	var gliding: bool = body.glide != null
+	var sky: float = Flight.amount(center_radius(body))
+	var flying: bool = sky > 0.0 and not body.grounded
 	var coasting: bool = gliding or (body.flung and (direction == 0.0 or overspeed))
-	if not coasting:
+	if flying and not gliding:
+		if direction != 0.0 and body.speed_around * direction < Flight.SIDE_SPEED:
+			body.speed_around += direction * (Flight.BRAKE if body.speed_around * direction < 0.0 else Flight.THRUST) * dt
+	elif not coasting:
 		body.speed_around = approach(body.speed_around, direction * run_speed, accel * dt)
 
 	var near_apex: bool = jump_held and not body.launched and absf(body.fall_speed) < APEX_SPEED
 	var drop: float = body.peak - body.radius
-	var max_fall: float = minf(MAX_FALL + drop * DIVE_GAIN, DIVE_MAX_FALL) if body.diving else MAX_FALL
+	var max_fall: float = minf(MAX_FALL + drop * DIVE_GAIN, DIVE_MAX_FALL) if body.diving else lerpf(MAX_FALL, Flight.MAX_FALL, sky)
 	var pull_mult: float = float(body.glide) if gliding else (0.5 if near_apex else 1.0)
 	var pull: float = gravity * pull_mult
 	body.fall_speed = minf(body.fall_speed + pull * dt, max_fall)

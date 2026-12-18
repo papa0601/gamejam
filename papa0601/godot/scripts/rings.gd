@@ -94,11 +94,9 @@ const ROUTE: Array[Dictionary] = [
 	{"name": "shelterD", "radius": 1905, "gap": 70, "long": 420, "shelter": {"sink": 0.0, "dive": true}},
 	{"name": "blockJ", "radius": 2035, "after": 28, "width": 11, "part": [-22, -375]},
 
-	# 7. 갈림길
-	{"name": "exitBehind", "radius": 2215, "after": -46, "width": 6.5, "weight": "heavy", "aside": true, "fork": "blockJ"},
-	{"name": "exitHome", "radius": 2475, "after": 12, "width": 5, "weight": "heavy", "aside": true, "fork": "blockJ"},
-	{"name": "exitFar", "radius": 2475, "after": -28, "width": 5, "weight": "heavy", "aside": true, "fork": "blockJ", "secret": true},
-	{"name": "exitAhead", "radius": 2215, "after": 27, "width": 6.5, "weight": "heavy", "fork": "blockJ"},
+	# 7. 자유 비행
+	# 큰 펜로즈로 닿는 바깥 궤도. 그 위의 발판과 출구는 flight/flight.gd가 흩뿌린다
+	{"name": "skyport", "radius": 2475, "after": 10, "width": 8, "wide": true, "fork": "blockJ"},
 ]
 
 const GUN_AFTER: float = 45.0
@@ -111,6 +109,7 @@ var debris_spots: Array[Dictionary] = []
 var cell_spots: Array[Dictionary] = []
 var orbits: Array[Dictionary] = []
 var gun_spot: Dictionary = {}
+var _edge: float = 0.0
 
 
 func _init() -> void:
@@ -127,97 +126,107 @@ func build() -> void:
 	cell_spots.clear()
 	orbits.clear()
 
-	var edge: float = -13.0 * RAD
+	_edge = -13.0 * RAD
 	for entry in ROUTE:
-		var radius: float = float(entry["radius"])
-		var start_a: float
-		if entry.has("gap"):
-			start_a = edge + float(entry["gap"]) / radius
-		else:
-			start_a = edge + float(entry["after"]) * RAD
-
-		var orbit_cfg: Variant = entry.get("orbit", null)
-		var has_long: bool = entry.has("long")
-		var long_len: float = float(entry.get("long", 0.0))
-		var length: float = float(orbit_cfg["span"]) + long_len if orbit_cfg != null else long_len
-		var end_a: float
-		if orbit_cfg != null or has_long:
-			end_a = start_a + length / radius
-		else:
-			end_a = start_a + float(entry["width"]) * RAD
-
-		if not bool(entry.get("aside", false)):
-			edge = end_a
-
-		if orbit_cfg != null:
-			var span: float = float(orbit_cfg["span"])
-			var count: int = _shards_for(span, long_len)
-			var cars: Array[GamePlatform] = []
-			for i in range(count):
-				var cfg: Dictionary = entry.duplicate()
-				cfg["name"] = "%s-%d" % [entry["name"], i]
-				cfg["radius"] = radius
-				cfg["arc"] = [start_a, start_a + long_len / radius]
-				cfg["step"] = true
-				var car: GamePlatform = GamePlatform.new(cfg)
-				cars.append(car)
-				platforms.append(car)
-			orbits.append({
-				"name": entry["name"],
-				"radius": radius,
-				"middle": (start_a + end_a) * 0.5,
-				"span": span,
-				"long": long_len,
-				"rush": float(orbit_cfg.get("rush", 1.0)),
-				"cars": cars,
-			})
-			continue
-
-		var p_cfg: Dictionary = entry.duplicate()
-		p_cfg["radius"] = radius
-		p_cfg["arc"] = [start_a, end_a]
-		var platform: GamePlatform = GamePlatform.new(p_cfg)
-		platforms.append(platform)
-
-		for x in entry.get("part", []):
-			debris_spots.append({
-				"angle": end_a + float(x) / radius,
-				"radius": radius,
-				"heavy": false,
-				"floor": null,
-			})
-		for c in entry.get("cell", []):
-			cell_spots.append({
-				"angle": end_a + float(c[0]) / radius,
-				"radius": radius + float(c[1]),
-				"floor": platform,
-			})
-		var shelter_cfg: Variant = entry.get("shelter", null)
-		if shelter_cfg == null:
-			continue
-		if bool(shelter_cfg.get("dive", false)):
-			debris_spots.append({
-				"angle": end_a + SHELTER_DEBRIS_X / radius,
-				"radius": radius + SHELTER_DEBRIS_UP,
-				"heavy": false,
-				"floor": platform,
-			})
-		var roof_arc: Array = [
-			end_a + GimmickTuning.SHELTER_TUBE[0] / radius,
-			end_a + GimmickTuning.SHELTER_TUBE[1] / radius,
-		]
-		platforms.append(GamePlatform.new({
-			"name": "%sRoof" % entry["name"],
-			"radius": radius + GimmickTuning.SHELTER_ROOF,
-			"arc": roof_arc,
-			"step": true,
-		}))
+		_place(entry)
+	for entry in Flight.scatter(find_platform(Flight.PORT).angle):
+		_place(entry)
 
 	var third: GamePlatform = find_platform("third")
 	gun_spot = {
 		"angle": third.end + GUN_AFTER * RAD,
 		"radius": GUN_RADIUS,
 	}
+
+
+func _place(entry: Dictionary) -> void:
+	var radius: float = float(entry["radius"])
+	var start_a: float
+	if entry.has("arc"):
+		start_a = float(entry["arc"][0])
+	elif entry.has("gap"):
+		start_a = _edge + float(entry["gap"]) / radius
+	else:
+		start_a = _edge + float(entry["after"]) * RAD
+
+	var orbit_cfg: Variant = entry.get("orbit", null)
+	var has_long: bool = entry.has("long")
+	var long_len: float = float(entry.get("long", 0.0))
+	var length: float = float(orbit_cfg["span"]) + long_len if orbit_cfg != null else long_len
+	var end_a: float
+	if entry.has("arc"):
+		end_a = float(entry["arc"][1])
+	elif orbit_cfg != null or has_long:
+		end_a = start_a + length / radius
+	else:
+		end_a = start_a + float(entry["width"]) * RAD
+
+	if not bool(entry.get("aside", false)):
+		_edge = end_a
+
+	if orbit_cfg != null:
+		var span: float = float(orbit_cfg["span"])
+		var count: int = _shards_for(span, long_len)
+		var cars: Array[GamePlatform] = []
+		for i in range(count):
+			var cfg: Dictionary = entry.duplicate()
+			cfg["name"] = "%s-%d" % [entry["name"], i]
+			cfg["radius"] = radius
+			cfg["arc"] = [start_a, start_a + long_len / radius]
+			cfg["step"] = true
+			var car: GamePlatform = GamePlatform.new(cfg)
+			cars.append(car)
+			platforms.append(car)
+		orbits.append({
+			"name": entry["name"],
+			"radius": radius,
+			"middle": (start_a + end_a) * 0.5,
+			"span": span,
+			"long": long_len,
+			"rush": float(orbit_cfg.get("rush", 1.0)),
+			"cars": cars,
+		})
+		return
+
+	var p_cfg: Dictionary = entry.duplicate()
+	p_cfg["radius"] = radius
+	p_cfg["arc"] = [start_a, end_a]
+	var platform: GamePlatform = GamePlatform.new(p_cfg)
+	platforms.append(platform)
+
+	for x in entry.get("part", []):
+		debris_spots.append({
+			"angle": end_a + float(x) / radius,
+			"radius": radius,
+			"heavy": false,
+			"floor": null,
+		})
+	for c in entry.get("cell", []):
+		cell_spots.append({
+			"angle": end_a + float(c[0]) / radius,
+			"radius": radius + float(c[1]),
+			"floor": platform,
+		})
+	var shelter_cfg: Variant = entry.get("shelter", null)
+	if shelter_cfg == null:
+		return
+	if bool(shelter_cfg.get("dive", false)):
+		debris_spots.append({
+			"angle": end_a + SHELTER_DEBRIS_X / radius,
+			"radius": radius + SHELTER_DEBRIS_UP,
+			"heavy": false,
+			"floor": platform,
+		})
+	var roof_arc: Array = [
+		end_a + GimmickTuning.SHELTER_TUBE[0] / radius,
+		end_a + GimmickTuning.SHELTER_TUBE[1] / radius,
+	]
+	platforms.append(GamePlatform.new({
+		"name": "%sRoof" % entry["name"],
+		"radius": radius + GimmickTuning.SHELTER_ROOF,
+		"arc": roof_arc,
+		"step": true,
+	}))
 
 
 func find_platform(platform_name: String) -> GamePlatform:

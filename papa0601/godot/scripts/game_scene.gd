@@ -62,6 +62,7 @@ var gun: GravityGun
 var reaction_toggle: ReactionToggle
 var fork: GamePlatform
 var exits: Exits
+var radar: Radar
 var ending: Ending
 var title: TitleScreen
 
@@ -263,7 +264,8 @@ func _ready() -> void:
 	reaction_toggle = ReactionToggle.new(self, self)
 
 	# 17. Exits
-	fork = rings.find_platform("blockJ")
+	fork = rings.find_platform(Flight.PORT)
+	radar = Radar.new(self, self)
 	exits = Exits.new(self, self, rings, fork)
 
 	# 18. Ending & Title
@@ -285,7 +287,19 @@ func _ready() -> void:
 
 	leftover = 0.0
 	clock = 0.0
+	if "--flight" in OS.get_cmdline_user_args():
+		_skip_to_flight()
 	restart()
+
+
+## 확인용: 비행 구간부터 시작 (godot --path . -- --flight)
+func _skip_to_flight() -> void:
+	title.start()
+	opening.checkpoint = fork
+	opening.waking = null
+	opening.climbed = true
+	opening.learned = true
+	opening.pickup.state = "done"
 
 
 func _make_shader_rect(shader_path: String) -> ColorRect:
@@ -383,6 +397,7 @@ func _process(delta: float) -> void:
 	var gain: float = booster.power(player) if booster.preview != null else 0.0
 	gun.draw_gun(delta, player, float(view["zoom"]), project_cb, get_mouse_world(), gain)
 	exits.draw_exits(clock, float(view["zoom"]), null if ending.done else opening.checkpoint, project_cb)
+	radar.draw_radar(delta, player, hole.size, exits.signs, opening.checkpoint == fork and not ending.done)
 	ending.draw_ending(delta)
 	_update_shaders()
 
@@ -391,6 +406,7 @@ func simulate() -> void:
 	if ending.done or impact.holds(PolarPhysics.STEP):
 		return
 	var dt: float = PolarPhysics.STEP * booster.time_scale * opening.time_scale
+	Flight.open = opening.checkpoint.name in [Flight.FORK, Flight.PORT]
 	ending.step(PolarPhysics.STEP, player)
 	if player.alive:
 		hole.step(dt, player, opening.checkpoint)

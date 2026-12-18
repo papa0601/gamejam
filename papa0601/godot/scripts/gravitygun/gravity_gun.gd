@@ -139,6 +139,9 @@ func step(dt: float, player: Player, aim: Dictionary, is_owned: bool) -> void:
 	elif trig != null and armed and hovered != null and not empty:
 		_grab(String(trig), player, aim)
 
+	# 하늘에서는 발판에 서 있는 동안 저절로 찬다
+	if target == null and player.grounded and Flight.inside(player.radius):
+		energy = minf(1.0, energy + Flight.REST_CHARGE * dt)
 	_spend(dt, player)
 	heading = null
 	if target != null:
@@ -175,6 +178,8 @@ func after(str_val: float) -> float:
 
 
 func range_to(platform: GamePlatform) -> float:
+	if Flight.inside(platform.radius):
+		return Flight.REEL_RANGE
 	var key: String = "wave" if platform.wave else platform.weight
 	return float(GunTuning.RANGE[key]) * lerpf(GunTuning.WEAK_RANGE, 1.0, float(limits["side"]))
 
@@ -223,6 +228,8 @@ func _grab(act: String, _player: Player, aim: Dictionary) -> void:
 	target = hovered
 	action = act
 	grip = Easing.wrap_angle(float(_nearest_on(target, aim, 12.0)["angle"]) - target.angle) * target.radius
+	if Flight.inside(target.radius):
+		energy -= Flight.GRAB_COST
 	fx.burst("lock", grip_spot(), act == "pull")
 	scene.sound.play_tone("triangle", 0.14, 620.0 if act == "pull" else 420.0, 980.0 if act == "pull" else 260.0, 0.08)
 
@@ -243,7 +250,8 @@ func release(player: Player, rearm: bool = false) -> void:
 func _spend(dt: float, player: Player) -> void:
 	if target == null:
 		return
-	energy -= (GunTuning.DRAIN_GROUND if player.grounded else GunTuning.DRAIN_AIR) * dt
+	var drain: float = Flight.DRAIN if Flight.inside(player.radius) else GunTuning.DRAIN_AIR
+	energy -= (GunTuning.DRAIN_GROUND if player.grounded else drain) * dt
 	_hum(dt)
 	if energy > 0.0:
 		return
@@ -266,7 +274,7 @@ func _hum(dt: float) -> void:
 
 
 func _pull(dt: float, player: Player) -> void:
-	if target.weight != "light":
+	if target.weight != "light" or Flight.inside(player.radius):
 		if not (player.grounded and player.crouching):
 			_reel(dt, player)
 	elif player.grounded:
@@ -335,12 +343,13 @@ func _reel(dt: float, player: Player) -> void:
 	player.jump_hold = 0.0
 	var around: float = float(delta_v["around"])
 	var out: float = float(delta_v["out"])
-	var speed: float = minf(GunTuning.REEL_SPEED, 160.0 + dist * FOLLOW) / maxf(0.0001, dist)
+	var sky: bool = Flight.inside(player.radius)
+	var speed: float = minf(Flight.REEL_SPEED if sky else GunTuning.REEL_SPEED, 160.0 + dist * FOLLOW) / maxf(0.0001, dist)
 	heading = {"around": around, "out": out}
 	var now: Dictionary = {"around": player.speed_around, "out": -player.fall_speed}
 	var reel_limits: Dictionary = limits.duplicate()
 	reel_limits["side"] = maxf(GunTuning.REEL_SIDE, float(limits["side"]))
-	var next: Dictionary = GunLimits.accelerate(now, {"around": around * speed, "out": out * speed}, GunTuning.REEL_ACCEL * dt, reel_limits)
+	var next: Dictionary = GunLimits.accelerate(now, {"around": around * speed, "out": out * speed}, (Flight.REEL_ACCEL if sky else GunTuning.REEL_ACCEL) * dt, reel_limits)
 	player.speed_around = float(next["around"])
 	player.fall_speed = -float(next["out"])
 
