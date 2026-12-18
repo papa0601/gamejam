@@ -19,6 +19,10 @@ export const ORBIT_WARN = 1.1; // 뒤로 돌아가기 전에 깜빡이는 시간
 export const ORBIT_GAP = 150; // 앞을 지나는 파편 사이의 가장 큰 빈틈(px). 작을수록 파편이 많아진다
 export const ORBIT_RISE = 95; // 고리의 뒤쪽이 앞쪽보다 위로 보이는 높이(px)
 
+// 무너지는 발판: 우주 쓰레기가 뭉친 것. 밟고 나서 흩어질 때까지의 시간은 발판마다 다르다(rings.js의 junk)
+export const JUNK_BACK = 2.4; // 흩어지고 나서 다시 모이기 시작할 때까지(초)
+export const JUNK_GATHER = 0.8; // 모여서 다시 밟을 수 있게 될 때까지(초)
+
 // 중력파: 물결이 지날 때마다 발판 사이가 좁아졌다 넓어진다
 export const WAVE_PERIOD = 5; // 한 번 좁아졌다 넓어지는 시간(초). 한 번 뛰면 1.2초쯤 떠 있으니 절반이 그보다 넉넉히 길어야 한다
 export const WAVE_EASE = 0.6; // 움직이는 데 걸리는 시간(초). 나머지 시간은 멈춰 있다

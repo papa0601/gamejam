@@ -12,6 +12,7 @@ import { Title } from '../Title.js';
 import { GravityWave } from '../gimmicks/GravityWave.js';
 import { Cells } from '../gimmicks/Cells.js';
 import { Chips } from '../gimmicks/Chips.js';
+import { Junk } from '../gimmicks/Junk.js';
 import { Lab } from '../gimmicks/Lab.js';
 import { Orbits } from '../gimmicks/Orbit.js';
 import { ORBIT_RISE } from '../gimmicks/tuning.js';
@@ -70,7 +71,8 @@ export class GameScene extends Phaser.Scene {
     this.world = this.add.container(); // 원점 = 블랙홀 중심
     this.lab = new Lab(this, this.world);
     this.orbits = new Orbits(this, this.world);
-    this.platformArt = PLATFORMS.map((platform) => this.createPlatform(platform));
+    this.platformArt = PLATFORMS.filter((platform) => !platform.junk).map((platform) => this.createPlatform(platform));
+    this.junk = new Junk(this, this.world, PLATFORMS.filter((platform) => platform.junk));
     this.cells = new Cells(this, this.world, CELL_SPOTS);
     this.booster = this.createBooster();
     this.impact = new Impact(this);
@@ -130,6 +132,7 @@ export class GameScene extends Phaser.Scene {
     this.ambience.draw(this.player.centerRadius - this.hole.size, this.hole.active, this.ending.done);
     const project = (angle, radius) => this.project(angle, radius);
     this.orbits.draw(this.player, this.view.zoom);
+    this.junk.draw(this.clock, this.view.zoom);
     this.cells.draw(this.clock, this.view.zoom);
     this.lab.draw(this.clock, this.view.zoom);
     this.wave.draw(this.player, this.view, this.hole.size, project);
@@ -213,6 +216,7 @@ export class GameScene extends Phaser.Scene {
     this.landedOn = landing;
     this.wave.step(dt);
     this.orbits.step(dt);
+    this.junk.step(dt, landing);
     this.shelters.sink(dt, player);
     for (const platform of PLATFORMS) {
       platform.step(dt, platform === landing);
@@ -353,6 +357,7 @@ export class GameScene extends Phaser.Scene {
     this.gun.reset();
     this.wave.reset();
     this.orbits.reset();
+    this.junk.reset();
     this.cells.reset();
     this.chips.reset();
     this.shelters.reset();

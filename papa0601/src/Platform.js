@@ -21,7 +21,7 @@ export const reaction = { mode: 'drift' };
 export class Platform {
   // arc = [시작, 끝] 각도(rad)
   // 나머지 값의 뜻은 rings.js의 ROUTE에 있다.
-  constructor({ name, radius, arc, weight = 'fixed', step = false, wave = false, shelter = null, fork = null, secret = false, veiled = false, wide = false }) {
+  constructor({ name, radius, arc, weight = 'fixed', step = false, wave = false, shelter = null, fork = null, secret = false, veiled = false, wide = false, junk = 0 }) {
     this.name = name;
     this.weight = weight;
     this.stone = step; // 징검다리인지
@@ -31,6 +31,8 @@ export class Platform {
     this.secret = secret;
     this.veiled = veiled;
     this.wide = wide;
+    this.junk = junk;
+    this.loose = false; // 뭉친 쓰레기가 흩어져 있어 밟을 수 없는지(gimmicks/Junk.js)
     this.drift = 0; // 늘 흘러가는 빠르기(px/s). 여기서 뛰면 물려받는다(gimmicks/Orbit.js)
     this.behind = false; // 파편 고리의 뒤쪽에 있어 밟을 수 없는지. depth = 뒤로 물러난 정도(0~1), behindIn = ahead초 뒤에 그런지(gimmicks/Orbit.js)
     this.depth = 0;
@@ -76,9 +78,9 @@ export class Platform {
     return this.angle + this.length / 2 / this.radius;
   }
 
-  // 중력건에 잡히는지. 무너지는 발판과 고리 뒤쪽의 파편만 빼고 모두 잡힌다
+  // 중력건에 잡히는지. 떨어지는 발판, 고리 뒤쪽의 파편, 흩어진 쓰레기만 빼고 모두 잡힌다
   get grabbable() {
-    return this.collapsing === 0 && !this.behind;
+    return this.collapsing === 0 && !this.behind && !this.loose;
   }
 
   get movable() {

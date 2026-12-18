@@ -14,6 +14,7 @@ const RAD = Math.PI / 180;
 //   cell = 에너지 셀이 떠 있는 곳(gimmicks/Cells.js). [발판 오른쪽 끝에서 잰 거리, 윗면에서 잰 높이](px)의 목록
 //   step = 징검다리. 밟아도 다시 시작할 곳이 되지 않는다
 //   orbit = 화면 깊이 방향으로 도는 파편 고리(gimmicks/Orbit.js). span = 파편의 가운데가 옆으로 오가는 폭(px), rush = 빠르기의 배율(부푼 블랙홀에 쫓길 때는 더 빨리 돈다). 틈은 고리의 양 끝에서 잰다
+//   junk = 우주 쓰레기가 뭉친 발판. 밟고 이만큼(초) 지나면 흩어졌다가 다시 뭉친다(gimmicks/Junk.js)
 //   wave = 중력파에 밀리는 발판(gimmicks/GravityWave.js)
 //   shelter = 낮은 터널이 놓인 발판. sink = 올라서 있는 동안 가라앉는 빠르기(px/s), dive = 튀어 오르는 길에 잔해가 있는지(gimmicks/Shelter.js)
 //   wide = 건너편이 멀다. 여기서는 카메라가 물러나 있다
@@ -45,16 +46,16 @@ const ROUTE = [
   { name: 'shelterA', radius: 560, after: 11, width: 36, shelter: { sink: 0 } },
   { name: 'landing', radius: 550, after: 2, width: 40, part: [-28] },
   { name: 'shelf', radius: 590, after: 42, width: 24 }, // 펜로즈로 건넌다
-  { name: 'stepD1', radius: 585, gap: 130, long: 85, step: true },
-  { name: 'stepD2', radius: 560, gap: 150, long: 75, step: true },
-  { name: 'stepD3', radius: 600, gap: 130, long: 75, step: true },
+  { name: 'stepD1', radius: 585, gap: 130, long: 95, step: true, junk: 2.2 }, // 무너지는 발판 배우기: 넉넉하다
+  { name: 'stepD2', radius: 560, gap: 150, long: 85, step: true, junk: 1.8 },
+  { name: 'stepD3', radius: 600, gap: 130, long: 85, step: true, junk: 1.5 },
   //    시험: 가라앉는 쉘터. 터널에서 충분히 눌려야 높은 발판에 오른다
   { name: 'shelterB', radius: 590, gap: 150, long: 430, shelter: { sink: 16 } },
   { name: 'highB', radius: 800, after: 14, width: 13, cell: [[430, 195]] },
   { name: 'orbitE1', radius: 875, gap: 70, long: 90, orbit: { span: 600 } },
   { name: 'orbitE2', radius: 780, gap: -220, long: 80, orbit: { span: 930 } },
   { name: 'orbitE3', radius: 870, gap: -220, long: 80, orbit: { span: 600 } },
-  { name: 'stepE4', radius: 740, gap: 110, long: 75, step: true },
+  { name: 'stepE4', radius: 740, gap: 110, long: 85, step: true, junk: 1.4 },
   //    조합: 더 빨리 가라앉는다. 튀어 오른 높이로 다이빙하고 총으로 마무리한다
   { name: 'shelterC', radius: 560, after: 11, width: 34, shelter: { sink: 26, dive: true } },
   { name: 'blockS', radius: 1030, after: 62, width: 14, weight: 'heavy', part: [-18] },
@@ -82,7 +83,12 @@ const ROUTE = [
   { name: 'waveA', radius: 1190, gap: 170, long: 170, wave: true, step: true },
   { name: 'netA', radius: 1080, gap: -195, long: 490, aside: true, step: true },
   { name: 'blockW', radius: 1205, gap: 330, long: 260 },
-  //    시험: 그물이 없고, 떨어지면 blockW부터 다시 건넌다
+  //    무너지는 발판 시험: 높낮이가 바뀌는 셋을 멈추지 않고 건넌다
+  { name: 'junkA', radius: 1245, gap: 165, long: 85, step: true, junk: 1.3 },
+  { name: 'junkB', radius: 1195, gap: 190, long: 80, step: true, junk: 1.2 },
+  { name: 'junkC', radius: 1260, gap: 160, long: 80, step: true, junk: 1.1 },
+  { name: 'blockV', radius: 1215, gap: 195, long: 250 },
+  //    중력파 시험: 그물이 없고, 떨어지면 blockV부터 다시 건넌다
   { name: 'waveB', radius: 1225, gap: 175, long: 130, wave: true, step: true },
   { name: 'stepF1', radius: 1250, gap: 330, long: 150 },
   { name: 'waveC', radius: 1230, gap: 190, long: 120, wave: true, step: true },
@@ -98,7 +104,7 @@ const ROUTE = [
   { name: 'blockD', radius: 1290, gap: 335, long: 330 },
   { name: 'stepG1', radius: 1345, gap: 160, long: 110, step: true },
   { name: 'orbitG', radius: 1410, gap: 80, long: 100, orbit: { span: 870, rush: 1.9 } },
-  { name: 'stepG2', radius: 1480, gap: 60, long: 95, step: true, cell: [[95, 135]] },
+  { name: 'stepG2', radius: 1480, gap: 60, long: 95, step: true, junk: 1.3, cell: [[95, 135]] },
   { name: 'blockE', radius: 1560, gap: 180, long: 290, part: [-20] },
   //    시험: 빨라지고, 점프로 안 되는 틈에서 쫓아온 블랙홀로 다이빙한다
   { name: 'blockF', radius: 1540, after: 28, width: 18 },
@@ -109,7 +115,7 @@ const ROUTE = [
   { name: 'blockH', radius: 1885, after: 38, width: 9, weight: 'heavy' },
   //    조합: 쫓기면서 중력파를 건너고, 쉘터를 지나 다이빙한다
   { name: 'waveG', radius: 1905, gap: 175, long: 150, wave: true, step: true },
-  { name: 'stepI1', radius: 1955, gap: 330, long: 85, step: true, cell: [[95, 140]] },
+  { name: 'stepI1', radius: 1955, gap: 330, long: 85, step: true, junk: 1.3, cell: [[95, 140]] },
   { name: 'stepI2', radius: 2005, gap: 190, long: 80, step: true },
   { name: 'waveH', radius: 1995, gap: 190, long: 150, wave: true, step: true },
   { name: 'blockI', radius: 2015, gap: 330, long: 270 },
@@ -171,7 +177,7 @@ export const GUN_SPOT = { angle: findPlatform('third').end + GUN.after * RAD, ra
 
 // 폭이 halfWidth × 2인 몸이 angle 위치에서 ahead초 뒤의 발판 위에 걸치는지
 export function isOver(platform, angle, halfWidth, ahead = 0) {
-  if (platform.behindIn?.(ahead)) return false; // 고리 뒤쪽에 있다
+  if (platform.loose || platform.behindIn?.(ahead)) return false; // 흩어졌거나 고리 뒤쪽에 있다
   const offset = angle - platform.angleIn(ahead);
   const wrapped = Math.atan2(Math.sin(offset), Math.cos(offset));
   return Math.abs(wrapped) <= (platform.length / 2 + halfWidth) / platform.radius;
