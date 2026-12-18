@@ -7,8 +7,8 @@ const RAD = Math.PI / 180;
 // 중간에 멈췄다 튀어도 닿게 하려는 것이다.
 // 높이에 따라 주로 쓰는 도구가 바뀐다(중력건의 방향별 출력은 gravitygun/tuning.js의 LIMITS).
 //   낮은 고리(750 아래, 저궤도): 움직이지 않는 넓은 발판과 잔해. 중력건으로는 위로 거의 못 올라가서 펜로즈로 오른다
-//   beyond → blockA(중궤도): 첫 중력건 사용. 잔해를 들고 깊이 떨어졌다가 솟으면 궤적이 blockA 왼쪽 끝에 조금 못 미친다.
-//     짧게 옆으로 당겨 내려앉는다. 펜로즈를 잘 쓸수록 덜 당겨도 된다
+//   third → beyond: 첫 중력건 사용. 펜로즈로 솟은 궤적이 beyond에 살짝 못 미치고, 도중에 얻은 총으로 짧게 옆으로 당겨 내려앉는다
+//   beyond → blockA(중궤도): 펜로즈로 솟고 중력건으로 착지를 맞춘다. 펜로즈를 잘 쓸수록 덜 당겨도 된다
 //   그 위(고궤도): 중력이 약해 오래 떠 있다. 위로 갈수록 사이가 넓고 가벼운 발판이 많다
 // 위쪽에서 떨어지면 한 바퀴 아래의 낮은 고리에 내려앉아 다시 올라올 수 있다.
 // radius = 블랙홀 중심에서 발판 윗면까지(px), arc = [시작, 끝] 각도(도). 0이 출발 지점이고 한 바퀴를 넘으면 360보다 커진다.
@@ -18,17 +18,17 @@ const MAP = {
   first: { radius: 460, arc: [46, 77] },
   second: { radius: 540, arc: [110, 143] },
   third: { radius: 610, arc: [181, 215] }, // 여기서 길이 끊긴다
-  beyond: { radius: 900, arc: [300, 318] }, // 중력건을 얻고서야 닿는 곳
-  blockA: { radius: 880, arc: [387, 403], weight: 'heavy' }, // 펜로즈만으로는 왼쪽 끝에 30~150px 못 미친다
-  raftA: { radius: 1060, arc: [428.5, 433.6], weight: 'light' },
-  blockB: { radius: 1120, arc: [446, 459.3], weight: 'heavy' },
-  raftB: { radius: 1200, arc: [488, 492.5], weight: 'light' },
-  raftC: { radius: 1260, arc: [510, 514.3], weight: 'light' },
-  raftD: { radius: 1200, arc: [532, 536.5], weight: 'light' },
-  blockC: { radius: 1320, arc: [566, 577.3], weight: 'heavy' },
-  raftE: { radius: 1380, arc: [604, 607.9], weight: 'light' },
-  raftF: { radius: 1440, arc: [625, 628.7], weight: 'light' },
-  blockD: { radius: 1500, arc: [660, 670], weight: 'heavy' },
+  beyond: { radius: 780, arc: [287, 304.5] }, // 총 없이는 왼쪽 끝에 살짝 못 미친다(완벽하게 튀면 겨우 걸친다). 중력건을 얻자마자 짧게 옆으로 당겨 내려앉는다
+  blockA: { radius: 830, arc: [364, 388.5], weight: 'heavy' }, // 넓어서 어떻게 떨어졌다 솟아도 중력건으로 닿는다
+  raftA: { radius: 1020, arc: [414, 419.3], weight: 'light' },
+  blockB: { radius: 1120, arc: [431.5, 444.8], weight: 'heavy' },
+  raftB: { radius: 1200, arc: [473.5, 478], weight: 'light' },
+  raftC: { radius: 1260, arc: [495.5, 499.8], weight: 'light' },
+  raftD: { radius: 1200, arc: [517.5, 522], weight: 'light' },
+  blockC: { radius: 1320, arc: [551.5, 562.8], weight: 'heavy' },
+  raftE: { radius: 1380, arc: [589.5, 593.4], weight: 'light' },
+  raftF: { radius: 1440, arc: [610.5, 614.2], weight: 'light' },
+  blockD: { radius: 1500, arc: [645.5, 655.5], weight: 'heavy' },
 };
 
 // 부스터에 쓰는 잔해: 각도(도), 높이의 기준이 되는 발판 높이, 무거운지
@@ -37,7 +37,7 @@ const DEBRIS = [
   { degrees: 74, radius: 460 },
   { degrees: 140, radius: 540 },
   { degrees: 212, radius: 610 },
-  { degrees: 317, radius: 900 },
+  { degrees: 303.4, radius: 780 },
 ];
 
 // 중력건이 떠 있는 곳. 세 번째 발판에서 앞으로 뛰어내려 솟을 때 지나는 길 옆이고,

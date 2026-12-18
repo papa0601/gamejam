@@ -6,8 +6,8 @@ import { playTone } from '../penrose/sound.js';
 import { STEP } from '../physics.js';
 import { EdgeBlur } from './EdgeBlur.js';
 import {
-  AIM_SLACK, BLUR_IN_TIME, BLUR_OUT_TIME, CATCH_DISTANCE, FIRE_TIME, GLIDE_GRAVITY, GLIDE_SPEED, LINK_DELAY, LINK_TIME,
-  MAGNET_RANGE, MAGNET_SPEED, PROMPT_DELAY, PULL_ARC, PULL_TIME, SLOW_IN_TIME, SLOW_SCALE,
+  AIM_SLACK, BLUR_IN_TIME, BLUR_OUT_TIME, CATCH_DISTANCE, FIRE_TIME, GLIDE_GRAVITY, GLIDE_SHORT, GLIDE_SPEED, LINK_DELAY,
+  LINK_TIME, MAGNET_RANGE, MAGNET_SPEED, PROMPT_DELAY, PULL_ARC, PULL_TIME, SLOW_IN_TIME, SLOW_SCALE,
 } from './tuning.js';
 
 // 중력건을 얻는 장면. 총의 실제 기능(GravityGun.js)이 아니라 한 번뿐인 연출이다.
@@ -15,8 +15,8 @@ import {
 // offered 동안 마우스로 조준하고, 발판 쪽을 향한 채 좌클릭을 누르고 있으면 끌려간다.
 // 도착하기 전에 손을 떼면 offered로 돌아가 다시 느려진다. done부터는 GravityGun이 총을 맡는다.
 
-const GLIDE_LIFT = 1400; // 떨어지다 잡았을 때 떠오르는 가속(px/s²)
-const GLIDE_STOP = 0.28; // 흘러가다 목표 발판에 이만큼 가까워지면 옆으로는 멈춘다(rad)
+const GLIDE_TURN = 0.12; // 날아가던 기세가 발판 쪽으로 휘는 정도(스텝마다, 0~1)
+const GLIDE_FADE = 0.985; // 느려진 뒤 흘러가는 기세가 줄어드는 비율(스텝마다)
 const NEARLY_THERE = 50; // 내려앉을 곳까지 옆으로 이만큼 남았으면 손을 떼도 도착한 것으로 친다(px)
 const RETURN_SPEED = 90; // 놓친 총이 제자리로 돌아가는 빠르기(px/s)
 
@@ -53,6 +53,7 @@ export class GunMoment {
     const edge = 1 / target.radius;
     this.anchor = { angle: target.start + 16 * edge, radius: target.radius - 5 }; // 빔이 닿는 곳
     this.landing = { angle: target.start + 60 * edge, radius: target.radius + 4 };
+    this.hover = { angle: target.start - GLIDE_SHORT * edge, radius: target.radius - 10 }; // 총을 잡고 흘러가는 곳
 
     this.glow = scene.add.image(0, 0, 'glow').setTint(CYAN).setBlendMode(Phaser.BlendModes.ADD);
     this.lines = scene.add.graphics();
@@ -150,20 +151,31 @@ export class GunMoment {
   catch(player) {
     this.enter('offered');
     this.linked = false; // 점선이 뻗기 시작했는지
-    player.fallSpeed = Math.max(player.fallSpeed, -GLIDE_SPEED[1]);
-    player.glide = GLIDE_GRAVITY; // 날아가던 기세 그대로 흘러간다
+    player.glide = GLIDE_GRAVITY; // 날아가던 기세로 흘러간다
     player.setFlipX(false);
     playTone(this.scene, 'sine', 0.35, 520, 780, 0.07);
   }
 
   slow(player) {
-    if (this.time < SLOW_IN_TIME && player.fallSpeed > -GLIDE_SPEED[0]) {
-      player.fallSpeed = Math.max(player.fallSpeed - GLIDE_LIFT * STEP, -GLIDE_SPEED[0]);
+    if (this.time < SLOW_IN_TIME) {
+      this.glide(player);
+    } else {
+      player.speedAround *= GLIDE_FADE;
+      player.fallSpeed *= GLIDE_FADE;
     }
-    if (this.target.start - player.angleAround < GLIDE_STOP) player.speedAround *= 0.97;
     this.timeScale = Linear(1, SLOW_SCALE, Easing.Sine.InOut(Clamp(this.time / SLOW_IN_TIME, 0, 1)));
     if (!this.linked && this.time >= LINK_DELAY) playTone(this.scene, 'triangle', 0.12, 900, 1400, 0.05);
     this.linked = this.time >= LINK_DELAY;
+  }
+
+  // 감속하는 동안 기세를 발판 바로 앞(hover) 쪽으로 부드럽게 돌린다. 어떻게 날아왔든 조금만 당기면 닿는 곳에서 느려진다.
+  glide(player) {
+    const left = (SLOW_IN_TIME - this.time) * 0.5 + 0.05; // 다 느려질 때까지 흐를 게임 시간(초, 어림)
+    const around = ((this.hover.angle - player.angleAround) * this.hover.radius) / left;
+    const out = (this.hover.radius - player.radius) / left;
+    const fit = Math.min(1, GLIDE_SPEED / (Math.hypot(around, out) || 1));
+    player.speedAround = Linear(player.speedAround, around * fit, GLIDE_TURN);
+    player.fallSpeed = Linear(player.fallSpeed, -out * fit, GLIDE_TURN);
   }
 
   fire() {
