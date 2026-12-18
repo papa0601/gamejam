@@ -1,0 +1,229 @@
+{
+  "source": "Lunar Rescue Grappling Hook.png",
+  "native_pitch_estimate": 11.25,
+  "orientation": "right",
+  "palette": [
+    [
+      14,
+      31,
+      62
+    ],
+    [
+      20,
+      38,
+      72
+    ],
+    [
+      32,
+      53,
+      91
+    ],
+    [
+      49,
+      71,
+      113
+    ],
+    [
+      50,
+      61,
+      81
+    ],
+    [
+      76,
+      87,
+      101
+    ],
+    [
+      91,
+      103,
+      117
+    ],
+    [
+      115,
+      122,
+      133
+    ],
+    [
+      147,
+      137,
+      145
+    ],
+    [
+      173,
+      166,
+      170
+    ],
+    [
+      195,
+      181,
+      177
+    ],
+    [
+      186,
+      161,
+      153
+    ],
+    [
+      224,
+      202,
+      187
+    ],
+    [
+      243,
+      220,
+      200
+    ],
+    [
+      243,
+      227,
+      213
+    ],
+    [
+      158,
+      99,
+      68
+    ],
+    [
+      240,
+      137,
+      46
+    ],
+    [
+      249,
+      186,
+      149
+    ],
+    [
+      8,
+      143,
+      158
+    ],
+    [
+      10,
+      201,
+      204
+    ],
+    [
+      52,
+      233,
+      237
+    ],
+    [
+      130,
+      246,
+      244
+    ]
+  ],
+  "variants": {
+    "native": {
+      "scale_relative_to_native": 1.0,
+      "padding": 2,
+      "item": {
+        "filename": "native/grapple_item.png",
+        "content_size": [
+          119,
+          58
+        ],
+        "grip_anchor_file_px": [
+          11,
+          45
+        ]
+      },
+      "body": {
+        "filename": "native/grapple_body.png",
+        "content_size": [
+          91,
+          58
+        ],
+        "grip_anchor_file_px": [
+          11,
+          45
+        ],
+        "muzzle_anchor_file_px": [
+          93,
+          27
+        ],
+        "head_content_top_left_relative_to_body_file_px": [
+          93,
+          14
+        ],
+        "head_file_top_left_relative_to_body_file_px": [
+          91,
+          12
+        ]
+      },
+      "head": {
+        "filename": "native/grapple_head.png",
+        "content_size": [
+          28,
+          27
+        ],
+        "tether_anchor_file_px": [
+          2,
+          15
+        ]
+      },
+      "head_top_left_in_full_content_px": [
+        91,
+        12
+      ],
+      "split_x_in_full_content_px": 91,
+      "assembled_note": "Use full item when attached. Separate projectile has a manually capped back edge, so its first column may differ from the mounted item."
+    },
+    "compact": {
+      "scale_relative_to_native": 0.40336134453781514,
+      "padding": 1,
+      "item": {
+        "filename": "compact/grapple_item.png",
+        "content_size": [
+          48,
+          23
+        ],
+        "grip_anchor_file_px": [
+          5,
+          18
+        ]
+      },
+      "body": {
+        "filename": "compact/grapple_body.png",
+        "content_size": [
+          37,
+          23
+        ],
+        "grip_anchor_file_px": [
+          5,
+          18
+        ],
+        "muzzle_anchor_file_px": [
+          38,
+          11
+        ],
+        "head_content_top_left_relative_to_body_file_px": [
+          38,
+          6
+        ],
+        "head_file_top_left_relative_to_body_file_px": [
+          37,
+          5
+        ]
+      },
+      "head": {
+        "filename": "compact/grapple_head.png",
+        "content_size": [
+          11,
+          10
+        ],
+        "tether_anchor_file_px": [
+          1,
+          6
+        ]
+      },
+      "head_top_left_in_full_content_px": [
+        37,
+        5
+      ],
+      "split_x_in_full_content_px": 37,
+      "assembled_note": "Use full item when attached. Separate projectile has a manually capped back edge, so its first column may differ from the mounted item."
+    }
+  }
+}
