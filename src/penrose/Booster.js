@@ -4,7 +4,7 @@ import {
   DOT_GAP, EFFECT_SCALE, ERGO_RADIUS, HEAVY_WEIGHT, HOVER, LIGHT_WEIGHT, PICKUP_DISTANCE, PREVIEW_STEPS, PUSH_SPEED, RETURN_TIME,
 } from './tuning.js';
 
-// 잔해를 던져 튀어 오르는 부스터. 키는 하나이고, 있는 곳에 따라 물리가 바뀐다.
+// 잔해를 던져 튀어 오르는 부스터. 잔해를 들고 떨어지는 중에 Space를 누르면 쓴다. 있는 곳에 따라 물리가 바뀐다.
 // - 에르고스피어 안: 펜로즈 부스트. 높은 데서 떨어져 블랙홀에 바짝 붙어 누를수록 크게 튄다. 늦으면 삼켜진다.
 // - 에르고스피어 밖: 운동량 보존. 잔해를 아래로 민 반동으로 떠오른다. 무거울수록 멀리 간다.
 //
@@ -33,11 +33,13 @@ export class Booster {
   //   holeSize                     블랙홀 반지름(px)
   //   spots                        잔해를 둘 곳 [{ angle(rad), radius(발판 윗면, px), heavy }]
   //   speedToReach(from, to)       거리 from에서 쏘아 정점이 to가 되는 속도(px/s). 게임의 중력에 맞춘다
+  //   blocked(player)              키를 눌러도 쓰면 안 되는 순간인지(점프가 먼저이거나 연출 중)
   //   inShaft(player)              블랙홀까지 막는 발판 없이 떨어지는 중인지
   //   predict(speed, scaleAt, n)   그 속도로 쏘면 날아갈 n스텝의 궤적 { points, end, apex }
-  constructor(scene, world, { holeSize, spots, speedToReach, inShaft, predict }) {
+  constructor(scene, world, { holeSize, spots, speedToReach, blocked, inShaft, predict }) {
     this.holeSize = holeSize;
     this.speedToReach = speedToReach;
+    this.blocked = blocked;
     this.inShaft = inShaft;
     this.predictFlight = predict;
     this.diveTime = new DiveTime();
@@ -71,9 +73,8 @@ export class Booster {
     world.add([this.sparks, this.streaks]);
     this.hud = scene.add.graphics();
 
-    for (const code of [KeyCodes.X, KeyCodes.J]) {
-      scene.input.keyboard.addKey(code).setEmitOnRepeat(false).on('down', () => (this.pressed = true));
-    }
+    const key = scene.input.keyboard.addKey(KeyCodes.SPACE);
+    key.setEmitOnRepeat(false).on('down', () => (this.pressed = true));
     this.reset();
   }
 
@@ -95,6 +96,11 @@ export class Booster {
   mode(player) {
     if (!this.held || !player.alive) return null;
     return player.centerRadius <= ERGO_RADIUS ? 'penrose' : 'push';
+  }
+
+  // 점프와 같은 키라서, 떨어지는 중이고 점프할 순간이 아닐 때만 쓸 수 있다.
+  usable(player) {
+    return !player.grounded && player.fallSpeed > 0 && !this.blocked(player);
   }
 
   // 게임 시간의 빠르기. 물리 스텝의 dt에 곱한다.
@@ -129,7 +135,7 @@ export class Booster {
     this.trailing &&= player.alive && player.fallSpeed < -TRAIL_SPEED;
     if (this.trailing) this.emitAt(this.streaks, player.angleAround, player.centerRadius, 1);
 
-    const mode = this.pressed ? this.mode(player) : null;
+    const mode = this.pressed && this.usable(player) ? this.mode(player) : null;
     this.pressed = false;
     if (!mode) return null;
 
@@ -234,7 +240,7 @@ export class Booster {
 
     this.hud.clear();
     if (this.preview) this.drawPreview(player, zoom, project);
-    if (this.mode(player) === 'push') this.drawArrow(zoom, project);
+    if (this.mode(player) === 'push' && this.usable(player)) this.drawArrow(zoom, project);
   }
 
   // 점선 궤적. 점은 날아갈 방향으로 흐르고, 세게 튈수록 밝고 굵다.

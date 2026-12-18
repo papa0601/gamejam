@@ -6,7 +6,7 @@ import { KeyPrompt } from './KeyPrompt.js';
 import { LIE_TIME, RISE_TIME, SINK_RAMP, SINK_SPEED, WAKE_ZOOM } from './tuning.js';
 
 const { Clamp, Linear, Easing } = Phaser.Math;
-const PROMPT_CLOSENESS = 0.6; // 첫 다이빙에서 이만큼 블랙홀에 가까워야 X 버튼을 보여 준다(0~1). 너무 일찍 누르지 않게
+const PROMPT_CLOSENESS = 0.6; // 첫 다이빙에서 이만큼 블랙홀에 가까워야 Space 키를 보여 준다(0~1). 너무 일찍 누르지 않게
 const PENROSE_COLOR = 0xd9ccff;
 const HOOK_COLOR = 0x34e9ed;
 
@@ -106,7 +106,7 @@ export class Opening {
       const { x, y } = this.hook.promptSpot(project); // 조준할 발판 옆에 띄운다
       this.prompt.draw(dt, 'mouse', x, y, HOOK_COLOR);
     } else if (!this.learned && booster.preview && booster.closeness(player) > PROMPT_CLOSENESS) {
-      this.prompt.draw(dt, 'X', beside.x + 62 * zoom, beside.y - 8, PENROSE_COLOR);
+      this.prompt.draw(dt, 'space', beside.x + 84 * zoom, beside.y - 8, PENROSE_COLOR);
     } else {
       this.prompt.draw(dt, null);
     }

@@ -6,7 +6,7 @@ import { Booster } from '../penrose/Booster.js';
 import { BoostFx } from '../penrose/BoostFx.js';
 import { Impact } from '../penrose/Impact.js';
 import { ERGO_RADIUS } from '../penrose/tuning.js';
-import { STEP, hasPlatformBelow } from '../physics.js';
+import { STEP, hasPlatformBelow, jumpComesFirst } from '../physics.js';
 import { PLAYER_SCALE, Player } from '../Player.js';
 import { DEBRIS_SPOTS, PLATFORMS } from '../rings.js';
 import backdropShader from '../shaders/backdrop.frag?raw';
@@ -115,6 +115,7 @@ export class GameScene extends Phaser.Scene {
       spots: DEBRIS_SPOTS,
       speedToReach: (from, to) => speedToReach(HOLE_SIZE, from, to),
       inShaft: (player) => player.fallSpeed > 0 && !player.grounded && !hasPlatformBelow(player),
+      blocked: (player) => player.locked || jumpComesFirst(player, HOLE_SIZE),
       predict: (speed, scaleAt, steps) =>
         this.player.predictLaunch(
           speed,

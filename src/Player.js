@@ -1,7 +1,5 @@
 import * as Phaser from 'phaser';
-import { centerRadius, launchBody, stepBody } from './physics.js';
-
-const JUMP_BUFFER_TIME = 0.1; // 착지 직전에 누른 점프를 기억하는 시간
+import { JUMP_BUFFER_TIME, centerRadius, launchBody, stepBody } from './physics.js';
 
 export const PLAYER_SCALE = 0.5; // 그림 크기. 충돌 크기(physics.js의 BODY_*)와는 따로다
 const FEET = 95 / 96; // 그림에서 발바닥 높이(비율)
@@ -22,14 +20,12 @@ export class Player extends Phaser.GameObjects.Sprite {
     this.setOrigin(0.5, FEET);
 
     const { keyboard } = scene.input;
-    this.leftKeys = [KEYS.LEFT, KEYS.A].map((code) => keyboard.addKey(code));
-    this.rightKeys = [KEYS.RIGHT, KEYS.D].map((code) => keyboard.addKey(code));
-    this.jumpKeys = [KEYS.SPACE, KEYS.C, KEYS.Z].map((code) => keyboard.addKey(code));
-    for (const key of this.jumpKeys) {
-      key.setEmitOnRepeat(false).on('down', () => {
-        if (!this.locked) this.jumpBuffer = JUMP_BUFFER_TIME;
-      });
-    }
+    this.leftKey = keyboard.addKey(KEYS.A);
+    this.rightKey = keyboard.addKey(KEYS.D);
+    this.jumpKey = keyboard.addKey(KEYS.SPACE); // 공중에서는 부스터 키이기도 하다(Booster.js)
+    this.jumpKey.setEmitOnRepeat(false).on('down', () => {
+      if (!this.locked) this.jumpBuffer = JUMP_BUFFER_TIME;
+    });
   }
 
   // 블랙홀 중심에서 몸 중심까지의 거리
@@ -44,8 +40,7 @@ export class Player extends Phaser.GameObjects.Sprite {
 
   get controls() {
     if (this.locked) return { direction: 0, jumpHeld: false };
-    const held = (keys) => keys.some((key) => key.isDown);
-    return { direction: held(this.rightKeys) - held(this.leftKeys), jumpHeld: held(this.jumpKeys) };
+    return { direction: this.rightKey.isDown - this.leftKey.isDown, jumpHeld: this.jumpKey.isDown };
   }
 
   respawn(angle, radius) {
@@ -63,6 +58,7 @@ export class Player extends Phaser.GameObjects.Sprite {
     this.speedAround = 0;
     this.fallSpeed = 0; // 블랙홀 쪽이 +
     this.grounded = false;
+    this.launched = false;
     this.coyote = 0;
     this.jumpBuffer = 0;
     this.jumpHold = 0;

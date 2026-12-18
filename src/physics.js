@@ -2,9 +2,10 @@ import { blackHolePull } from './gravity.js';
 import { PLATFORMS, isOver } from './rings.js';
 
 // 주인공의 움직임. 실제 주인공과 궤적 미리보기가 같은 코드를 쓴다.
-// body: { angleAround, radius, peak, speedAround, fallSpeed, grounded, diving, coyote, jumpBuffer, jumpHold }
+// body: { angleAround, radius, peak, speedAround, fallSpeed, grounded, diving, launched, coyote, jumpBuffer, jumpHold }
 //   angleAround = 블랙홀 둘레의 각도(라디안, 오른쪽이 +), radius = 중심에서 발까지(px)
 //   peak = 땅을 떠난 뒤 가장 높았던 radius, diving = 잔해를 들고 있는지
+//   launched = 부스터로 튀어 나간 뒤 아직 땅을 밟지 않았는지
 
 // Celeste의 조작 수치(320×180 화면 기준)를 960×540에 맞춰 3배로 키운 값. 단위는 px, 초.
 const RUN_SPEED = 270;
@@ -20,6 +21,8 @@ const MAX_FALL = 480;
 // 잔해를 들고 다이빙하면 떨어진 높이만큼 최고 낙하 속도가 올라간다.
 const DIVE_GAIN = 1; // 1px 떨어질 때마다 늘어나는 속도(px/s)
 const DIVE_MAX_FALL = 880;
+
+export const JUMP_BUFFER_TIME = 0.1; // 착지 직전에 누른 점프를 기억하는 시간
 
 export const STEP = 1 / 60;
 export const BODY_WIDTH = 24;
@@ -41,6 +44,7 @@ export function launchBody(body, speed) {
   body.fallSpeed = -speed;
   body.peak = body.radius;
   body.grounded = false;
+  body.launched = true;
   body.coyote = 0;
   body.jumpBuffer = 0;
   body.jumpHold = 0;
@@ -55,7 +59,8 @@ function control(body, dt, gravity, { direction, jumpHeld }) {
   const accel = (overspeed ? OVERSPEED_DECEL : RUN_ACCEL) * (body.grounded ? 1 : AIR_CONTROL);
   body.speedAround = approach(body.speedAround, direction * RUN_SPEED, accel * dt);
 
-  const nearApex = jumpHeld && Math.abs(body.fallSpeed) < APEX_SPEED;
+  // 부스터와 점프가 같은 키라서, 누른 채 날아가도 궤적이 달라지지 않게 한다.
+  const nearApex = jumpHeld && !body.launched && Math.abs(body.fallSpeed) < APEX_SPEED;
   const drop = body.peak - body.radius;
   const maxFall = body.diving ? Math.min(MAX_FALL + drop * DIVE_GAIN, DIVE_MAX_FALL) : MAX_FALL;
   body.fallSpeed = Math.min(body.fallSpeed + gravity * (nearApex ? 0.5 : 1) * dt, maxFall);
@@ -88,6 +93,7 @@ function move(body, dt) {
       body.peak = platform.radius;
       body.fallSpeed = 0;
       body.grounded = true;
+      body.launched = false;
       body.standingOn = platform;
       return;
     }
@@ -98,5 +104,19 @@ function move(body, dt) {
 export function hasPlatformBelow(body) {
   return PLATFORMS.some(
     (platform) => platform.radius <= body.radius && isOver(platform, body.angleAround, BODY_WIDTH / 2),
+  );
+}
+
+// 지금 점프 키를 누르면 부스터가 아니라 점프가 되어야 하는지: 발판을 막 벗어났거나 곧 착지한다.
+export function jumpComesFirst(body, holeSize) {
+  if (body.grounded || body.coyote > 0) return true;
+  const gravity = blackHolePull(holeSize, centerRadius(body));
+  const time = JUMP_BUFFER_TIME;
+  const soon = body.radius - body.fallSpeed * time - (gravity * time ** 2) / 2;
+  return PLATFORMS.some(
+    (platform) =>
+      platform.radius <= body.radius &&
+      platform.radius >= soon &&
+      isOver(platform, body.angleAround, BODY_WIDTH / 2),
   );
 }

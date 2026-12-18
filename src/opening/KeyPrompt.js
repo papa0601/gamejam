@@ -1,7 +1,4 @@
-// 버튼을 누르는 애니메이션. 글자 설명 없이 어떤 키인지, 또는 마우스 좌클릭인지만 보여 준다.
-const LETTERS = {
-  X: ['10001', '10001', '01010', '00100', '01010', '10001', '10001'],
-};
+// 버튼을 누르는 애니메이션. 글자 설명 없이 스페이스바나 마우스 좌클릭만 보여 준다.
 // # 테두리, L 왼쪽 버튼, W 휠, o 몸통
 const MOUSE = [
   '...#######...',
@@ -21,52 +18,51 @@ const MOUSE = [
   '...#######...',
 ];
 const MOUSE_PIXEL = 3;
-const PIXEL = 2;
-const SIZE = 28;
+const WIDTH = 72; // 스페이스바
+const HEIGHT = 26;
 const DEPTH = 5; // 키가 눌리는 깊이(px)
 const CYCLE = 0.85; // 한 번 누르는 주기(초)
 
 export class KeyPrompt {
   constructor(scene) {
     this.graphics = scene.add.graphics();
-    this.letter = null;
+    this.button = null;
     this.time = 0;
   }
 
-  // 매 프레임 부른다. letter는 LETTERS의 글자나 'mouse', null이면 숨긴다. x, y = 그림 가운데의 화면 위치
-  draw(dt, letter, x = 0, y = 0, color = 0xffffff) {
+  // 매 프레임 부른다. button은 'space'나 'mouse', null이면 숨긴다. x, y = 그림 가운데의 화면 위치
+  draw(dt, button, x = 0, y = 0, color = 0xffffff) {
     const { graphics } = this;
-    this.time = letter === this.letter ? this.time + dt : 0;
-    this.letter = letter;
+    this.time = button === this.button ? this.time + dt : 0;
+    this.button = button;
     graphics.clear();
-    if (!letter) return;
+    if (!button) return;
 
     const phase = (this.time % CYCLE) / CYCLE;
     const pressed = phase > 0.5 && phase < 0.75;
     graphics.setAlpha(Math.min(1, this.time / 0.12));
-    if (letter === 'mouse') {
+    if (button === 'mouse') {
       this.drawMouse(x, y, color, pressed, phase);
       return;
     }
-    const left = Math.round(x - SIZE / 2);
-    const top = Math.round(y - SIZE / 2);
+    const left = Math.round(x - WIDTH / 2);
+    const top = Math.round(y - HEIGHT / 2);
     const push = pressed ? DEPTH - 1 : 0;
 
     if (phase > 0.5) {
       const spread = (phase - 0.5) * 2;
+      const grow = 8 + 26 * spread;
       graphics.lineStyle(2, color, 0.8 * (1 - spread));
-      const ring = SIZE + 8 + 26 * spread;
-      graphics.strokeRect(x - ring / 2, y - ring / 2 + DEPTH, ring, ring);
+      graphics.strokeRect(left - grow / 2, top - grow / 2 + DEPTH, WIDTH + grow, HEIGHT + grow);
     }
-    graphics.fillStyle(0x0e1f3e).fillRect(left - 2, top - 2 + push, SIZE + 4, SIZE + 4 + DEPTH - push);
-    graphics.fillStyle(0x7f7380).fillRect(left, top + push, SIZE, SIZE + DEPTH - push);
-    graphics.fillStyle(pressed ? color : 0xf3dcc8).fillRect(left, top + push, SIZE, SIZE);
+    graphics.fillStyle(0x0e1f3e).fillRect(left - 2, top - 2 + push, WIDTH + 4, HEIGHT + 4 + DEPTH - push);
+    graphics.fillStyle(0x7f7380).fillRect(left, top + push, WIDTH, HEIGHT + DEPTH - push);
+    graphics.fillStyle(pressed ? color : 0xf3dcc8).fillRect(left, top + push, WIDTH, HEIGHT);
+    // 스페이스바 기호(⎵)
     graphics.fillStyle(0x0e1f3e);
-    LETTERS[letter].forEach((row, r) =>
-      [...row].forEach((bit, c) => {
-        if (bit === '1') graphics.fillRect(left + 9 + c * PIXEL, top + 7 + push + r * PIXEL, PIXEL, PIXEL);
-      }),
-    );
+    graphics.fillRect(left + 22, top + 15 + push, 28, 3);
+    graphics.fillRect(left + 22, top + 9 + push, 3, 6);
+    graphics.fillRect(left + 47, top + 9 + push, 3, 6);
   }
 
   drawMouse(x, y, color, pressed, phase) {
