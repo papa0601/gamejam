@@ -14,7 +14,11 @@ const COYOTE_TIME = 0.1; // 발판에서 떨어진 직후에도 점프할 수 �
 const JUMP_BUFFER_TIME = 0.1; // 착지 직전에 누른 점프를 기억하는 시간
 const APEX_SPEED = 120; // 정점 부근에서 점프를 누르고 있으면 중력 절반
 const MAX_FALL = 480;
+// 잔해를 들고 다이빙하면 떨어진 높이만큼 최고 낙하 속도가 올라간다.
+const DIVE_GAIN = 1; // 1px 떨어질 때마다 늘어나는 속도(px/s)
+const DIVE_MAX_FALL = 880;
 
+export const PLAYER_COLOR = 0xbfeaff;
 const WIDTH = 24;
 const HEIGHT = 33;
 
@@ -27,7 +31,7 @@ const approach = (value, target, step) =>
 // 화면에 그릴 x, y, rotation은 GameScene이 카메라에 맞춰 정한다.
 export class Player extends Phaser.GameObjects.Rectangle {
   constructor(scene) {
-    super(scene, 0, 0, WIDTH, HEIGHT, 0xbfeaff);
+    super(scene, 0, 0, WIDTH, HEIGHT, PLAYER_COLOR);
     scene.add.existing(this);
 
     const { keyboard } = scene.input;
@@ -53,6 +57,7 @@ export class Player extends Phaser.GameObjects.Rectangle {
     this.setAlpha(1);
     this.stretch = { x: 1, y: 1 }; // 빨려 들어갈 때 늘어나는 비율
     this.alive = true;
+    this.diving = false; // 잔해를 들고 있는지. Booster가 정한다
     this.angleAround = angle;
     this.radius = radius;
     this.peak = radius; // 땅을 떠난 뒤 가장 높았던 곳
@@ -93,7 +98,8 @@ export class Player extends Phaser.GameObjects.Rectangle {
     this.speedAround = approach(this.speedAround, direction * RUN_SPEED, accel * dt);
 
     const nearApex = jumpHeld && Math.abs(this.fallSpeed) < APEX_SPEED;
-    this.fallSpeed = Math.min(this.fallSpeed + gravity * (nearApex ? 0.5 : 1) * dt, MAX_FALL);
+    const maxFall = this.diving ? Math.min(MAX_FALL + this.drop * DIVE_GAIN, DIVE_MAX_FALL) : MAX_FALL;
+    this.fallSpeed = Math.min(this.fallSpeed + gravity * (nearApex ? 0.5 : 1) * dt, maxFall);
 
     if (this.jumpBuffer > 0 && this.coyote > 0) {
       this.jumpBuffer = 0;

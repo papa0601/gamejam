@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { Booster, ERGO_RADIUS } from '../Booster.js';
-import { Player } from '../Player.js';
+import { PLAYER_COLOR, Player } from '../Player.js';
 import { DEBRIS_SPOTS, ESCAPE_RADIUS, PLATFORMS, RINGS } from '../rings.js';
 import backdropShader from '../shaders/backdrop.frag?raw';
 import blackHoleShader from '../shaders/blackhole.frag?raw';
@@ -17,12 +17,13 @@ const TURN_FOLLOW = 10; // 클수록 회전이 주인공에 바짝 붙는다
 const ZOOM_FOLLOW = 4;
 const TOP_MARGIN = 70; // 크게 튀어 올라도 주인공 위로 남기는 화면 여백(px)
 const HIT_STOP = [0.08, 0.12]; // 펜로즈 부스트 순간 잠깐 멈추는 시간(초): 약할 때, 셀 때
-const HIT_STOP_POWER = 0.3; // 이보다 약하게 튀면 멈추지 않는다
+const HIT_STOP_POWER = 0.35; // 이보다 약하게 튀면 멈추지 않는다
 
 const PLATFORM_THICKNESS = 14;
 const SOLID_COLOR = 0x161a2e;
 const WARM_LIGHT = 0xff9a4a; // 블랙홀이 비추는 빛
 const COOL_LIGHT = 0xa9d4ff; // 탈출구가 비추는 빛
+const DANGER_LIGHT = 0xff5040; // 삼켜지기 직전
 
 export class GameScene extends Phaser.Scene {
   constructor() {
@@ -89,7 +90,7 @@ export class GameScene extends Phaser.Scene {
     stretch.x = 1 + 0.5 * power; // 납작하게 눌렸다가
     stretch.y = 1 - 0.45 * power;
     this.tweens.add({ targets: stretch, x: 1, y: 1, delay: hold * 1000, duration: 520, ease: 'Elastic.easeOut' });
-    if (kind !== 'push') camera.shake(90 + 110 * power, 0.002 + 0.007 * power);
+    if (kind === 'penrose') camera.shake(90 + 110 * power, 0.002 + 0.007 * power);
     if (hold === 0) return;
 
     // 멈춘 동안 살짝 당겨 보고, 풀리면서 물러난다.
@@ -125,9 +126,14 @@ export class GameScene extends Phaser.Scene {
     const spot = this.project(player.angleAround, player.centerRadius);
     player.setPosition(spot.x, spot.y).setRotation(spot.lean);
     player.setScale(view.zoom * player.stretch.x, view.zoom * player.stretch.y);
+    const danger = this.booster.danger(player);
+    const blink = danger > 0 && Math.sin(this.time.now * 0.038) > -0.2;
+    player.setFillStyle(blink ? DANGER_LIGHT : PLAYER_COLOR);
+    const glowSize = (150 + 130 * danger) * view.zoom;
     this.playerGlow
       .setPosition(player.x, player.y)
-      .setDisplaySize(150 * view.zoom, 150 * view.zoom)
+      .setTint(danger > 0 ? DANGER_LIGHT : COOL_LIGHT)
+      .setDisplaySize(glowSize, glowSize)
       .setAlpha(0.45 * player.alpha);
     this.booster.draw(player, view.zoom, (angle, radius) => this.project(angle, radius));
   }
@@ -178,7 +184,8 @@ export class GameScene extends Phaser.Scene {
       setUniform('uRadius', HOLE_SIZE);
       setUniform('uZoom', view.zoom);
       setUniform('uRotation', view.angle);
-      setUniform('uCharge', this.booster.held ? 0.4 + 0.9 * this.booster.power(this.player) : 0);
+      setUniform('uCharge', this.booster.held ? 0.4 + 1.6 * this.booster.heat(this.player) : 0);
+      setUniform('uDanger', this.booster.danger(this.player));
     };
     return this.add.shader(
       { name, fragmentSource, initialUniforms, setupUniforms },

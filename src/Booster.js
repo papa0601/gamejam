@@ -2,26 +2,23 @@ import * as Phaser from 'phaser';
 import { speedToReach } from './gravity.js';
 
 // 잔해를 던져 튀어 오르는 부스터. 키는 하나이고, 있는 곳에 따라 물리가 바뀐다.
-// - 에르고스피어 안: 펜로즈 부스트. 적당히 떨어졌을 때 누르면 블랙홀이 힘을 보태 크게 튄다.
+// - 에르고스피어 안: 펜로즈 부스트. 높은 데서 떨어져 블랙홀에 바짝 붙어 누를수록 크게 튄다. 늦으면 삼켜진다.
 // - 에르고스피어 밖: 운동량 보존. 잔해를 아래로 민 반동으로 떠오른다. 무거울수록 멀리 간다.
 export const ERGO_RADIUS = 450; // 에르고스피어 바깥 경계(px). 몸 중심이 이 안이면 펜로즈 모드
 
-// 펜로즈 타이밍: 떨어지기 시작한 곳에서 내려온 거리(px). 어디서 떨어지든 기준이 같다.
-const GOOD_FROM = 55; // 이보다 일찍 누르면 약하다
-const GOOD_TO = 110; // 이보다 많이 떨어지면 속도가 너무 붙어 부스트가 상쇄된다
-const GAUGE_MAX = 150;
-
-// 펜로즈 세기: 튀어 오르는 정점의 목표, 블랙홀 중심에서의 거리(px). 물리 스텝 오차로 실제 정점은 조금 낮다.
-const WEAK_REACH = 480; // 너무 일찍 눌렀을 때
-const FAR_REACH = 620; // 타이밍은 맞지만 에르고스피어 가장자리
-const NEAR_REACH = 890; // 타이밍도 맞고 블랙홀 코앞. 가장 바깥 고리 바로 위까지
-const CANCELED_SPEED = 90; // 상쇄됐을 때 남는 속도(px/s)
+// 펜로즈 세기 = 떨어진 높이 × 누른 순간 블랙홀과의 가까움. 정답 거리는 없고, 버틸수록 이득이다.
+const FULL_DROP = 420; // 이만큼 떨어지면 높이 쪽은 최대(px). 바깥 고리에서 뛰어내리는 정도
+const CLOSENESS_CURVE = 1.5; // 클수록 마지막 순간까지 버텨야 이득이 커진다
+// 튀어 오르는 정점의 목표, 블랙홀 중심에서의 거리(px). 물리 스텝 오차로 실제 정점은 조금 낮다.
+const WEAK_REACH = 460;
+const FULL_REACH = 1000; // 탈출선을 넘는다. 제대로 건 도박은 한 방에 탈출할 수 있다.
+const DANGER_GAP = 45; // 블랙홀 표면이 이만큼 가까우면 위험 신호가 번쩍인다(px)
 
 const PUSH_SPEED = 400; // 무게 1인 잔해를 밀었을 때의 반동(px/s)
 const LIGHT = { weight: 1, width: 13, height: 11, color: 0xd9ccff, glow: 64 };
 const HEAVY = { weight: 1.6, width: 23, height: 20, color: 0x9c8fd0, glow: 96 };
 
-const SLOWEST = 0.45; // 펜로즈 타이밍 구간에서 시간이 느려지는 정도(1이면 안 느려짐)
+const SLOWEST = 0.4; // 잔해를 들고 떨어질 때, 블랙홀 코앞에서 시간이 느려지는 정도(1이면 안 느려짐)
 
 const HOVER = 28; // 고리 위로 떠 있는 높이
 const CARRY_SIDE = 30; // 든 잔해가 몸 왼쪽으로 떨어진 거리
@@ -30,11 +27,9 @@ const RETURN_TIME = 4; // 쓴 잔해가 제자리에 다시 나타나기까지
 const TRAIL_SPEED = 350; // 이보다 빠르게 솟는 동안 빛 꼬리를 남긴다
 
 const ERGO_LIGHT = 0xa98bff;
-const GOOD_COLOR = 0x7dffb0;
-const FAIL_COLOR = 0xff5a5a;
 const PUSH_COLOR = 0xa9d4ff;
 
-const { Clamp, Linear, DegToRad } = Phaser.Math;
+const { Clamp, Linear } = Phaser.Math;
 const { KeyCodes } = Phaser.Input.Keyboard;
 
 export class Booster {
@@ -83,32 +78,37 @@ export class Booster {
     return player.centerRadius <= ERGO_RADIUS ? 'penrose' : 'push';
   }
 
-  // 펜로즈 타이밍. quality: 0(너무 이름) ~ 1(딱 좋음), closeness: 0(가장자리) ~ 1(블랙홀 표면)
-  judge(player) {
-    return {
-      canceled: player.drop > GOOD_TO,
-      quality: Clamp(player.drop / GOOD_FROM, 0, 1) ** 1.5,
-      closeness: Clamp((ERGO_RADIUS - player.centerRadius) / (ERGO_RADIUS - this.holeSize), 0, 1),
-    };
+  // 블랙홀과의 가까움. 0(에르고스피어 가장자리) ~ 1(블랙홀 표면). 펜로즈 모드가 아니면 0
+  closeness(player) {
+    if (this.mode(player) !== 'penrose') return 0;
+    return Clamp((ERGO_RADIUS - player.centerRadius) / (ERGO_RADIUS - this.holeSize), 0, 1);
   }
 
-  // 지금 누르면 나올 펜로즈 부스트의 세기(0~1). 빛과 연출의 강도에 쓴다.
+  // 지금 누르면 나올 펜로즈 부스트의 세기(0~1)
   power(player) {
-    if (this.mode(player) !== 'penrose') return 0;
-    const { canceled, quality, closeness } = this.judge(player);
-    return canceled ? 0 : quality * (0.4 + 0.6 * closeness);
+    return Clamp(player.drop / FULL_DROP, 0, 1) * this.closeness(player) ** CLOSENESS_CURVE;
+  }
+
+  // 잔해와 띠가 달아오르는 정도(0~1). 높은 데서 떨어질수록 더 뜨겁다.
+  heat(player) {
+    return this.closeness(player) * (0.55 + 0.45 * Clamp(player.drop / FULL_DROP, 0, 1));
+  }
+
+  // 삼켜지기 직전의 위험 신호(0~1)
+  danger(player) {
+    if (this.mode(player) !== 'penrose' || player.fallSpeed <= 0) return 0;
+    return Clamp(1 - (player.centerRadius - this.holeSize) / DANGER_GAP, 0, 1);
   }
 
   timeScale(player) {
-    if (this.mode(player) !== 'penrose' || player.fallSpeed <= 0) return 1;
-    const { canceled, quality } = this.judge(player);
-    return canceled ? 1 : Linear(1, SLOWEST, quality);
+    return player.fallSpeed > 0 ? Linear(1, SLOWEST, this.closeness(player)) : 1;
   }
 
-  // 키를 썼으면 { kind: 'penrose' | 'canceled' | 'push', power: 0~1 }, 아니면 null을 돌려준다.
+  // 키를 썼으면 { kind: 'penrose' | 'push', power: 연출 세기 0~1 }, 아니면 null을 돌려준다.
   step(dt, player) {
     this.time += dt;
     this.debris.forEach((item) => this.stepDebris(item, dt, player));
+    player.diving = this.held !== null;
 
     this.trailing &&= player.alive && player.fallSpeed < -TRAIL_SPEED;
     if (this.trailing) this.emitAt(player.angleAround, player.centerRadius, 1);
@@ -118,23 +118,18 @@ export class Booster {
     if (!mode) return null;
 
     const result = mode === 'penrose' ? this.penrose(player) : this.push(player);
-    this.trailing = result.kind !== 'canceled';
+    this.trailing = true;
     this.emitAt(player.angleAround, player.radius, Math.round(6 + 28 * result.power));
     this.drop();
     return result;
   }
 
   penrose(player) {
-    const { canceled, quality, closeness } = this.judge(player);
     const power = this.power(player);
-    if (canceled) {
-      player.launch(CANCELED_SPEED);
-      return { kind: 'canceled', power: 0 };
-    }
     const from = player.centerRadius;
-    const reach = Linear(WEAK_REACH, Linear(FAR_REACH, NEAR_REACH, closeness), quality);
-    player.launch(speedToReach(this.holeSize, from, Math.max(reach, from + 40)));
-    return { kind: 'penrose', power };
+    const reach = Math.max(Linear(WEAK_REACH, FULL_REACH, power), from + 40);
+    player.launch(speedToReach(this.holeSize, from, reach));
+    return { kind: 'penrose', power: Math.sqrt(power) }; // 약한 부스트도 손맛은 나게
   }
 
   // 솟는 중이면 에너지를 더한다. 그래서 언제 눌러도 닿는 높이가 거의 같다.
@@ -184,7 +179,7 @@ export class Booster {
 
   // project(angle, radius): 블랙홀 기준 위치를 화면 위치 { x, y, lean }로 바꾸는 함수
   draw(player, zoom, project) {
-    const power = this.power(player);
+    const playerHeat = this.heat(player);
     for (const item of this.debris) {
       const bob = item.state === 'floating' ? Math.sin(this.time * 2.4 + item.home.angle * 5) * 4 : 0;
       const radius = item.radius + bob;
@@ -192,35 +187,14 @@ export class Booster {
       const y = -Math.cos(item.angle) * radius;
       const alpha = item.state === 'gone' ? 0 : Clamp((radius - this.holeSize + 60) / 60, 0, 1);
       const spin = { floating: 1.1, held: 0, falling: 9, gone: 0 }[item.state];
-      const heat = item.state === 'held' ? power : 0; // 펜로즈 준비가 될수록 달아오른다
-      const size = item.kind.glow * (1 + 1.4 * heat);
+      const heat = item.state === 'held' ? playerHeat : 0; // 블랙홀에 가까울수록 달아오른다
+      const size = item.kind.glow * (1 + 2 * heat);
       item.chunk.setPosition(x, y).setRotation(item.angle + this.time * spin).setAlpha(alpha);
       item.glow.setPosition(x, y).setDisplaySize(size, size).setAlpha((0.6 + 0.4 * heat) * alpha);
     }
 
     this.hud.clear();
-    const mode = this.mode(player);
-    if (mode === 'penrose') this.drawGauge(player, zoom);
-    if (mode === 'push') this.drawArrow(zoom, project);
-  }
-
-  // 낙하 게이지: 몸 오른쪽에서 위에서 아래로 차오른다.
-  drawGauge(player, zoom) {
-    const at = (drop) => player.rotation + DegToRad(Linear(-52, 52, Clamp(drop / GAUGE_MAX, 0, 1)));
-    const arc = (from, to, width, color, alpha) => {
-      this.hud.lineStyle(width * zoom, color, alpha);
-      this.hud.beginPath();
-      this.hud.arc(player.x, player.y, 36 * zoom, at(from), at(to));
-      this.hud.strokePath();
-    };
-    arc(0, GOOD_FROM, 4, 0xffffff, 0.22);
-    arc(GOOD_FROM, GOOD_TO, 4, GOOD_COLOR, 0.45);
-    arc(GOOD_TO, GAUGE_MAX, 4, FAIL_COLOR, 0.4);
-
-    const { drop } = player;
-    if (drop < 1) return;
-    const color = drop > GOOD_TO ? FAIL_COLOR : drop >= GOOD_FROM ? GOOD_COLOR : 0xffffff;
-    arc(0, drop, 7, color, 1);
+    if (this.mode(player) === 'push') this.drawArrow(zoom, project);
   }
 
   // 밀기 모드: 든 잔해 아래에 블랙홀 쪽을 가리키는 화살표. 무거우면 두 개.
