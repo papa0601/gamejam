@@ -1,8 +1,9 @@
 import * as Phaser from 'phaser';
 import { playTone } from '../penrose/sound.js';
 import { STEP } from '../physics.js';
+import { EdgeBlur } from './EdgeBlur.js';
 import {
-  AIM_SLACK, CATCH_DISTANCE, DRIFT_LIMIT, FIRE_TIME, LINK_DELAY, LINK_TIME, PROMPT_DELAY, PULL_ARC, PULL_TIME,
+  AIM_SLACK, BLUR_IN_TIME, BLUR_OUT_TIME, CATCH_DISTANCE, FIRE_TIME, LINK_DELAY, LINK_TIME, PROMPT_DELAY, PULL_ARC, PULL_TIME,
   SLOW_IN_TIME, SLOW_SCALE,
 } from './tuning.js';
 
@@ -45,6 +46,7 @@ export class HookMoment {
       this.mouseMoved = true;
       this.clicked = true;
     });
+    this.edgeBlur = new EdgeBlur(scene);
     this.reset();
   }
 
@@ -52,6 +54,8 @@ export class HookMoment {
     this.enter('floating');
     this.timeScale = 1;
     this.clock = 0;
+    this.blur = 0; // 테두리 블러가 들어온 정도(0~1)
+    this.edgeBlur.set(0);
   }
 
   enter(state) {
@@ -91,7 +95,7 @@ export class HookMoment {
     if (this.state === 'floating') {
       if (player.alive && this.touches(player.angleAround, player.centerRadius)) this.catch(player);
     } else if (this.state === 'offered') {
-      this.slow(player);
+      if (player.alive) this.slow();
     } else if (this.state === 'firing') {
       if (this.time >= FIRE_TIME) this.bite(player);
     } else if (this.state === 'pulling') {
@@ -108,16 +112,13 @@ export class HookMoment {
 
   catch(player) {
     this.enter('offered');
-    this.caughtAt = player.radius;
     this.linked = false; // 점선이 뻗기 시작했는지
     player.setFlipX(false);
     playTone(this.scene, 'sine', 0.35, 520, 780, 0.07);
   }
 
-  slow(player) {
-    const drift = Clamp(Math.abs(player.radius - this.caughtAt) / DRIFT_LIMIT, 0, 1);
-    const eased = Easing.Sine.InOut(Clamp(this.time / SLOW_IN_TIME, 0, 1));
-    this.timeScale = Linear(1, SLOW_SCALE, eased) * (eased < 1 ? 1 : 1 - drift);
+  slow() {
+    this.timeScale = Linear(1, SLOW_SCALE, Easing.Sine.InOut(Clamp(this.time / SLOW_IN_TIME, 0, 1)));
     if (!this.linked && this.time >= LINK_DELAY) playTone(this.scene, 'triangle', 0.12, 900, 1400, 0.05);
     this.linked = this.time >= LINK_DELAY;
   }
@@ -162,7 +163,18 @@ export class HookMoment {
     this.body.setVisible(!floating && player.alive);
     this.head.setVisible(this.body.visible && this.state !== 'done');
     if (floating) this.drawItem(zoom, project);
-    else this.drawGun(player, zoom, project);
+    else if (player.alive) this.drawGun(player, zoom, project);
+    this.drawBlur(dt, player, project);
+  }
+
+  drawBlur(dt, player, project) {
+    const change = this.state === 'offered' ? dt / BLUR_IN_TIME : -dt / BLUR_OUT_TIME;
+    this.blur = Clamp(this.blur + change, 0, 1);
+    this.edgeBlur.set(
+      Easing.Sine.InOut(this.blur),
+      project(player.angleAround, player.centerRadius),
+      project(this.anchor.angle, this.anchor.radius),
+    );
   }
 
   drawItem(zoom, project) {

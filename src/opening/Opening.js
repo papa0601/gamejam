@@ -102,7 +102,7 @@ export class Opening {
   draw(dt, player, booster, zoom, project) {
     this.hook.draw(dt, player, zoom, project);
     const beside = project(player.angleAround, player.centerRadius);
-    if (this.hook.prompting) {
+    if (this.hook.prompting && player.alive) {
       const { x, y } = this.hook.promptSpot(project); // 조준할 발판 옆에 띄운다
       this.prompt.draw(dt, 'mouse', x, y, HOOK_COLOR);
     } else if (!this.learned && booster.preview && booster.closeness(player) > PROMPT_CLOSENESS) {

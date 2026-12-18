@@ -61,6 +61,7 @@ export class GameScene extends Phaser.Scene {
     this.opening = new Opening(this, movers[0]);
     this.input.keyboard.addKey('R').on('down', () => this.beginAgain());
     this.leftover = 0;
+    this.clock = 0; // 별과 블랙홀이 움직이는 시간(초). 훅 장면에서 함께 느려진다
     this.restart();
   }
 
@@ -70,9 +71,12 @@ export class GameScene extends Phaser.Scene {
       this.leftover -= STEP;
       this.simulate();
     }
+    const { timeScale } = this.opening;
+    this.clock += (delta / 1000) * timeScale;
+    for (const emitter of [this.dust, this.booster.sparks, this.booster.streaks]) emitter.timeScale = timeScale;
     this.placeWorld();
     this.player.updatePose(this.impact.freeze > 0);
-    this.boostFx.draw(delta / 1000, this.booster, this.player);
+    this.boostFx.draw((delta / 1000) * timeScale, this.booster, this.player);
     this.opening.draw(delta / 1000, this.player, this.booster, this.view.zoom, (angle, radius) =>
       this.project(angle, radius),
     );
@@ -217,7 +221,7 @@ export class GameScene extends Phaser.Scene {
     const { width, height } = this.scale;
     const { view } = this;
     const setupUniforms = (setUniform) => {
-      setUniform('uTime', this.time.now / 1000);
+      setUniform('uTime', this.clock);
       setUniform('uResolution', [width, height]);
       setUniform('uCenter', [view.x, view.y]);
       setUniform('uRadius', HOLE_SIZE);
