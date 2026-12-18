@@ -1,4 +1,6 @@
 import * as Phaser from 'phaser';
+import { GunSprite, HAND_HEIGHT } from '../gravitygun/GunSprite.js';
+import { PULL_COLOR as CYAN, drawBeam, drawReticle } from '../gravitygun/beam.js';
 import { playTone } from '../penrose/sound.js';
 import { STEP } from '../physics.js';
 import { EdgeBlur } from './EdgeBlur.js';
@@ -7,22 +9,15 @@ import {
   MAGNET_RANGE, MAGNET_SPEED, PROMPT_DELAY, PULL_ARC, PULL_TIME, SLOW_IN_TIME, SLOW_SCALE,
 } from './tuning.js';
 
-// 그래플링 훅을 얻는 장면. 훅의 실제 기능이 아니라 한 번뿐인 연출이다.
-//   floating(떠 있음, 가까이 가면 끌려옴) → offered(잡음, 슬로우, 점선과 커서 시연) → firing(발사) → pulling(끌려감) → done
-// offered 동안 마우스로 조준하고, 발판 쪽을 향한 채 좌클릭하면 발사한다.
-// 진짜 훅 코드와 합칠 때는 firing부터를 그 코드로 바꾸면 된다.
+// 중력건을 얻는 장면. 총의 실제 기능(GravityGun.js)이 아니라 한 번뿐인 연출이다.
+//   floating(떠 있음, 가까이 가면 끌려옴) → offered(잡음, 슬로우, 점선과 커서 시연) → firing(빔이 뻗음) → pulling(끌려감) → done
+// offered 동안 마우스로 조준하고, 발판 쪽을 향한 채 좌클릭을 누르고 있으면 끌려간다.
+// 도착하기 전에 손을 떼면 offered로 돌아가 다시 느려진다. done부터는 GravityGun이 총을 맡는다.
 
-const CYAN = 0x34e9ed;
-const ROPE_COLOR = 0xd8e6f0;
-// 그림 속 기준점(px). asset_test_room/grappling_hook/manifest.json의 compact 값
-const BODY = { width: 39, height: 25, gripX: 5, gripY: 18, muzzleX: 38, muzzleY: 11 };
-const ITEM = { width: 50, height: 25 };
-const HEAD = { width: 13, height: 12, tetherX: 1, tetherY: 6 };
-const HAND_HEIGHT = 15; // 발에서 손까지(px)
-const GUN_SCALE = 0.8;
 const GLIDE_LIFT = 1400; // 떨어지다 잡았을 때 떠오르는 가속(px/s²)
 const GLIDE_STOP = 0.28; // 흘러가다 목표 발판에 이만큼 가까워지면 옆으로는 멈춘다(rad)
-const RETURN_SPEED = 90; // 놓친 훅이 제자리로 돌아가는 빠르기(px/s)
+const NEARLY_THERE = 50; // 내려앉을 곳까지 옆으로 이만큼 남았으면 손을 떼도 도착한 것으로 친다(px)
+const RETURN_SPEED = 90; // 놓친 총이 제자리로 돌아가는 빠르기(px/s)
 
 const { Clamp, Linear, Easing } = Phaser.Math;
 
@@ -40,7 +35,7 @@ function moveToward(item, goal, step) {
   item.radius += (goal.radius - item.radius) * t;
 }
 
-// 자석: 훅이 hand 쪽으로 끌려온다. 끌리는 정도(0~1)를 돌려주고, 범위 밖이면 0이다.
+// 자석: 총이 hand 쪽으로 끌려온다. 끌리는 정도(0~1)를 돌려주고, 범위 밖이면 0이다.
 function attract(item, hand, dt) {
   const near = 1 - distanceBetween(item, hand) / MAGNET_RANGE;
   if (near <= 0) return 0;
@@ -48,26 +43,26 @@ function attract(item, hand, dt) {
   return near;
 }
 
-export class HookMoment {
-  // spot: 훅이 떠 있는 곳 { angle, radius }, target: 끌려갈 발판
+export class GunMoment {
+  // spot: 총이 떠 있는 곳 { angle, radius }, target: 끌려갈 발판
   constructor(scene, spot, target) {
     this.scene = scene;
     this.spot = spot;
     this.target = target;
     const edge = 1 / target.radius;
-    this.anchor = { angle: target.start + 16 * edge, radius: target.radius - 5 }; // 갈고리가 걸리는 곳
+    this.anchor = { angle: target.start + 16 * edge, radius: target.radius - 5 }; // 빔이 닿는 곳
     this.landing = { angle: target.start + 60 * edge, radius: target.radius + 4 };
 
     this.glow = scene.add.image(0, 0, 'glow').setTint(CYAN).setBlendMode(Phaser.BlendModes.ADD);
     this.lines = scene.add.graphics();
-    this.item = scene.add.image(0, 0, 'grapple-item');
-    this.head = scene.add.image(0, 0, 'grapple-head').setOrigin(HEAD.tetherX / HEAD.width, HEAD.tetherY / HEAD.height);
-    this.body = scene.add.image(0, 0, 'grapple-body');
+    this.item = scene.add.image(0, 0, 'grapple-item'); // 임시 그림. 중력건 그림이 나오면 바꾼다
+    this.sprite = new GunSprite(scene);
     scene.input.on('pointermove', () => (this.mouseMoved = true));
     scene.input.on('pointerdown', (pointer) => {
       if (!pointer.leftButtonDown()) return;
       this.mouseMoved = true;
       this.clicked = true;
+      this.pressed = true;
     });
     this.edgeBlur = new EdgeBlur(scene);
     this.reset();
@@ -78,7 +73,7 @@ export class HookMoment {
     this.timeScale = 1;
     this.clock = 0;
     this.aimPath = null;
-    this.place = { ...this.spot }; // 떠 있는 훅의 지금 위치
+    this.place = { ...this.spot }; // 떠 있는 총의 지금 위치
     this.pulled = 0; // 주인공에게 끌려오는 정도(0~1)
     this.blur = 0; // 테두리 블러가 들어온 정도(0~1)
     this.edgeBlur.set(0);
@@ -88,6 +83,7 @@ export class HookMoment {
     this.state = state;
     this.time = 0; // 이 상태로 지난 실제 시간(초)
     this.clicked = false;
+    this.pressed = false; // 이 상태에서 좌클릭을 새로 눌렀는지
     this.mouseMoved = false; // 마우스를 움직이기 전에는 발판을 겨눈 채로 둔다
     this.reticle = null; // 플레이어가 마우스로 겨눈 화면 위치
     this.missed = Infinity; // 빗나간 클릭 뒤로 지난 시간(초)
@@ -109,7 +105,7 @@ export class HookMoment {
     return this.state === 'offered' && this.time > LINK_DELAY + LINK_TIME + PROMPT_DELAY;
   }
 
-  // 궤적 미리보기용. 날아가는 동안의 몸 중심 위치를 차례로 주면, 훅이 끌려와 잡히는 순간 true를 돌려준다.
+  // 궤적 미리보기용. 날아가는 동안의 몸 중심 위치를 차례로 주면, 총이 끌려와 잡히는 순간 true를 돌려준다.
   foresee() {
     if (this.state !== 'floating') return () => false;
     const item = { ...this.place };
@@ -128,11 +124,17 @@ export class HookMoment {
     } else if (this.state === 'offered') {
       if (player.alive) this.slow(player);
     } else if (this.state === 'firing') {
-      if (this.time >= FIRE_TIME) this.bite(player);
+      if (!this.holding) this.letGo(player);
+      else if (this.time >= FIRE_TIME) this.bite(player);
     } else if (this.state === 'pulling') {
-      this.pull(player);
+      if (this.holding) this.pull(player);
+      else this.letGo(player);
     }
     return this.state === 'pulling';
+  }
+
+  get holding() {
+    return this.scene.input.activePointer.leftButtonDown();
   }
 
   float(dt, player) {
@@ -166,30 +168,53 @@ export class HookMoment {
     playTone(this.scene, 'square', 0.12, 300, 900, 0.06);
   }
 
-  // 갈고리가 걸리는 순간 슬로우가 확 풀린다.
+  // 빔이 닿는 순간 슬로우가 확 풀린다.
   bite(player) {
     this.enter('pulling');
     this.timeScale = 1;
     player.glide = null;
     this.from = { angle: player.angleAround, radius: player.radius };
+    // 가다가 손을 뗐다면 남은 거리만큼만 걸린다.
+    const whole = this.target.start - this.spot.angle;
+    this.share = Clamp((this.landing.angle - player.angleAround) / whole, 0.35, 1);
     this.scene.cameras.main.shake(140, 0.005);
-    playTone(this.scene, 'triangle', PULL_TIME, 180, 720, 0.14);
+    playTone(this.scene, 'triangle', PULL_TIME * this.share, 180, 720, 0.14);
   }
 
   pull(player) {
-    const t = Clamp(this.time / PULL_TIME, 0, 1);
+    const t = Clamp(this.time / (PULL_TIME * this.share), 0, 1);
     const along = Easing.Cubic.In(t) * 0.6 + t * 0.4; // 처음부터 확 당기고 점점 빨라진다
+    const arc = PULL_ARC * this.share * Math.sin(Math.PI * along);
     player.angleAround = Linear(this.from.angle, this.landing.angle, along);
-    player.radius = Linear(this.from.radius, this.landing.radius, along) + PULL_ARC * Math.sin(Math.PI * along);
+    player.radius = Linear(this.from.radius, this.landing.radius, along) + arc;
     player.grounded = false;
     player.fallSpeed = -300; // 솟는 자세
-    if (t < 1) return;
+    if (t === 1) this.arrive(player);
+  }
+
+  arrive(player) {
     player.speedAround = 150;
     player.fallSpeed = 200;
     player.peak = player.radius;
     this.enter('done');
     this.scene.cameras.main.shake(160, 0.006);
     playTone(this.scene, 'sine', 0.22, 160, 50, 0.25);
+  }
+
+  // 도착하기 전에 손을 뗐다. 다시 느려지고, 누르고 있으라고 바로 시연한다.
+  letGo(player) {
+    const left = (this.landing.angle - player.angleAround) * this.landing.radius;
+    if (left < NEARLY_THERE) {
+      this.arrive(player);
+      return;
+    }
+    this.enter('offered');
+    this.time = LINK_DELAY + LINK_TIME + PROMPT_DELAY;
+    this.linked = true;
+    player.glide = GLIDE_GRAVITY;
+    player.speedAround = 0;
+    player.fallSpeed = -60;
+    playTone(this.scene, 'sine', 0.2, 420, 260, 0.06);
   }
 
   draw(dt, player, zoom, project) {
@@ -199,10 +224,10 @@ export class HookMoment {
     const floating = this.state === 'floating';
     this.item.setVisible(floating);
     this.glow.setVisible(floating || this.state === 'offered');
-    this.body.setVisible(this.busy && player.alive); // 그 뒤의 총은 GravityGun이 그린다
-    this.head.setVisible(this.body.visible);
+    const aiming = this.busy && player.alive; // 그 뒤의 총은 GravityGun이 그린다
+    this.sprite.setVisible(aiming);
     if (floating) this.drawItem(zoom, project);
-    else if (this.busy && player.alive) this.drawGun(player, zoom, project);
+    else if (aiming) this.drawGun(player, zoom, project);
     this.drawBlur(dt, player, project);
   }
 
@@ -232,32 +257,19 @@ export class HookMoment {
   drawGun(player, zoom, project) {
     const hand = project(player.angleAround, player.radius + HAND_HEIGHT);
     const anchor = project(this.anchor.angle, this.anchor.radius);
-    const scale = zoom * GUN_SCALE;
     this.glow.setPosition(hand.x, hand.y).setDisplaySize(190 * zoom, 190 * zoom).setAlpha(0.5);
-
     const aim = this.state === 'offered' ? this.takeAim(hand, project) : angleTo(hand, anchor);
-    const turn = (x, y) => ({
-      x: hand.x + (Math.cos(aim) * x - Math.sin(aim) * y) * scale,
-      y: hand.y + (Math.sin(aim) * x + Math.cos(aim) * y) * scale,
-    });
-    // 왼쪽을 겨누면 총이 거꾸로 서지 않게 위아래를 뒤집는다.
-    const flipped = Math.cos(aim) < 0;
-    const gripY = flipped ? BODY.height - BODY.gripY : BODY.gripY;
-    const muzzleY = flipped ? BODY.height - BODY.muzzleY : BODY.muzzleY;
-    const muzzle = turn(BODY.muzzleX - BODY.gripX, muzzleY - gripY);
-    this.body.setFlip(false, flipped).setOrigin(BODY.gripX / BODY.width, gripY / BODY.height);
-    this.body.setPosition(hand.x, hand.y).setRotation(aim).setScale(scale);
-
-    const flight = { offered: 0, firing: Clamp(this.time / FIRE_TIME, 0, 1), pulling: 1 }[this.state];
-    const tip = { x: Linear(muzzle.x, anchor.x, flight), y: Linear(muzzle.y, anchor.y, flight) };
-    this.head.setPosition(tip.x, tip.y).setRotation(aim).setScale(scale * 1.2);
-    if (flight > 0) {
-      this.lines.lineStyle(Math.max(1.5, 2.5 * zoom), ROPE_COLOR, 1).lineBetween(muzzle.x, muzzle.y, tip.x, tip.y);
+    const muzzle = this.sprite.aim(hand, zoom, aim);
+    if (this.state === 'offered') {
+      this.drawLink(muzzle, anchor, zoom);
+      return;
     }
-    if (this.state !== 'pulling') this.drawLink(muzzle, anchor, zoom);
+    const reach = this.state === 'firing' ? Clamp(this.time / FIRE_TIME, 0, 1) : 1;
+    const tip = { x: Linear(muzzle.x, anchor.x, reach), y: Linear(muzzle.y, anchor.y, reach) };
+    drawBeam(this.lines, muzzle, tip, { time: this.clock, pull: true, zoom });
   }
 
-  // 총을 겨눌 화면 각도. 좌클릭이 들어와 있으면 여기서 맞았는지 판정한다.
+  // 총을 겨눌 화면 각도. 발판을 겨눈 채 좌클릭을 누르고 있으면 여기서 발사한다.
   takeAim(hand, project) {
     const spots = [this.anchor.angle, (this.anchor.angle + this.target.end) / 2, this.target.end];
     const targets = spots.map((angle) => angleTo(hand, project(angle, this.anchor.radius)));
@@ -269,10 +281,8 @@ export class HookMoment {
     this.onTarget = off <= Phaser.Math.DegToRad(AIM_SLACK);
 
     const ready = this.time >= LINK_DELAY + LINK_TIME;
-    if (this.clicked && ready) {
-      if (this.onTarget) this.fire();
-      else this.miss();
-    }
+    if (ready && this.pressed && this.holding && this.onTarget) this.fire();
+    else if (ready && this.clicked && !this.onTarget) this.miss();
     this.clicked = false;
     return aim;
   }
@@ -299,7 +309,7 @@ export class HookMoment {
 
     const settle = Easing.Back.Out(Clamp((since - LINK_TIME) / 0.25, 0, 1));
     const shake = this.missed < 0.3 ? 9 * Math.sin(this.missed * 60) * (1 - this.missed / 0.3) : 0;
-    // 시연 커서가 갈 길. 이미 발판을 겨누고 있으면 제자리에서 클릭만 보여 준다.
+    // 시연 커서가 갈 길. 이미 발판을 겨누고 있으면 제자리에서 누르는 것만 보여 준다.
     const aimed = this.reticle && this.onTarget;
     this.aimPath = { from: aimed ? to : { x: from.x + 10, y: from.y + 30 * zoom }, to };
     if (this.reticle) {
@@ -307,19 +317,6 @@ export class HookMoment {
       this.lines.lineStyle(3, CYAN, 1 - pulse).strokeCircle(to.x, to.y, 12 + 22 * pulse);
     }
     const { x, y } = this.reticle ?? to;
-    this.drawReticle(x + shake, y, Linear(48, 17, settle), this.onTarget ? 0xffffff : CYAN); // 발판을 겨누면 하얘진다
-  }
-
-  // 십자선에 원이 있는 조준선
-  drawReticle(x, y, size, color) {
-    for (const [width, tint] of [[6, 0x0e1f3e], [2.5, color]]) {
-      this.lines.lineStyle(width, tint, 1).strokeCircle(x, y, size);
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const near = size * 0.4;
-        const far = size * 1.6;
-        this.lines.lineBetween(x + dx * near, y + dy * near, x + dx * far, y + dy * far);
-      }
-    }
-    this.lines.fillStyle(color, 1).fillCircle(x, y, 2);
+    drawReticle(this.lines, x + shake, y, Linear(48, 17, settle), this.onTarget ? 0xffffff : CYAN); // 발판을 겨누면 하얘진다
   }
 }

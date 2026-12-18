@@ -10,7 +10,7 @@ import { Impact } from '../penrose/Impact.js';
 import { ERGO_RADIUS } from '../penrose/tuning.js';
 import { STEP, hasPlatformBelow, jumpComesFirst } from '../physics.js';
 import { PLAYER_SCALE, Player } from '../Player.js';
-import { DEBRIS_SPOTS, HOOK_SPOT, PLATFORMS } from '../rings.js';
+import { DEBRIS_SPOTS, GUN_SPOT, PLATFORMS } from '../rings.js';
 import backdropShader from '../shaders/backdrop.frag?raw';
 import blackHoleShader from '../shaders/blackhole.frag?raw';
 
@@ -68,7 +68,7 @@ export class GameScene extends Phaser.Scene {
     this.gun = new GravityGun(this, PLATFORMS);
     this.input.keyboard.addKey('R').on('down', () => this.beginAgain());
     this.leftover = 0;
-    this.clock = 0; // 별과 블랙홀이 움직이는 시간(초). 훅 장면에서 함께 느려진다
+    this.clock = 0; // 별과 블랙홀이 움직이는 시간(초). 중력건을 얻는 장면에서 함께 느려진다
     this.restart();
   }
 
@@ -102,7 +102,7 @@ export class GameScene extends Phaser.Scene {
     }
     const carried = opening.step(dt, player);
     const { x, y } = this.mouse;
-    this.gun.step(dt, player, this.unproject(x, y), opening.hook.state === 'done' && player.alive);
+    this.gun.step(dt, player, this.unproject(x, y), opening.pickup.state === 'done' && player.alive);
     this.stepPlatforms(dt);
     if (player.alive && !carried) {
       player.step(dt, HOLE_SIZE);
@@ -118,7 +118,7 @@ export class GameScene extends Phaser.Scene {
       this.flightApex,
       diveTop,
       booster.preview?.apex ?? 0,
-      opening.hook.viewReach,
+      opening.pickup.viewReach,
     );
     view.reach += (reach - view.reach) * (1 - Math.exp(-REACH_FOLLOW * STEP));
     if (player.alive) view.radius += (player.radius - view.radius) * (1 - Math.exp(-ZOOM_FOLLOW * STEP));
@@ -144,7 +144,7 @@ export class GameScene extends Phaser.Scene {
           speed,
           (step) => STEP * scaleAt(step),
           HOLE_SIZE,
-          this.opening.hook.foresee(),
+          this.opening.pickup.foresee(),
           steps,
         ),
     });
@@ -168,7 +168,7 @@ export class GameScene extends Phaser.Scene {
     for (const object of [this.world, this.dust, this.front]) {
       object.setPosition(view.x, view.y).setRotation(-view.angle).setScale(view.zoom);
     }
-    const items = [...DEBRIS_SPOTS, HOOK_SPOT].map(({ angle, radius }) => this.project(angle, radius));
+    const items = [...DEBRIS_SPOTS, GUN_SPOT].map(({ angle, radius }) => this.project(angle, radius));
     this.backgroundDebris.draw(this.clock, view, items);
     for (const place of this.platformArt) place();
     this.holeOnScreen.setTo(view.x, view.y, HOLE_SIZE * view.zoom);

@@ -9,8 +9,8 @@ export const WAKE_ZOOM = 1.4; // 눈을 뜰 때 카메라가 다가가 있는 �
 export const SINK_SPEED = 2; // 처음 가라앉는 속도(px/s)
 export const SINK_RAMP = 6; // 작을수록 빨리 빨라진다(초)
 
-// 그래플링 훅
-export const MAGNET_RANGE = 220; // 주인공이 이만큼 가까워지면 훅이 끌려온다(px). 0이면 자석 없음
+// 중력건을 얻는 장면
+export const MAGNET_RANGE = 220; // 주인공이 이만큼 가까워지면 총이 끌려온다(px). 0이면 자석 없음
 export const MAGNET_SPEED = 420; // 끌려오는 빠르기(px/s). 가까울수록 이 값에 가까워진다
 export const CATCH_DISTANCE = 34; // 이만큼 가까우면 손에 잡힌다(px)
 export const SLOW_SCALE = 0.1; // 잡은 뒤의 시간 빠르기(1이 보통). 멈추지 않고 계속 이 속도로 흐른다
@@ -25,6 +25,6 @@ export const LINK_DELAY = 0.6; // 잡고 나서 점선이 이어지기까지(초
 export const LINK_TIME = 0.12; // 점선이 팍 뻗는 시간(초)
 export const PROMPT_DELAY = 0.3; // 점선이 이어지고 커서 시연이 시작되기까지(초)
 export const AIM_SLACK = 12; // 조준이 발판에서 이만큼 벗어나도 맞은 것으로 친다(도)
-export const FIRE_TIME = 0.1; // 갈고리가 날아가는 시간(초)
-export const PULL_TIME = 0.6; // 끌려가는 시간(초)
+export const FIRE_TIME = 0.1; // 빔이 뻗는 시간(초)
+export const PULL_TIME = 0.75; // 끌려가는 시간(초). 그동안 좌클릭을 누르고 있어야 한다
 export const PULL_ARC = 45; // 끌려가며 위로 휘는 높이(px)

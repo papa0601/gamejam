@@ -13,7 +13,7 @@ const MAP = {
   first: { radius: 460, arc: [46, 77] },
   second: { radius: 540, arc: [110, 143] },
   third: { radius: 610, arc: [181, 215] }, // 여기서 길이 끊긴다
-  beyond: { radius: 900, arc: [300, 318] }, // 그래플링 훅으로만 닿는 곳
+  beyond: { radius: 900, arc: [300, 318] }, // 중력건을 얻고서야 닿는 곳
   raftA: { radius: 985, arc: [341, 347], weight: 'light' },
   blockA: { radius: 930, arc: [361, 377], weight: 'heavy' },
   raftB: { radius: 850, arc: [394, 400], weight: 'light' },
@@ -29,9 +29,9 @@ const DEBRIS = [
   { degrees: 212, radius: 610 },
 ];
 
-// 그래플링 훅이 떠 있는 곳. 세 번째 발판에서 앞으로 뛰어내려 솟을 때 지나는 길 옆이고,
-// 가까이 지나가면 훅이 끌려온다. radius = 중심에서 훅까지(px)
-export const HOOK_SPOT = { angle: 260 * RAD, radius: 725 };
+// 중력건이 떠 있는 곳. 세 번째 발판에서 앞으로 뛰어내려 솟을 때 지나는 길 옆이고,
+// 가까이 지나가면 끌려온다. radius = 중심에서 총까지(px)
+export const GUN_SPOT = { angle: 260 * RAD, radius: 725 };
 
 export const PLATFORMS = Object.entries(MAP).map(
   ([name, { radius, arc, weight }]) => new Platform({ name, radius, weight, arc: arc.map((degrees) => degrees * RAD) }),
