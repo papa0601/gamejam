@@ -1,3 +1,5 @@
+const RAD = Math.PI / 180;
+
 // 블랙홀을 감싼 고리 발판. 안쪽 고리에서 바깥 고리로 건너뛰며 탈출한다.
 // radius = 블랙홀 중심에서 발판 윗면까지(px).
 // arcs = [시작, 끝] 각도(도). 0이 출발 지점이고 오른쪽으로 걸을수록 커진다.
@@ -13,11 +15,16 @@ export const RINGS = [
 
 export const ESCAPE_RADIUS = 820; // 발이 여기까지 올라가면 탈출
 
-const RAD = Math.PI / 180;
 
 export const PLATFORMS = RINGS.flatMap(({ radius, arcs }) =>
   arcs.map(([start, end]) => ({ radius, start: start * RAD, end: end * RAD })),
 );
+
+// 펜로즈 부스터에 쓰는 잔해가 떠 있는 곳. 모두 가장 안쪽 고리 위다.
+export const DEBRIS_SPOTS = [15, 82, 145, 240].map((degrees) => ({
+  angle: degrees * RAD,
+  radius: RINGS[0].radius,
+}));
 
 // 폭이 halfWidth × 2인 몸이 angle 위치에서 발판 위에 걸치는지
 export function isOver(platform, angle, halfWidth) {

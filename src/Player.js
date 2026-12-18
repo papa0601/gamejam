@@ -58,6 +58,15 @@ export class Player extends Phaser.GameObjects.Rectangle {
     this.jumpHold = 0;
   }
 
+  // 블랙홀 반대 방향으로 튀어 나간다.
+  launch(speed) {
+    this.fallSpeed = -speed;
+    this.grounded = false;
+    this.coyote = 0;
+    this.jumpBuffer = 0;
+    this.jumpHold = 0;
+  }
+
   step(dt, holeSize) {
     this.control(dt, blackHolePull(holeSize, this.centerRadius));
     this.move(dt);
