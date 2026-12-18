@@ -76,7 +76,7 @@ export class Player extends Phaser.GameObjects.Rectangle {
       points.push({ angle: ghost.angleAround, radius: centerRadius(ghost), rising: ghost.fallSpeed < 0 });
       apex = Math.max(apex, centerRadius(ghost));
       if (ghost.grounded) end = 'land';
-      else if (ghost.radius >= escapeRadius) end = 'escape';
+      else if (centerRadius(ghost) >= escapeRadius) end = 'escape';
       else if (centerRadius(ghost) <= holeSize) end = 'hole';
     }
     return { points, end, apex };

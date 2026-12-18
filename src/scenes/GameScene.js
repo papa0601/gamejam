@@ -70,15 +70,16 @@ export class GameScene extends Phaser.Scene {
       this.freeze -= STEP;
       return;
     }
-    const dt = STEP * booster.timeScale(player);
+    const dt = STEP * booster.timeScale;
     const boosted = booster.step(dt, player);
     if (boosted) this.pop(boosted);
     if (player.alive) {
       player.step(dt, HOLE_SIZE);
       if (player.centerRadius <= HOLE_SIZE) this.swallow();
-      else if (player.radius >= ESCAPE_RADIUS) this.restart(0xdcecff); // 탈출 성공. 다음 구역이 생기기 전까지는 처음으로.
+      else if (player.centerRadius >= ESCAPE_RADIUS) this.restart(0xdcecff); // 탈출 성공. 다음 구역이 생기기 전까지는 처음으로.
     }
     view.angle += (player.angleAround - view.angle) * (1 - Math.exp(-TURN_FOLLOW * STEP));
+    booster.updateTimeScale(player);
     booster.updatePreview(player);
     if (player.fallSpeed >= 0) this.flightApex = 0;
     // 잔해를 들고 떨어지는 동안에는 뛰어내린 높이까지 계속 보여 준다. 궤적이 그려질 자리다.

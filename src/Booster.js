@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import { speedToReach } from './gravity.js';
-import { STEP } from './physics.js';
-import { ESCAPE_RADIUS } from './rings.js';
+import { BODY_WIDTH, STEP } from './physics.js';
+import { ESCAPE_RADIUS, PLATFORMS, isOver } from './rings.js';
 
 // 잔해를 던져 튀어 오르는 부스터. 키는 하나이고, 있는 곳에 따라 물리가 바뀐다.
 // - 에르고스피어 안: 펜로즈 부스트. 높은 데서 떨어져 블랙홀에 바짝 붙어 누를수록 크게 튄다. 늦으면 삼켜진다.
@@ -9,20 +9,24 @@ import { ESCAPE_RADIUS } from './rings.js';
 export const ERGO_RADIUS = 450; // 에르고스피어 바깥 경계(px). 몸 중심이 이 안이면 펜로즈 모드
 
 // 펜로즈 세기 = 떨어진 높이 × 누른 순간 블랙홀과의 가까움. 정답 거리는 없고, 버틸수록 이득이다.
-const FULL_DROP = 420; // 이만큼 떨어지면 높이 쪽은 최대(px). 바깥 고리에서 뛰어내리는 정도
+const FULL_DROP = 520; // 이만큼 떨어지면 높이 쪽은 최대(px). 꼭대기에서 점프해 뛰어내리는 정도
 const CLOSENESS_CURVE = 1.5; // 클수록 마지막 순간까지 버텨야 이득이 커진다
 // 튀어 오르는 정점의 목표, 블랙홀 중심에서의 거리(px). 물리 스텝 오차로 실제 정점은 조금 낮다.
 const WEAK_REACH = 460;
-const FULL_REACH = 1000; // 탈출선을 넘는다. 제대로 건 도박은 한 방에 탈출할 수 있다.
+const FULL_REACH = 1340; // 탈출선을 넘는다. 제대로 건 도박은 한 방에 탈출할 수 있다.
 const DANGER_GAP = 45; // 블랙홀 표면이 이만큼 가까우면 위험 신호가 번쩍인다(px)
 
 const PUSH_SPEED = 400; // 무게 1인 잔해를 밀었을 때의 반동(px/s)
 const LIGHT = { weight: 1, width: 13, height: 11, color: 0xd9ccff, glow: 64 };
 const HEAVY = { weight: 1.6, width: 23, height: 20, color: 0x9c8fd0, glow: 96 };
 
-const SLOWEST = 0.4; // 잔해를 들고 떨어질 때, 블랙홀 코앞에서 시간이 느려지는 정도(1이면 안 느려짐)
+// 잔해를 들고 틈으로 다이빙하면 블랙홀에 가까울수록 시간이 느려진다.
+// 코앞에서 화면상 CRAWL_SPEED로 다가가도록 맞춰서, 높은 데서 빠르게 떨어져도 고민할 시간은 비슷하다.
+const CRAWL_SPEED = 40; // 작을수록 더 느려진다(px/s)
+const SLOW_CURVE = 0.35; // 작을수록 띠에 들어오자마자 느려진다
+const SLOW_FOLLOW = 50; // 느려지는 정도가 바뀌는 빠르기
 
-const PREVIEW_STEPS = 150; // 궤적을 미리 보는 길이(물리 스텝, 60 = 1초)
+const PREVIEW_STEPS = 200; // 궤적을 미리 보는 길이(물리 스텝, 60 = 1초)
 const DOT_GAP = 17; // 점선 간격(px)
 
 const HOVER = 28; // 고리 위로 떠 있는 높이
@@ -72,6 +76,7 @@ export class Booster {
     this.pressed = false;
     this.trailing = false;
     this.preview = null;
+    this.timeScale = 1; // 지금 게임 시간의 빠르기
     this.debris.forEach((item) => this.float(item));
   }
 
@@ -107,8 +112,23 @@ export class Booster {
     return Clamp(1 - (player.centerRadius - this.holeSize) / DANGER_GAP, 0, 1);
   }
 
-  timeScale(player) {
-    return player.fallSpeed > 0 ? Linear(1, SLOWEST, this.closeness(player)) : 1;
+  // 블랙홀까지 막는 발판 없이 떨어지는 중인지
+  inShaft(player) {
+    if (player.grounded || player.fallSpeed <= 0) return false;
+    return !PLATFORMS.some(
+      (platform) => platform.radius <= player.radius && isOver(platform, player.angleAround, BODY_WIDTH / 2),
+    );
+  }
+
+  updateTimeScale(player) {
+    const closeness = this.closeness(player);
+    if (closeness === 0 || player.fallSpeed <= 0) {
+      this.timeScale = 1; // 쏘거나 삼켜지면 바로 원래 속도로
+      return;
+    }
+    const slowest = Math.min(1, CRAWL_SPEED / player.fallSpeed);
+    const target = this.inShaft(player) ? Linear(1, slowest, closeness ** SLOW_CURVE) : 1;
+    this.timeScale += (target - this.timeScale) * (1 - Math.exp(-SLOW_FOLLOW * STEP));
   }
 
   // 키를 썼으면 { kind: 'penrose' | 'push', power: 연출 세기 0~1, apex: 펜로즈일 때 정점 }, 아니면 null을 돌려준다.
@@ -152,7 +172,7 @@ export class Booster {
   }
 
   predict(player) {
-    const firstDt = STEP * this.timeScale(player);
+    const firstDt = STEP * this.timeScale;
     return player.predictLaunch(
       this.penroseSpeed(player), firstDt, STEP, this.holeSize, ESCAPE_RADIUS, PREVIEW_STEPS,
     );
