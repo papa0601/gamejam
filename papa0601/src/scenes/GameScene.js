@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { PIECE_TOP, choosePieces, loadAssets } from '../assets.js';
+import { choosePieces, loadAssets } from '../assets.js';
 import { BackgroundDebris } from '../BackgroundDebris.js';
 import { speedToReach } from '../gravity.js';
 import { GravityGun } from '../gravitygun/GravityGun.js';
@@ -30,9 +30,6 @@ const COOL_LIGHT = 0xa9d4ff; // 주인공 둘레의 빛
 const DANGER_TINT = 0xff7060; // 위험할 때 몸에 입히는 색
 const DANGER_LIGHT = 0xff5040; // 삼켜지기 직전
 
-// 발판 무게를 구분하는 임시 색. 무게별 그림이 나오면 뺀다.
-const WEIGHT_TINT = { fixed: 0xffffff, heavy: 0xe0955a, light: 0x8fe9ff };
-
 export class GameScene extends Phaser.Scene {
   constructor() {
     super('GameScene');
@@ -50,7 +47,7 @@ export class GameScene extends Phaser.Scene {
     this.addShader('Backdrop', backdropShader);
     this.backgroundDebris = new BackgroundDebris(this);
     this.world = this.add.container(); // 원점 = 블랙홀 중심
-    this.platformArt = PLATFORMS.map((platform, index) => this.createPlatform(platform, index));
+    this.platformArt = PLATFORMS.map((platform) => this.createPlatform(platform));
     this.booster = this.createBooster();
     this.impact = new Impact(this);
     this.addShader('BlackHole', blackHoleShader, { uErgoRadius: ERGO_RADIUS }); // 발판보다 앞
@@ -300,12 +297,13 @@ export class GameScene extends Phaser.Scene {
   }
 
   // 조각 그림을 호를 따라 이어 붙인다. 돌려주는 함수를 부르면 발판의 지금 위치로 그림을 옮긴다.
-  createPlatform(platform, index) {
-    const { pieces, scale } = choosePieces(platform.length, index);
-    const tint = WEIGHT_TINT[platform.weight];
+  createPlatform(platform) {
+    const { weight } = platform;
+    const order = PLATFORMS.filter((other) => other.weight === weight).indexOf(platform);
+    const { pieces, scale } = choosePieces(platform.length, weight, order);
     let left = -platform.length / 2;
-    const placed = pieces.map(({ frame, width }) => {
-      const image = this.add.image(0, 0, 'platforms', frame).setOrigin(0.5, PIECE_TOP).setScale(scale).setTint(tint);
+    const placed = pieces.map(({ sheet, frame, width, origin }) => {
+      const image = this.add.image(0, 0, sheet, frame).setOrigin(origin.x, origin.y).setScale(scale);
       this.world.add(image);
       const offset = left + (width * scale) / 2; // 발판 가운데에서 조각 가운데까지(px)
       left += width * scale;

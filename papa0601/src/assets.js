@@ -6,6 +6,8 @@ export function loadAssets(scene) {
   scene.load.spritesheet('jump', 'researcher_jump.png', { frameWidth: 64, frameHeight: 96 }); // 서기와 점프 12장
   scene.load.spritesheet('debris', 'debris.png', { frameWidth: 40, frameHeight: 36 }); // 작은 것 4개, 큰 것 8개
   scene.load.spritesheet('platforms', 'platforms.png', { frameWidth: 96, frameHeight: 24 });
+  scene.load.spritesheet('platforms-light', 'platforms_light.png', { frameWidth: 96, frameHeight: 24 }); // 가벼운 발판 3종
+  scene.load.spritesheet('platforms-heavy', 'platforms_heavy.png', { frameWidth: 96, frameHeight: 40 }); // 무거운 발판 왼쪽, 가운데, 오른쪽
   scene.load.image('gravity-item', 'gravity_item.png'); // 떠 있는 중력건
   scene.load.image('gravity-body', 'gravity_body.png'); // 손에 든 중력건
   scene.load.image('gravity-body-active', 'gravity_body_active.png'); // 힘을 쓰는 동안
@@ -26,40 +28,51 @@ export function loadAssets(scene) {
   scene.load.spritesheet('electric-spark', 'electric_spark.png', { frameWidth: 16, frameHeight: 16 });
 }
 
-// 발판 조각: frame = platforms 시트의 번호, width = 밟을 수 있는 윗면 길이(px)
-export const PIECES = {
-  walkway: { frame: 0, width: 32 },
-  shield: { frame: 1, width: 32 },
-  truss: { frame: 2, width: 58 },
-  harvester: { frame: 3, width: 60 },
-  corridor: { frame: 4, width: 80 },
-  bridge: { frame: 5, width: 80 },
+// 발판 조각: sheet와 frame = 그림, width = 밟을 수 있는 윗면 길이(px), origin = 윗면 가운데의 위치(비율)
+const CELL = 96; // 한 칸의 너비(px)
+const TOP = 2; // 칸 위에서 밟는 면까지(px)
+const piece = (sheet, height) => (frame, width, left = (CELL - width) / 2) => ({
+  sheet, frame, width, origin: { x: (left + width / 2) / CELL, y: TOP / height },
+});
+const plain = piece('platforms', 24);
+const light = piece('platforms-light', 24);
+const heavy = piece('platforms-heavy', 40);
+
+const walkway = plain(0, 32);
+const shield = plain(1, 32);
+const truss = plain(2, 58);
+const harvester = plain(3, 60);
+const corridor = plain(4, 80);
+const bridge = plain(5, 80);
+
+// 발판에 이어 붙일 조각들. 무게마다 그림이 다르다. 길이 차이가 가장 작은 조합을 고르고, 같으면 돌아가며 쓴다.
+const LAYOUTS = {
+  light: [[light(0, 92, 2)], [light(1, 96, 0)], [light(2, 90, 3)]],
+  heavy: [[heavy(0, 82, 14), heavy(1, 96, 0), heavy(2, 82, 0)]],
+  fixed: [
+    [corridor, harvester, bridge, walkway],
+    [truss, corridor, harvester, truss],
+    [bridge, truss, shield, corridor],
+    [harvester, bridge],
+    [corridor, truss],
+    [truss, harvester, truss],
+    [harvester, truss, harvester],
+    [corridor, truss, harvester],
+    [bridge, harvester, truss],
+  ],
 };
-export const PIECE_TOP = 2 / 24; // 조각 그림에서 밟는 면의 높이(비율)
 
-const { walkway, shield, truss, harvester, corridor, bridge } = PIECES;
+// 이만큼까지는 길이가 달라도 늘이거나 줄여 쓴다(로그 비율). 가벼운 발판은 세 가지가 고루 나오게 넉넉히 둔다.
+const FIT = { fixed: 0.08, heavy: 0.08, light: 0.2 };
 
-// 발판 길이에 맞춰 이어 붙일 조각들. 길이 차이가 가장 작은 조합을 고르고, 같으면 돌아가며 쓴다.
-const LAYOUTS = [
-  [corridor, harvester, bridge, walkway],
-  [truss, corridor, harvester, truss],
-  [bridge, truss, shield, corridor],
-  [harvester, bridge],
-  [corridor, truss],
-  [truss, harvester, truss],
-  [harvester, truss, harvester],
-  [corridor, truss, harvester],
-  [bridge, harvester, truss],
-  [truss, truss],
-  [walkway, truss],
-];
-
-export function choosePieces(length, variant) {
+// 그림이 짧거나 길면 scale로 맞춘다.
+export function choosePieces(length, weight, variant) {
+  const layouts = LAYOUTS[weight];
   const total = (pieces) => pieces.reduce((sum, { width }) => sum + width, 0);
   const misfit = (pieces) => Math.abs(Math.log(length / total(pieces)));
-  const close = LAYOUTS.filter((pieces) => misfit(pieces) < 0.08);
+  const close = layouts.filter((pieces) => misfit(pieces) < FIT[weight]);
   const pieces = close.length
     ? close[variant % close.length]
-    : LAYOUTS.reduce((best, next) => (misfit(next) < misfit(best) ? next : best));
+    : layouts.reduce((best, next) => (misfit(next) < misfit(best) ? next : best));
   return { pieces, scale: length / total(pieces) };
 }
