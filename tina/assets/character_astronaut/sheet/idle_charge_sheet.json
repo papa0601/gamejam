@@ -1,0 +1,32 @@
+{
+  "frame_width": 64,
+  "frame_height": 64,
+  "columns": 3,
+  "rows": 1,
+  "frames": [
+    {
+      "name": "idle_charge_00",
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "name": "idle_charge_01",
+      "index": 1,
+      "x": 64,
+      "y": 0,
+      "w": 64,
+      "h": 64
+    },
+    {
+      "name": "idle_charge_02",
+      "index": 2,
+      "x": 128,
+      "y": 0,
+      "w": 64,
+      "h": 64
+    }
+  ]
+}

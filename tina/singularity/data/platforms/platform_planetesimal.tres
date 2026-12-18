@@ -14,3 +14,5 @@ infall_drift = 9.2
 gimmick = 2
 break_delay = 0.6
 theme_note = "균열이 간 다공성 미행성체. GDD 질량 경량~중량, HTML은 경량만 사용"
+art_sheet_id = &"platforms"
+art_anim_id = &"platform_shield"

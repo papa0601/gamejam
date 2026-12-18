@@ -1,0 +1,88 @@
+{
+  "frame_width": 24,
+  "frame_height": 14,
+  "columns": 5,
+  "rows": 2,
+  "frames": [
+    {
+      "name": "ceiling_body",
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 24,
+      "h": 14
+    },
+    {
+      "name": "ceiling_left",
+      "index": 1,
+      "x": 24,
+      "y": 0,
+      "w": 24,
+      "h": 14
+    },
+    {
+      "name": "ceiling_right",
+      "index": 2,
+      "x": 48,
+      "y": 0,
+      "w": 24,
+      "h": 14
+    },
+    {
+      "name": "floor_body",
+      "index": 3,
+      "x": 72,
+      "y": 0,
+      "w": 24,
+      "h": 14
+    },
+    {
+      "name": "floor_left",
+      "index": 4,
+      "x": 96,
+      "y": 0,
+      "w": 24,
+      "h": 14
+    },
+    {
+      "name": "floor_right",
+      "index": 5,
+      "x": 0,
+      "y": 14,
+      "w": 24,
+      "h": 14
+    },
+    {
+      "name": "gate_over_left",
+      "index": 6,
+      "x": 24,
+      "y": 14,
+      "w": 24,
+      "h": 14
+    },
+    {
+      "name": "gate_over_right",
+      "index": 7,
+      "x": 48,
+      "y": 14,
+      "w": 24,
+      "h": 14
+    },
+    {
+      "name": "gate_pass_left",
+      "index": 8,
+      "x": 72,
+      "y": 14,
+      "w": 24,
+      "h": 14
+    },
+    {
+      "name": "gate_pass_right",
+      "index": 9,
+      "x": 96,
+      "y": 14,
+      "w": 24,
+      "h": 14
+    }
+  ]
+}

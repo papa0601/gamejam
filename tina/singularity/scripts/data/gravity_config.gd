@@ -2,7 +2,11 @@ class_name GravityConfig
 extends Resource
 
 ## 월드 구역 스케일과 중력 기본값 (GDD §3). 스키마 = godot-architect, 수치 = hl-physics-engineer.
-## 단위: 월드 단위(프로토타입 HTML의 px와 같은 값). 1 월드 단위 = 몇 논리 px인지는 미정(ROSTER 미해결 결정).
+## 단위: 월드 단위(프로토타입 HTML의 px와 같은 값 = GDD 수치). 데이터는 GDD 단위로 둔다.
+## 월드 스케일(horizon-lead 결정 2026-12-19): 1 월드 단위 = world_px_per_unit 논리 px. physics가 로드 때 환산한다.
+
+@export_group("월드 스케일")
+@export var world_px_per_unit := 0.625 ## GDD 월드 단위 → 논리 px (예: R_EH 540 → 337.5 px)
 
 @export_group("반경 경계")
 @export var r_event_horizon := 540.0 ## R_EH, 즉사 경계
@@ -28,6 +32,11 @@ extends Resource
 @export var kepler_omega_k := 78.0 ## keplerOmega = k / r^exp (rad/s)
 @export var kepler_omega_exponent := 1.05
 
+@export_group("발판 궤도 (HTML step, physics_defaults.gd에서 옮길 자리)")
+@export var platform_vr_damp := 0.24 ## 초당 남는 비율(반경 속도)
+@export var platform_vt_damp := 0.28 ## 초당 남는 비율(접선 속도)
+@export var remove_below_eh := 12.0 ## R_EH - 이 값 아래로 내려가면 발판 제거
+
 ## 반경이 속한 층 이름. communication_logs.csv의 trigger_sector 검증에도 쓴다.
 func band_for_radius(r: float) -> StringName:
 	if r < r_event_horizon:
@@ -50,4 +59,8 @@ func validate() -> PackedStringArray:
 		errors.append("gravity_config: l3_reveal_theta_deg 범위 오류")
 	if gravity_factor_min <= 0.0 or gravity_factor_min > gravity_factor_max:
 		errors.append("gravity_config: 중력 계수 min/max 오류")
+	if world_px_per_unit <= 0.0:
+		errors.append("gravity_config: world_px_per_unit > 0")
+	if platform_vr_damp < 0.0 or platform_vr_damp > 1.0 or platform_vt_damp < 0.0 or platform_vt_damp > 1.0:
+		errors.append("gravity_config: 발판 감쇠는 [0, 1]")
 	return errors

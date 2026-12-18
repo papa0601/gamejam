@@ -45,7 +45,8 @@ signal platforms_fused(result: Node, a_id: int, b_id: int) ## 경량 2개 강착
 # ── 카메라 (발신: hl-physics-engineer 카메라) ──────────────────────────
 ## 전술 줌 토글 결과. tactical = 광각 여부
 signal tactical_zoom_changed(tactical: bool)
-## 길이 수축 시야(보이는 월드 높이) 변경
+## 실제 보이는 월드 높이(논리 px = 월드 버퍼 높이 135/270/540, 작은 창에서는 잘린 높이) 변경.
+## 발신: bootstrap(WorldDisplay 결과). 카메라 zoom은 1 고정. 연속 목표 시야는 PolarCamera.target_view_changed(참고용)
 signal view_height_changed(world_height: float)
 
 # ── 진행·서사 (발신: bootstrap의 명령 메서드) ──────────────────────────

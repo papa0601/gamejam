@@ -1,0 +1,170 @@
+{
+  "schema_version": 1,
+  "filter": "nearest",
+  "mipmaps": false,
+  "logical_px_per_source_px": 1,
+  "sheet": "sheet/shelter_sheet.png",
+  "sheet_frames": "sheet/shelter_sheet.json",
+  "axes": [
+    "right",
+    "down"
+  ],
+  "rect_convention": "x,y,width,height; right and bottom exclusive",
+  "origin": "left edge of the floor surface",
+  "floor_contact": [
+    0,
+    0,
+    "W",
+    0
+  ],
+  "ceiling_contact": [
+    0,
+    "-H",
+    "W",
+    "-H"
+  ],
+  "opening_rect": [
+    0,
+    "-H",
+    "W",
+    "H"
+  ],
+  "floor_top_left": [
+    0,
+    0
+  ],
+  "ceiling_top_left": [
+    0,
+    "-H-14"
+  ],
+  "supported_width_px": [
+    96,
+    168
+  ],
+  "verified_clearance_px": [
+    13,
+    25
+  ],
+  "clearance_is_physics_input": true,
+  "example_single": {
+    "path": "single/shelter.png",
+    "width_px": 129,
+    "clearance_px": 21,
+    "origin_in_png": [
+      0,
+      35
+    ]
+  },
+  "tile_widths_px": {
+    "left": 16,
+    "body": 24,
+    "right": 16
+  },
+  "tile_height_px": 14,
+  "placement": {
+    "left_x": 0,
+    "body_first_x": 16,
+    "body_repeat_count": "(W-32) // 24",
+    "last_clipped_body_width": "(W-32) % 24",
+    "right_x": "W-16",
+    "clipping": "sample first N columns from body at 1:1; skip if N=0"
+  },
+  "gates": {
+    "mount": "over ceiling caps at the same origins",
+    "pass_color": "#22d3ee",
+    "over_color": "#fb7185",
+    "states_mutually_exclusive": true
+  },
+  "tiles": {
+    "ceiling_body": {
+      "index": 0,
+      "atlas_rect": [
+        0,
+        0,
+        24,
+        14
+      ]
+    },
+    "ceiling_left": {
+      "index": 1,
+      "atlas_rect": [
+        24,
+        0,
+        16,
+        14
+      ]
+    },
+    "ceiling_right": {
+      "index": 2,
+      "atlas_rect": [
+        48,
+        0,
+        16,
+        14
+      ]
+    },
+    "floor_body": {
+      "index": 3,
+      "atlas_rect": [
+        72,
+        0,
+        24,
+        14
+      ]
+    },
+    "floor_left": {
+      "index": 4,
+      "atlas_rect": [
+        96,
+        0,
+        16,
+        14
+      ]
+    },
+    "floor_right": {
+      "index": 5,
+      "atlas_rect": [
+        0,
+        14,
+        16,
+        14
+      ]
+    },
+    "gate_over_left": {
+      "index": 6,
+      "atlas_rect": [
+        24,
+        14,
+        16,
+        14
+      ]
+    },
+    "gate_over_right": {
+      "index": 7,
+      "atlas_rect": [
+        48,
+        14,
+        16,
+        14
+      ]
+    },
+    "gate_pass_left": {
+      "index": 8,
+      "atlas_rect": [
+        72,
+        14,
+        16,
+        14
+      ]
+    },
+    "gate_pass_right": {
+      "index": 9,
+      "atlas_rect": [
+        96,
+        14,
+        16,
+        14
+      ]
+    }
+  }
+}

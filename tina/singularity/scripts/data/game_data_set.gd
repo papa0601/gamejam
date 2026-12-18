@@ -9,6 +9,7 @@ var jump: JumpConfig
 var beam: BeamSettings
 var penrose: PenroseTuning
 var camera: CameraConfig
+var ecology: EcologyConfig ## 발판 생태계 스폰 상수(ecology_config.tres)
 var platform_types: Dictionary = {} ## StringName → PlatformTypeDef
 var mass_classes: Dictionary = {} ## StringName → Dictionary(행). 숫자는 float로 바뀐 상태
 var endings: Array[Dictionary] = [] ## lagrange 순서는 CSV 순서

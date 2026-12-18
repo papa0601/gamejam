@@ -13,8 +13,12 @@ extends Control
 @onready var ending_tag: Label = %EndingTag
 @onready var ending_title: Label = %EndingTitle
 @onready var ending_body: Label = %EndingBody
+@onready var beam_energy_bar: ProgressBar = %BeamEnergyBar
+@onready var beam_energy_label: Label = %BeamEnergyLabel
 
 const LOG_POPUP_SECONDS := 6.0
+const ENERGY_COLOR := Color("#67e8f9")
+const OVERHEATED_COLOR := Color("#fb7185")
 
 var data: GameDataSet
 var logs_read_this_run := {}
@@ -49,6 +53,12 @@ func on_log_read(log_id: StringName) -> void:
 
 func on_l3_revealed() -> void:
 	radar.reveal_l3()
+
+func on_beam_energy_changed(energy: float, capacity: float, overheated: bool) -> void:
+	beam_energy_bar.max_value = capacity
+	beam_energy_bar.value = energy
+	beam_energy_bar.modulate = OVERHEATED_COLOR if overheated else ENERGY_COLOR
+	beam_energy_label.text = "BEAM HOT" if overheated else "BEAM %d%%" % roundi(100.0 * energy / capacity)
 
 func on_ending_triggered(ending_id: StringName, _lagrange_id: String) -> void:
 	var row := data.get_ending(ending_id)

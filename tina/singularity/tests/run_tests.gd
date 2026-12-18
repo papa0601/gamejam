@@ -8,13 +8,24 @@ extends SceneTree
 ## 종료 코드: 실패 0개면 0, 아니면 1. GPU 테스트는 헤드리스에서 SKIP으로 표시한다.
 
 const TEST_DIR := "res://tests"
-const WATCHDOG_SECONDS := 120.0 ## 테스트가 스크립트 오류로 멈추면 이 시간 뒤 종료 코드 2로 끝낸다
+const WATCHDOG_SECONDS := 300.0 ## 테스트 하나가 이 시간 안에 끝나지 않으면(스크립트 오류로 멈춤 등) 종료 코드 2로 끝낸다
+
+var _watch_generation := 0
+var _current_file := ""
 
 func _initialize() -> void:
-	create_timer(WATCHDOG_SECONDS, true, false, true).timeout.connect(func() -> void:
-		print("FAIL  러너 감시 시간 초과(%d초). 마지막 테스트가 스크립트 오류로 멈췄을 수 있다" % WATCHDOG_SECONDS)
-		quit(2))
 	_run.call_deferred()
+
+## 테스트마다 감시 타이머를 새로 건다(전체 시간이 아니라 테스트 하나의 시간 제한).
+func _arm_watchdog(file: String) -> void:
+	_watch_generation += 1
+	_current_file = file
+	var generation := _watch_generation
+	create_timer(WATCHDOG_SECONDS, true, false, true).timeout.connect(func() -> void:
+		if generation != _watch_generation:
+			return
+		print("FAIL  %s  러너 감시 시간 초과(%d초). 스크립트 오류로 멈췄을 수 있다" % [_current_file, WATCHDOG_SECONDS])
+		quit(2))
 
 func _run() -> void:
 	await process_frame # 오토로드 준비
@@ -43,6 +54,7 @@ func _run() -> void:
 			skipped += 1
 			continue
 		var started := Time.get_ticks_msec()
+		_arm_watchdog(file)
 		await case.run()
 		var ms := Time.get_ticks_msec() - started
 		if case.failures.is_empty():
@@ -53,5 +65,6 @@ func _run() -> void:
 			for failure in case.failures:
 				print("        - %s" % failure)
 			failed += 1
+	_watch_generation += 1
 	print("결과: PASS %d / FAIL %d / SKIP %d" % [passed, failed, skipped])
 	quit(0 if failed == 0 else 1)

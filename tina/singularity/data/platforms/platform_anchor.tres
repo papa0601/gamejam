@@ -14,3 +14,4 @@ infall_drift = 15.0
 gimmick = 0
 theme_note = "고밀도 소행성 핵, L4 규격 외 흑금 안정화 앵커. HTML standard+heavy 변주: 질량 14, 폭 124, 추락 6.0"
 art_sheet_id = &"platforms"
+art_anim_id = &"platform_bridge"

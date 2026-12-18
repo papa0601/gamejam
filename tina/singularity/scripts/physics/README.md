@@ -18,3 +18,24 @@
 
 ## 입력
 `move_left`(A), `move_right`(D), `jump`(Space: 지상 점프·홀드 웅크림, 공중에서 잔해를 들고 있으면 펜로즈 도약).
+
+## 구현 현황 (2026-12-19, 버티컬 슬라이스 2단계)
+| 파일 | 내용 |
+|---|---|
+| `player_body.gd` (PlayerBody, extends PlayerPlaceholder) | 플레이어 물리. 시각(우주인 SpriteFrames, set_visual_state)은 상속으로 재사용. 치수 API·중력총용 질의 |
+| `orbit_platform.gd` (OrbitPlatform, RigidBody2D) | 발판 강체. 극좌표 궤도 적분, 중력총 힘 API, 그림 잠정 대응표 |
+| `platform_field.gd` (PlatformField) | 생태계: 초기 채우기, 외곽 유입, 추락·제거, 강착 합성, 잔해 공급 |
+| `penrose_rules.gd` / `penrose_debris.gd` / `penrose_preview.gd` | 펜로즈(papa 방식) 규칙·잔해·궤적 점선. papa→GDD 환산 s = r_ergo / ergo_radius |
+| `orbital_physics.gd` | 순수 계산(중력·케플러·효율·탄성·speed_to_reach) |
+| `sim_clock.gd` | 다이빙 슬로우·히트스톱 시뮬레이션 시간 |
+| `physics_defaults.gd` | 아직 데이터 스키마에 없는 HTML 상수(architect에게 이전 요청) |
+
+`player.tscn`은 `PlayerBody`를 사용한다. bootstrap이 `PlatformField`를 조립한 뒤 플레이어를 배치한다.
+
+## 월드 스케일(2단계 후속, 2026-12-19)
+- `world_scale.gd`(`WorldScale`) 한 곳에서 GDD 데이터 → 런타임 논리 px 환산. k = `DEFAULT_PX_PER_UNIT` 0.625.
+- 반경 척도(×k): 반경·궤도 길이·속도·가속도·사거리. 캐릭터 척도: 플레이어 16×25 px 고정, 쉘터 H 13~25 px(그림), 잔해 hover 21 / pickup 24 / 반경 8 px.
+- `PhysicsDefaults`: `*_GDD` 상수가 원본, 같은 이름의 static var가 px(`rescale(k)`).
+- 경계: `EventBus.altitude_changed`, `PlayerBody.r`, `place_at_polar`의 r은 GDD 고도 단위(받는 쪽이 모두 GDD 데이터와 비교). 위치·속도·치수는 px.
+- 쉘터: `OrbitPlatform`이 `ShelterAssembly`에 동일한 폭과 개구부 높이를 전달한다. 바닥과 지붕 두께는 14px이며 타일 위치에서 충돌 경계를 정한다.
+- 접지 빔 접촉: 기존 경량 강착을 먼저 검사하고, 남은 겹침은 빔 대상 발판을 분리한다. 지지 발판에는 반동을 전달하지 않는다.

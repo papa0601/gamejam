@@ -1,0 +1,169 @@
+extends Node2D
+
+const Layers := preload("res://scripts/render/astronaut_layers.gd")
+const Colors := preload("res://scripts/render/shelter_colors.gd")
+const Trajectory := preload("res://scripts/render/penrose_trajectory_visual.gd")
+const WARP := preload("res://shaders/astronaut_warp.gdshader")
+const COPY := preload("res://shaders/astronaut_source.gdshader")
+const BUFFER := Vector2i(64, 128)
+const FOOT := Vector2i(32, 128)
+const CHARGE := &"idle_charge"
+const LAND := &"idle_land"
+const LOW_POSE_HEIGHT := 13
+
+@export var player: Node2D
+@export var animation_source: AnimatedSprite2D
+
+var _art := Layers.new()
+var _source := Sprite2D.new()
+var _buffer := SubViewport.new()
+var _output := Sprite2D.new()
+var _material := ShaderMaterial.new()
+var _last_frame: Texture2D
+var _last_mask: Texture2D
+var _last_flip := false
+var _frame_cache := {}
+var _layers := {}
+var _bend := 0.0
+var _height := 25
+var _width := 16
+var _compressed := false
+var _trajectory := Trajectory.new()
+
+func _ready() -> void:
+	texture_filter = TEXTURE_FILTER_NEAREST
+	_buffer.size = BUFFER
+	_buffer.transparent_bg = true
+	_buffer.disable_3d = true
+	_buffer.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	_buffer.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	add_child(_buffer)
+	_source.centered = false
+	var copy_material := ShaderMaterial.new()
+	copy_material.shader = COPY
+	_source.material = copy_material
+	_buffer.add_child(_source)
+	_output.texture = _buffer.get_texture()
+	_output.centered = false
+	_output.position = -Vector2(FOOT)
+	_material.shader = WARP
+	_material.set_shader_parameter("body_buffer", _output.texture)
+	_output.material = _material
+	_output.hide()
+	add_child(_output)
+	add_child(_trajectory)
+	set_clearance(true)
+	set_dimensions(16.0, 25.0, 1.0, 0.0)
+
+func _process(_delta: float) -> void:
+	_trajectory.follow(player)
+	# Keep the foot edge parallel to the supporting surface when walking
+	# away from the platform center. The player origin is the contact point.
+	var platform: Node2D
+	if is_instance_valid(player) and player.has_method("grounded_platform"):
+		platform = player.grounded_platform()
+	rotation = angle_difference(player.global_rotation, platform.global_rotation) if is_instance_valid(platform) else 0.0
+	if is_instance_valid(player):
+		var width: Variant = player.get("body_width")
+		var height: Variant = player.get("body_height")
+		var stretch: Variant = player.get("stretch")
+		var compressed: Variant = player.get("compressed")
+		if width != null and height != null:
+			set_dimensions(float(width), float(height), float(stretch if stretch != null else 1.0), _bend, compressed == true)
+	if not is_instance_valid(animation_source) or animation_source.sprite_frames == null:
+		return
+	var animation := animation_source.animation
+	var slot := animation_source.frame
+	var frames := animation_source.sprite_frames
+	if not frames.has_animation(animation) or slot >= frames.get_frame_count(animation):
+		return
+	var texture := frames.get_frame_texture(animation, slot)
+	var source := Layers.source_frame(texture, animation, slot)
+	var pose := _compression_pose(animation, source[0], slot)
+	if not pose.is_empty() and pose != source:
+		if set_clip_frame(pose[0], pose[1], animation_source.flip_h):
+			return
+	set_frame(texture, _art.mask_for(source[0], source[1]), animation_source.flip_h)
+
+func _compression_pose(animation: StringName, clip: StringName, slot: int) -> Array:
+	# Landing keeps its actual animation timing. At minimum clearance the impact
+	# cell fits until there is room to show a recovery cell.
+	if animation == &"astronaut_landing" or clip == LAND:
+		return [LAND, 0 if _height <= LOW_POSE_HEIGHT else mini(slot, 2)]
+	if animation == &"astronaut_charging" or clip == CHARGE or _compressed or _height <= LOW_POSE_HEIGHT:
+		if _height <= LOW_POSE_HEIGHT:
+			return [CHARGE, 2]
+		return [CHARGE, 1 if _height <= 17 else 0]
+	return []
+
+func set_clip_frame(clip: StringName, frame: int, flip := false) -> bool:
+	var texture := _art.sheet_frame(clip, frame)
+	var mask := _art.mask_for(clip, frame)
+	if texture == null or mask == null:
+		return false
+	set_frame(texture, mask, flip)
+	return true
+
+func set_frame(frame: Texture2D, mask: Texture2D = null, flip := false) -> void:
+	if frame == _last_frame and mask == _last_mask and flip == _last_flip:
+		return
+	_last_frame = frame
+	_last_mask = mask
+	_last_flip = flip
+	_layers = {}
+	if frame != null:
+		var key := [frame, mask, flip]
+		if not _frame_cache.has(key):
+			var image := Layers.frame_image(frame)
+			var mask_image := Layers.frame_image(mask) if mask != null else null
+			if flip and image != null:
+				image.flip_x()
+				if mask_image != null:
+					mask_image.flip_x()
+			_frame_cache[key] = Layers.split(image, mask_image)
+		_layers = _frame_cache[key]
+	_output.visible = not _layers.is_empty()
+	if _layers.is_empty():
+		return
+	_source.texture = _layers.body
+	# Keep the original 64x64 frame at pixel (0,0) inside the 64x128 buffer.
+	var rect: Rect2i = _layers.rect
+	_material.set_shader_parameter("source_rect", Vector4(rect.position.x, rect.position.y, rect.size.x, rect.size.y))
+	_material.set_shader_parameter("endpoints", Vector2(_layers.endpoints))
+	_material.set_shader_parameter("visor", _layers.face)
+	_update_face()
+
+func set_dimensions(width: float, height: float, stretch: float, bend: float, compressed := false) -> void:
+	_width = clampi(roundi(width), 6, 60)
+	# Match the physics tolerance at each integer clearance boundary.
+	_height = clampi(PlayerBody.visible_height_of(height), 3, BUFFER.y)
+	_compressed = compressed
+	_bend = clampf(bend, -28.0 + _width * 0.5, 28.0 - _width * 0.5) if _width <= 56 else 0.0
+	_material.set_shader_parameter("body_width", float(_width))
+	_material.set_shader_parameter("body_height", float(_height - 2))
+	_material.set_shader_parameter("u_stretch", stretch)
+	_material.set_shader_parameter("u_bend", _bend)
+	_material.set_shader_parameter("tension", 1.0 if compressed else clampf(stretch - 1.0, 0.0, 1.0))
+	_update_face()
+
+func set_clearance(can_enter: bool) -> void:
+	_material.set_shader_parameter("outline_color", Colors.clearance_color(can_enter))
+
+func _update_face() -> void:
+	if _layers.is_empty():
+		return
+	var face: Rect2i = _layers.face_rect
+	var body: Rect2i = _layers.rect
+	var scale_factor := clampf(float(_height - 4) / maxf(face.size.y + 1, 1), 0.8, 1.0)
+	var height := ceili(face.size.y * scale_factor)
+	var offset_y := clampi(face.position.y - body.position.y, 0, maxi(0, _height - 2 - height))
+	var row := 1.0 - float(offset_y) / maxf(_height - 3, 1.0)
+	var x := FOOT.x + roundi(_bend * row * row + (face.position.x - Layers.FOOT.x) * scale_factor)
+	var y := FOOT.y - _height + 1 + offset_y
+	_material.set_shader_parameter("face_size", Vector2(face.size) if height <= _height - 2 else Vector2.ZERO)
+	_material.set_shader_parameter("face_scale", scale_factor)
+	_material.set_shader_parameter("face_origin", Vector2(x, y))
+	var head_source := clampi(face.end.y + 1 - body.position.y, 0, body.size.y - 1)
+	var head_output := mini(_height - 3, offset_y + height + 1)
+	var head := Vector3(head_source, head_output, face.size.x * scale_factor + 2.0) if face.has_area() and head_output > 1 else Vector3.ZERO
+	_material.set_shader_parameter("head", head)

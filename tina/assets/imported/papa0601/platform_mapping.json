@@ -1,0 +1,158 @@
+{
+  "schema_version": 1,
+  "image": "sheet/platforms.png",
+  "cell_size": [
+    96,
+    24
+  ],
+  "columns": 2,
+  "rows": 3,
+  "index_order": "zero-based row-major",
+  "coordinates": "x right, y down; x_start inclusive, x_end exclusive; units are source pixels",
+  "frames": [
+    {
+      "frame_index": 0,
+      "piece": "walkway",
+      "source_name": "maintenance_walkway",
+      "platform_type": null,
+      "atlas_rect": [
+        0,
+        0,
+        96,
+        24
+      ],
+      "contact_in_cell": {
+        "x_start": 32,
+        "x_end": 64,
+        "y": 2,
+        "width": 32
+      },
+      "contact_in_atlas": {
+        "x_start": 32,
+        "x_end": 64,
+        "y": 2,
+        "width": 32
+      }
+    },
+    {
+      "frame_index": 1,
+      "piece": "shield",
+      "source_name": "shielding_deck",
+      "platform_type": "planetesimal",
+      "atlas_rect": [
+        96,
+        0,
+        96,
+        24
+      ],
+      "contact_in_cell": {
+        "x_start": 32,
+        "x_end": 64,
+        "y": 2,
+        "width": 32
+      },
+      "contact_in_atlas": {
+        "x_start": 128,
+        "x_end": 160,
+        "y": 2,
+        "width": 32
+      }
+    },
+    {
+      "frame_index": 2,
+      "piece": "truss",
+      "source_name": "girder_truss",
+      "platform_type": "standard_light",
+      "atlas_rect": [
+        0,
+        24,
+        96,
+        24
+      ],
+      "contact_in_cell": {
+        "x_start": 19,
+        "x_end": 77,
+        "y": 2,
+        "width": 58
+      },
+      "contact_in_atlas": {
+        "x_start": 19,
+        "x_end": 77,
+        "y": 26,
+        "width": 58
+      }
+    },
+    {
+      "frame_index": 3,
+      "piece": "harvester",
+      "source_name": "power_harvest_deck",
+      "platform_type": "satellite",
+      "atlas_rect": [
+        96,
+        24,
+        96,
+        24
+      ],
+      "contact_in_cell": {
+        "x_start": 18,
+        "x_end": 78,
+        "y": 2,
+        "width": 60
+      },
+      "contact_in_atlas": {
+        "x_start": 114,
+        "x_end": 174,
+        "y": 26,
+        "width": 60
+      }
+    },
+    {
+      "frame_index": 4,
+      "piece": "corridor",
+      "source_name": "corridor_floor",
+      "platform_type": "standard_medium",
+      "atlas_rect": [
+        0,
+        48,
+        96,
+        24
+      ],
+      "contact_in_cell": {
+        "x_start": 8,
+        "x_end": 88,
+        "y": 2,
+        "width": 80
+      },
+      "contact_in_atlas": {
+        "x_start": 8,
+        "x_end": 88,
+        "y": 50,
+        "width": 80
+      }
+    },
+    {
+      "frame_index": 5,
+      "piece": "bridge",
+      "source_name": "structural_bridge",
+      "platform_type": "anchor",
+      "atlas_rect": [
+        96,
+        48,
+        96,
+        24
+      ],
+      "contact_in_cell": {
+        "x_start": 8,
+        "x_end": 88,
+        "y": 2,
+        "width": 80
+      },
+      "contact_in_atlas": {
+        "x_start": 104,
+        "x_end": 184,
+        "y": 50,
+        "width": 80
+      }
+    }
+  ]
+}

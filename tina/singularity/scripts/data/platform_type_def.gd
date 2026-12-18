@@ -29,6 +29,9 @@ enum Gimmick { NONE, SHELTER, BREAKABLE, SATELLITE }
 @export_group("표시")
 @export var theme_note := "" ## GDD §6 테마 에셋 변주
 @export var art_sheet_id: StringName ## data/sprite_sheets.csv 참조. 비어 있으면 아직 그림 없음
+## data/sprite_animations.csv 참조(그림 한 장 = 프레임 하나). 대응표 원본: res://assets/imported/papa0601/platform_mapping.json
+## (pixel-artist). 쉘터는 조립형(shelter_assembly). 비어 있으면 미정. 물리 수치(충돌 폭 등)는 여기서 정하지 않는다.
+@export var art_anim_id: StringName
 
 func validate(mass_classes: Dictionary, sheet_ids: Dictionary) -> PackedStringArray:
 	var errors := PackedStringArray()

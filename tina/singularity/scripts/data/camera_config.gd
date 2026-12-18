@@ -12,6 +12,12 @@ extends Resource
 @export var tactical_view_multiplier := 2.0 ## Z 전술 줌: 일반 시야 대비 배율
 @export var player_anchor_y := 0.66 ## 화면 위에서 플레이어 기준점 비율 (HTML getAnchor)
 
+@export_group("속도 줌·흔들림 (physics_defaults.gd에서 옮길 자리)")
+@export var speed_zoom_reference := 1400.0 ## 이 속도에서 속도 줌 최대
+@export var speed_zoom_max := 0.12 ## 연속 목표 시야 최대 추가 비율
+@export var speed_threshold_shift := 120.0 ## 최고 속도에서 버퍼 단계 판정 반경을 이만큼 앞당김
+@export var shake_decay := 28.0 ## 흔들림 세기 감소(논리 px/초)
+
 func validate() -> PackedStringArray:
 	var errors := PackedStringArray()
 	if view_height_at_event_horizon <= 0.0 or view_height_at_event_horizon > view_height_at_target:
@@ -20,4 +26,6 @@ func validate() -> PackedStringArray:
 		errors.append("camera_config: tactical_view_multiplier >= 1")
 	if player_anchor_y <= 0.0 or player_anchor_y >= 1.0:
 		errors.append("camera_config: player_anchor_y는 (0,1)")
+	if speed_zoom_reference <= 0.0 or speed_zoom_max < 0.0 or speed_threshold_shift < 0.0 or shake_decay < 0.0:
+		errors.append("camera_config: 속도 줌·흔들림 값 오류")
 	return errors

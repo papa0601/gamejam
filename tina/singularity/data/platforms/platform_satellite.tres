@@ -17,3 +17,5 @@ satellite_speed_max = 120.0
 satellite_flip_min = 3.5
 satellite_flip_max = 6.5
 theme_note = "손상된 인류 관측 위성, 오작동 중계 드론"
+art_sheet_id = &"platforms"
+art_anim_id = &"platform_harvester"

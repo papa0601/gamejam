@@ -145,6 +145,21 @@ static func check_sprites(sheet_rows: Array[Dictionary], anim_rows: Array[Dictio
 	return errors
 
 ## 발판 정의: mass_class 참조, 질량이 mass_balance의 등급 질량과 어긋나지 않는지(같은 등급 안 경고 없음), 6종 존재.
+## 발판 그림 참조: art_anim_id가 sprite_animations.csv에 있고, 그 시트가 art_sheet_id와 같은지.
+static func check_platform_art(defs: Array[PlatformTypeDef], anim_rows: Array[Dictionary]) -> PackedStringArray:
+	var errors := PackedStringArray()
+	var anims := {}
+	for row in anim_rows:
+		anims[StringName(row.anim_id)] = StringName(row.sheet_id)
+	for def in defs:
+		if String(def.art_anim_id).is_empty():
+			continue
+		if not anims.has(def.art_anim_id):
+			errors.append("platform %s: art_anim_id '%s'가 sprite_animations.csv에 없습니다" % [def.type_id, def.art_anim_id])
+		elif anims[def.art_anim_id] != def.art_sheet_id:
+			errors.append("platform %s: art_anim_id '%s'의 시트(%s)가 art_sheet_id(%s)와 다릅니다" % [def.type_id, def.art_anim_id, anims[def.art_anim_id], def.art_sheet_id])
+	return errors
+
 static func check_platforms(defs: Array[PlatformTypeDef], mass_rows: Array[Dictionary], sheet_rows: Array[Dictionary]) -> PackedStringArray:
 	var errors := PackedStringArray()
 	var mass_classes := {}

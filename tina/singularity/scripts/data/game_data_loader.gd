@@ -19,7 +19,8 @@ static func load_from(base_dir := "res://data", check_files := true) -> GameData
 	data.beam = _load_resource(base_dir.path_join("settings.tres"), data.errors) as BeamSettings
 	data.penrose = _load_resource(base_dir.path_join("penrose_tuning.tres"), data.errors) as PenroseTuning
 	data.camera = _load_resource(base_dir.path_join("camera_config.tres"), data.errors) as CameraConfig
-	for config in [data.gravity, data.jump, data.beam, data.penrose, data.camera]:
+	data.ecology = _load_resource(base_dir.path_join("ecology_config.tres"), data.errors) as EcologyConfig
+	for config in [data.gravity, data.jump, data.beam, data.penrose, data.camera, data.ecology]:
 		if config != null:
 			data.errors.append_array(config.validate())
 
@@ -40,6 +41,7 @@ static func load_from(base_dir := "res://data", check_files := true) -> GameData
 
 	var defs := _load_platforms(base_dir.path_join("platforms"), data.errors)
 	data.errors.append_array(DataValidator.check_platforms(defs, mass_rows, sheet_rows))
+	data.errors.append_array(DataValidator.check_platform_art(defs, anim_rows))
 
 	for row in _typed(mass_rows, "mass_balance"):
 		data.mass_classes[StringName(row.mass_class)] = row

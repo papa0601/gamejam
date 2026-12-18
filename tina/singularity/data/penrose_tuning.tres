@@ -27,3 +27,4 @@ effect_scale = 1.0
 hover = 28.0
 pickup_distance = 32.0
 return_time = 4.0
+character_scale = 0.7575757575757576

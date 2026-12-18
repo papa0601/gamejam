@@ -1,0 +1,28 @@
+o = #191f30
+d = #2b2636
+t = #373342
+n = #3c516a
+m = #5b6d83
+b = #8a99a9
+s = #62575d
+K = #9e8982
+a = #baa199
+A = #e0cabb
+W = #f3dcc8
+r = #9e6344
+x = #f0892e
+---
+AAAWWWWWWWWAAAAAAAAAAAAA
+aaaaaaaaaaaaaKKKaaaaaaaa
+ssssssssssssssssssssssss
+dddddddddddddddddddddddd
+dddddddddddddddddddddddd
+otnmmmmnnnnnnnnnnnmmmnno
+otbnmmmmnnnnnnnnnmmmnbto
+ottnnmmmmmnnnnnmmmmnnnto
+otttnnnmmmmmmmmmmmnnntto
+otttttnnmmmmmmmmmnntttto
+..tttttnnmmmmmmmnnttttt.
+...ttttrrrxxxrrrrtttt...
+....tttttttttttttttt....
+........................

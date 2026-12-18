@@ -14,3 +14,4 @@ infall_drift = 7.6
 gimmick = 0
 theme_note = "대형 발전소 격벽 모듈, 중형 소천체"
 art_sheet_id = &"platforms"
+art_anim_id = &"platform_corridor"

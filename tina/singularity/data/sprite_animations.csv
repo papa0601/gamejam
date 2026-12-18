@@ -19,3 +19,5 @@ astronaut_move,astronaut_walk,0;1;2;3;4;5;6;7;8;9;10;11;12;13;14;15,12,true,이�
 astronaut_charging,astronaut_jump,0;1;2,12,false,차징. 02에서 멈춰 Space 홀드 동안 유지
 astronaut_airborne,astronaut_jump,3;4;5;6,10,false,체공 03 이륙 04 상승 05 정점 06 하강. 물리 쪽이 속도로 프레임을 골라도 된다
 astronaut_landing,astronaut_jump,7;1;0,12,false,착지 07 → 01 → 00. 07 진입은 실제 접지 이벤트에 맞춘다
+shelter_assembly,shelter_tiles,0;1;2;3;4;5;6;7;8;9,0,false,조립 타일(천장 몸통·좌·우 / 바닥 몸통·좌·우 / 게이트 초과 좌·우 / 통과 좌·우). 캡·게이트 유효 폭 16(오른쪽 8열 패딩). 조립은 scripts/core/shelter_assembly.gd + assets/imported/shelter/shelter.json
+debris_light_pickup,penrose_light_debris,0;1;2,0,false,펜로즈 경량 잔해 3종(bracket·ceramic_shard·coupler). 하나를 골라 정지 표시. 픽업 중심 (10;10)

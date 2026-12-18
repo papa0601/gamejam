@@ -14,3 +14,4 @@ infall_drift = 9.2
 gimmick = 0
 theme_note = "녹슨 발전소 외장 조각, 소형 얼음·암석 파편, L5 구형 탐사선 파편. L3 암흑 지대 변주: breadcrumb(붉은 꼬리등 잔해, 폭 80, 추락 5.5)"
 art_sheet_id = &"platforms"
+art_anim_id = &"platform_truss"

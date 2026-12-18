@@ -17,6 +17,26 @@ extends Resource
 @export var air_total_accel := 1150.0 ## 공중 반동 총 가속 (HTML)
 @export var ghost_arc_seconds := 0.4 ## 예상 궤적 고스트 호 길이 (GDD)
 @export var ground_recoil_percent := 0.0 ## 접지 반동. 원칙 2에 따라 0 고정
+@export_group("접지 빔")
+@export var ground_light_accel := 840.0 ## GDD 단위/s²
+@export var ground_medium_accel := 500.0
+@export var ground_heavy_accel := 210.0
+@export var ground_light_steer_gain := 3.2 ## 1/s²
+@export var ground_steer_gain := 2.0
+@export var ground_steer_clamp := 150.0 ## GDD 거리
+@export var ground_fusion_pull := 260.0 ## GDD 단위/s²
+@export var aim_min_projection := 40.0 ## GDD 거리
+@export var orbit_brake_rate := 6.5 ## 1/s
+@export_group("공중 빔")
+@export var catch_brake_rate := 18.0 ## 1/s
+@export_group("에너지")
+@export var energy_min_to_fire := 1.0
+
+func ground_accel_for(mass_class: StringName) -> float:
+	match mass_class:
+		&"light": return ground_light_accel
+		&"heavy": return ground_heavy_accel
+		_: return ground_medium_accel
 
 func validate() -> PackedStringArray:
 	var errors := PackedStringArray()
@@ -28,4 +48,14 @@ func validate() -> PackedStringArray:
 		errors.append("settings: sticky_lock_time 범위 오류")
 	if energy_max <= 0.0 or overheat_recovery < 0.0 or overheat_recovery > energy_max:
 		errors.append("settings: 에너지 값 오류")
+	if energy_min_to_fire < 0.0 or energy_min_to_fire >= energy_max:
+		errors.append("settings: 최소 발사 에너지 범위 오류")
+	if energy_drain_ground < 0.0 or energy_drain_air < 0.0 or energy_regen_ground < 0.0:
+		errors.append("settings: 에너지 소모·충전 값은 음수 불가")
+	for amount in [ground_light_accel, ground_medium_accel, ground_heavy_accel, ground_light_steer_gain,
+			ground_steer_gain, ground_steer_clamp, ground_fusion_pull, aim_min_projection, orbit_brake_rate,
+			air_total_accel, catch_brake_time, catch_brake_rate, ghost_arc_seconds]:
+		if amount < 0.0:
+			errors.append("settings: 빔 가속·조향·감쇠·시간 값은 음수 불가")
+			break
 	return errors

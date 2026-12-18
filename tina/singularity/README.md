@@ -1,6 +1,7 @@
 # singularity — Horizon Leap Godot 프로젝트 (Godot 4.7, gl_compatibility)
 
 기준: `tina/docs/GDD.md`, `tina/docs/DEV_RULES.md`. 테스트 실행은 `tests/README.md`.
+첫 작업은 [팀원 에이전트 인수인계](../docs/TEAM_HANDOFF.md)의 에셋 설치와 실행 절차부터 시작한다.
 
 ## 표시
 논리 480×270 → 창 1920×1080(정수 4배). `canvas_items` + `expand` + `integer`, 기본 필터 Nearest, AA·밉맵 끔, 2D 픽셀 스냅. 월드는 `%WorldViewport`(논리 해상도 SubViewport)에서 그려 정수 배율로 확대한다. 물리 60Hz 고정, 프레임당 최대 8스텝, 지터 보정 끔.

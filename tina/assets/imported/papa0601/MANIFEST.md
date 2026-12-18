@@ -30,6 +30,23 @@ Godot 사본: `tina/singularity/assets/imported/papa0601/` (같은 바이트. `t
 
 ## 원본 제작 메타데이터 (`source_manifests/`)
 
+### 슬라이스 발판 매핑과 밟는 면
+
+승인 매핑은 [platform_mapping.json](platform_mapping.json)에 기록했다. 인덱스는 0부터 시작하며 96×24 셀을 왼쪽에서 오른쪽으로, 위에서 아래로 읽는다. 아래 좌표는 논리 픽셀 1:1 배치용이다. x 구간은 시작 열을 포함하고 끝 열을 제외한다. `compact_atlas`의 충돌선과 `PIECE_TOP`을 대조하고, 실제 PNG에서 접촉선의 불투명 픽셀과 한 행 위의 투명을 확인했다.
+
+| 인덱스 | 그림 | 슬라이스 유형 | 셀 안 접촉 (x, y) | 시트 접촉 (x, y) | 폭 |
+|---|---|---|---|---|---:|
+| 0 | walkway | 미지정 | [32,64), 2 | [32,64), 2 | 32 |
+| 1 | shield | `planetesimal` | [32,64), 2 | [128,160), 2 | 32 |
+| 2 | truss | `standard_light` | [19,77), 2 | [19,77), 26 | 58 |
+| 3 | harvester | `satellite` | [18,78), 2 | [114,174), 26 | 60 |
+| 4 | corridor | `standard_medium` | [8,88), 2 | [8,88), 50 | 80 |
+| 5 | bridge | `anchor` | [8,88), 2 | [104,184), 50 | 80 |
+
+키 제한 쉘터는 [신규 쉘터 원화](../../shelter/MANIFEST.md)를 사용한다. 펜로즈 줍기 대상은 [신규 경량 잔해](../../penrose_light_debris/MANIFEST.md)를 사용한다.
+
+### 원본 메타데이터 파일
+
 | 파일 | 원본 경로 | 내용 |
 |---|---|---|
 | `platform_debris.manifest.json` | `papa0601/asset_test_room/platform_debris/manifest.json` | 발판 6조각의 native/compact 크기, 셀 안 충돌 윗면(x_start, x_end, y) |

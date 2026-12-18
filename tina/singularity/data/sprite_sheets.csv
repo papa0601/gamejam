@@ -14,3 +14,7 @@ electric_spark,res://assets/imported/papa0601/electric_spark.png,16,16,8,1,8,8,8
 astronaut_breath,res://assets/imported/character_astronaut/idle_breath_sheet.png,64,64,4,3,12,32,48,tina/assets/character_astronaut/sheet/idle_breath_sheet.png
 astronaut_walk,res://assets/imported/character_astronaut/idle_walk_sheet.png,64,64,4,4,16,32,48,tina/assets/character_astronaut/sheet/idle_walk_sheet.png
 astronaut_jump,res://assets/imported/character_astronaut/idle_jump_sheet.png,64,64,3,3,8,32,48,tina/assets/character_astronaut/sheet/idle_jump_sheet.png
+astronaut_charge,res://assets/imported/character_astronaut/idle_charge_sheet.png,64,64,3,1,3,32,48,tina/assets/character_astronaut/sheet/idle_charge_sheet.png
+astronaut_land,res://assets/imported/character_astronaut/idle_land_sheet.png,64,64,3,1,3,32,48,tina/assets/character_astronaut/sheet/idle_land_sheet.png
+shelter_tiles,res://assets/imported/shelter/shelter_sheet.png,24,14,5,2,10,0,0,tina/assets/shelter/sheet/shelter_sheet.png
+penrose_light_debris,res://assets/imported/penrose_light_debris/penrose_light_debris_sheet.png,20,20,3,1,3,10,10,tina/assets/penrose_light_debris/sheet/penrose_light_debris_sheet.png

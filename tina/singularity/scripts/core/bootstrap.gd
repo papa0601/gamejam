@@ -3,9 +3,10 @@ extends Node
 ## 조립자(bootstrap): 시스템 연결을 이 파일 한 곳에서 보이게 한다 (DEV_RULES §3, 키트 bootstrap_memory 패턴).
 ## 장면 구조 (scenes/main.tscn):
 ##   Main(Node, 이 스크립트)
-##   ├ World (CanvasLayer layer 0)  ← 월드 광원·빔·코어 PointLight2D는 이 레이어 안에만
-##   │  └ WorldView (SubViewportContainer, stretch) → WorldViewport (SubViewport, 논리 해상도, Nearest, 픽셀 스냅)
-##   │     └ WorldRoot (Node2D) ─ Background / Platforms / Pickups / Buoys / Player / Effects / Camera
+##   ├ World (CanvasLayer layer 0, scripts/core/world_display.gd)  ← 월드 광원·빔·코어 PointLight2D는 이 레이어 안에만
+##   │  └ WorldView (SubViewportContainer, stretch 끔, 정수 scale) → WorldViewport (SubViewport 240×135/480×270/960×540, Nearest, 픽셀 스냅)
+##   │     └ WorldRoot (Node2D) ─ Background(SpaceBackground CanvasLayer −1) / Platforms / Pickups / Buoys
+##   │                            / Player(Body 숨김 = 애니 공급원, AstronautVisual = 표시) / Effects / Camera(zoom 1 고정)
 ##   └ HUD (CanvasLayer layer 1) → HudRoot (Control, scripts/ui/hud.gd)
 ## 다음 봇이 붙일 곳은 각 노드의 unique name(%)으로 찾는다. 자세한 것은 scripts/<영역>/README.md.
 
@@ -21,10 +22,21 @@ const PLAYER_SCENE_HOOK := "Player"
 @onready var player: Node2D = %Player
 @onready var camera: Camera2D = %Camera
 @onready var hud: Control = %HudRoot
+@onready var world_display: WorldDisplay = %World
+@onready var space_background: CanvasLayer = %SpaceBackground
+@onready var astronaut: Node2D = player.get_node_or_null("AstronautVisual")
+
+const SHELTER_GATE_GROUP := &"shelter_gate_visual"
 
 var progress: ProgressTracker
+var platform_field: PlatformField
+var gravity_gun: GravityGun
 var ending_active := false
 var _links: Array = [] ## [Signal, Callable] 오토로드 신호 연결 목록
+var can_enter_shelter := true ## 마지막 권위 판정(physics → EventBus.shelter_clearance_changed)
+var _placeholder_tactical := false
+var _last_player_position := Vector2.ZERO
+var _has_last_player_position := false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -46,13 +58,38 @@ func _ready() -> void:
 	_link(EventBus.ending_triggered, hud.on_ending_triggered)
 	_link(EventBus.log_buoy_read, hud.on_log_read)
 	_link(EventBus.l3_revealed, hud.on_l3_revealed)
+	_link(EventBus.beam_energy_changed, hud.on_beam_energy_changed)
 	hud.setup(data)
+	# 월드 표시(버퍼 크기·정수 배율): 고도(카메라 속도 앞당김 반영) → 요청 크기, Z → 한 단계 넓게, 실제 높이 → view_height_changed
+	_link(EventBus.altitude_changed, _on_altitude_for_view)
+	_link(EventBus.tactical_zoom_changed, world_display.set_tactical)
+	world_display.world_view_changed.connect(_on_world_view_changed)
+	# 쉘터 판정 → 우주인 외곽선 + 쉘터 게이트 표시 (렌더는 판정하지 않는다)
+	_link(EventBus.shelter_clearance_changed, _on_shelter_clearance_changed)
+	if player.has_signal(&"dimensions_changed"):
+		player.connect(&"dimensions_changed", _on_player_dimensions_changed)
+	get_tree().node_added.connect(_on_node_added)
+	_register_gates(world_root)
 
 	_spawn_buoy_markers(data)
+	# 발판 생태계(physics). 시작 발판이 플레이어 배치보다 먼저 있어야 한다(populate_on_ready → _ready에서 r_start에 채움).
+	platform_field = PlatformField.new()
+	platform_field.name = "PlatformField"
+	platform_field.setup(data, platforms_root, pickups_root)
+	add_child(platform_field)
+	if player is PlayerBody:
+		(player as PlayerBody).field = platform_field
 	if player.has_method("place_at_polar"):
 		player.place_at_polar(data.gravity.r_start, 0.0)
+	gravity_gun = GravityGun.new()
+	gravity_gun.name = "GravityGun"
+	gravity_gun.setup(player, platform_field, world_display)
+	effects_root.add_child(gravity_gun)
+	_emit_view_height()
 
 func _exit_tree() -> void:
+	if get_tree().node_added.is_connected(_on_node_added):
+		get_tree().node_added.disconnect(_on_node_added)
 	for pair in _links:
 		var sig: Signal = pair[0]
 		if sig.is_connected(pair[1]):
@@ -68,11 +105,17 @@ func _on_ending_triggered_save(ending_id: StringName, _lagrange_id: String) -> v
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"restart"):
+		get_viewport().set_input_as_handled()
 		restart_run()
+	elif event.is_action_pressed(&"tactical_zoom") and camera.get_script() == null:
+		# 임시: 카메라 스크립트가 없을 때만 Z를 여기서 처리한다(붙으면 PolarCamera가 처리).
+		_placeholder_tactical = not _placeholder_tactical
+		EventBus.tactical_zoom_changed.emit(_placeholder_tactical)
 		get_viewport().set_input_as_handled()
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	_placeholder_camera_follow()
+	_feed_flight_state(delta)
 
 # ── 명령 메서드 (디버그 씬도 이 경로만 쓴다) ──────────────────────────────
 ## 엔딩 발동. lagrange_id = "L2"/"L4"/"L5"/"L3". 이미 엔딩 화면이면 무시.
@@ -105,6 +148,67 @@ func _on_horizon_crossed() -> void:
 	world_root.process_mode = Node.PROCESS_MODE_DISABLED
 	hud.show_game_over()
 
+# ── 렌더 연결 ─────────────────────────────────────────────────────────────
+## 버퍼 단계 판정 반경: PolarCamera가 있으면 속도 앞당김을 반영한 effective_zoom_radius(), 없으면 r.
+## 카메라가 altitude_changed를 먼저 구독(카메라 _ready가 bootstrap _ready보다 먼저)하므로 같은 스텝의 r을 쓴다.
+func _on_altitude_for_view(r: float, theta: float) -> void:
+	var radius := r
+	if camera.has_method(&"effective_zoom_radius"):
+		radius = camera.effective_zoom_radius()
+	world_display.on_altitude_changed(radius, theta)
+
+## 실제 보이는 월드 높이(카메라 zoom 1 → 버퍼 높이)를 알린다.
+func _on_world_view_changed(_size: Vector2i, _scale: int, _rect: Rect2i) -> void:
+	_emit_view_height()
+
+func _emit_view_height() -> void:
+	EventBus.view_height_changed.emit(float(world_display.world_size.y))
+
+## 배경: θ(라디안)와 카메라 기준 화면 속도(논리 px/초). zoom 1이므로 월드 단위 = 논리 px.
+func _feed_flight_state(delta: float) -> void:
+	if space_background == null or not is_instance_valid(player):
+		return
+	var velocity := Vector2.ZERO
+	if "velocity" in player:
+		velocity = player.velocity
+	elif _has_last_player_position and delta > 0.0:
+		velocity = (player.global_position - _last_player_position) / delta
+	_last_player_position = player.global_position
+	_has_last_player_position = true
+	var theta: float = player.theta if "theta" in player else 0.0
+	space_background.set_flight_state(theta, velocity.rotated(-camera.global_rotation))
+
+func _on_shelter_clearance_changed(can_enter: bool) -> void:
+	can_enter_shelter = can_enter
+	if astronaut != null and astronaut.has_method("set_clearance"):
+		astronaut.set_clearance(can_enter)
+	_apply_gate_clearance()
+
+func _on_player_dimensions_changed(_w: float, _h: float, _stretch: float, _compressed: bool) -> void:
+	_apply_gate_clearance()
+
+func _apply_gate_clearance() -> void:
+	for gate in get_tree().get_nodes_in_group(SHELTER_GATE_GROUP):
+		_apply_gate_state(gate)
+
+func _apply_gate_state(gate: ShelterAssembly) -> void:
+	var body := player as PlayerBody
+	var platform := gate.get_parent() as OrbitPlatform
+	if body != null and platform != null:
+		gate.set_clearance(body.visible_height() <= platform.shelter_clearance, body.compressed and body.grounded_platform() == platform)
+	else:
+		gate.set_clearance(can_enter_shelter)
+
+func _on_node_added(node: Node) -> void:
+	if node is ShelterAssembly and not node.is_in_group(SHELTER_GATE_GROUP):
+		node.add_to_group(SHELTER_GATE_GROUP)
+		_apply_gate_state(node)
+
+func _register_gates(node: Node) -> void:
+	_on_node_added(node)
+	for child in node.get_children():
+		_register_gates(child)
+
 # ── 임시 자리 표시 (각 봇이 교체) ────────────────────────────────────────
 ## physics(카메라)가 scripts/camera/의 스크립트를 Camera 노드에 붙이면 이 함수는 아무것도 하지 않는다.
 func _placeholder_camera_follow() -> void:
@@ -118,6 +222,6 @@ func _spawn_buoy_markers(data: GameDataSet) -> void:
 		var marker := BuoyMarker.new()
 		marker.log_id = StringName(row.log_id)
 		marker.name = String(row.log_id)
-		marker.position = PolarMath.to_world(row.r, deg_to_rad(row.theta_deg)).round()
+		marker.position = PolarMath.to_world(WorldScale.to_px(row.r), deg_to_rad(row.theta_deg)).round()
 		marker.rotation = deg_to_rad(row.theta_deg)
 		buoys_root.add_child(marker)
