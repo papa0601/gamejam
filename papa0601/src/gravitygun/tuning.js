@@ -1,0 +1,27 @@
+// 중력건 조절값
+
+export const RANGE = { fixed: 520, heavy: 520, light: 700 }; // 겨눌 수 있는 거리(px)
+export const BREAK_RANGE = 1.25; // 잡은 뒤 이 배율만큼 멀어지면 끊긴다
+export const AIM_SLACK = 110; // 조준이 발판에서 이만큼 벗어나도 잡는다(px)
+export const STICKY_TIME = 0.14; // 조준이 잠깐 벗어나도 겨눈 발판을 기억하는 시간(초)
+
+// 발판이 끌려오거나 밀려나는 빠르기(px/s)와 가속(px/s²)
+export const PLATFORM_SPEED = { fixed: 0, heavy: 70, light: 460 };
+export const PLATFORM_ACCEL = { fixed: 0, heavy: 260, light: 1700 };
+export const CATCH_SPEED = 820; // 공중에서 가벼운 발판을 발밑으로 부를 때의 빠르기(px/s)
+export const DOCK_GAP = 16; // 땅에서 당긴 발판이 멈추는 곳. 서 있는 발판 끝에서의 틈(px)
+export const HOVER_FALL = 240; // 가벼운 발판을 당기는 동안 주인공이 떨어지는 속도의 한도(px/s)
+
+// 공중에서 무거운 발판으로 끌려갈 때
+export const REEL_SPEED = 660; // px/s
+export const REEL_ACCEL = 3600; // px/s²
+
+// 공중에서 밀어낸 반동. 무거운 발판을 밀수록 세다
+export const RECOIL_ACCEL = { fixed: 2900, heavy: 2900, light: 1300 }; // px/s²
+export const RECOIL_SPEED = 520; // 반동으로 낼 수 있는 최고 속도(px/s)
+
+// 에너지(가득 = 1, 초당 변화)
+export const DRAIN_GROUND = 0.2;
+export const DRAIN_AIR = 0.78; // 공중에서는 1.3초쯤 쓸 수 있다
+export const REGEN = 0.6; // 땅에 서 있을 때만 찬다
+export const RECOVERED = 0.25; // 바닥난 뒤 이만큼 차야 다시 쓸 수 있다

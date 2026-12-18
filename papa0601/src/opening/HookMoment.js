@@ -91,7 +91,7 @@ export class HookMoment {
     this.mouseMoved = false; // 마우스를 움직이기 전에는 발판을 겨눈 채로 둔다
     this.reticle = null; // 플레이어가 마우스로 겨눈 화면 위치
     this.missed = Infinity; // 빗나간 클릭 뒤로 지난 시간(초)
-    this.scene.input.setDefaultCursor(state === 'offered' ? 'none' : 'default');
+    this.scene.input.setDefaultCursor(state === 'floating' ? 'default' : 'none');
   }
 
   // 주인공의 조작을 막는 동안인지
@@ -199,10 +199,10 @@ export class HookMoment {
     const floating = this.state === 'floating';
     this.item.setVisible(floating);
     this.glow.setVisible(floating || this.state === 'offered');
-    this.body.setVisible(!floating && player.alive);
-    this.head.setVisible(this.body.visible && this.state !== 'done');
+    this.body.setVisible(this.busy && player.alive); // 그 뒤의 총은 GravityGun이 그린다
+    this.head.setVisible(this.body.visible);
     if (floating) this.drawItem(zoom, project);
-    else if (player.alive) this.drawGun(player, zoom, project);
+    else if (this.busy && player.alive) this.drawGun(player, zoom, project);
     this.drawBlur(dt, player, project);
   }
 
@@ -235,13 +235,6 @@ export class HookMoment {
     const scale = zoom * GUN_SCALE;
     this.glow.setPosition(hand.x, hand.y).setDisplaySize(190 * zoom, 190 * zoom).setAlpha(0.5);
 
-    if (this.state === 'done') {
-      const { flipX } = player;
-      const gripX = flipX ? BODY.width - BODY.gripX : BODY.gripX;
-      this.body.setFlip(flipX, false).setOrigin(gripX / BODY.width, BODY.gripY / BODY.height);
-      this.body.setPosition(hand.x, hand.y).setRotation(hand.lean).setScale(scale);
-      return;
-    }
     const aim = this.state === 'offered' ? this.takeAim(hand, project) : angleTo(hand, anchor);
     const turn = (x, y) => ({
       x: hand.x + (Math.cos(aim) * x - Math.sin(aim) * y) * scale,

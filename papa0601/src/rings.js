@@ -15,10 +15,10 @@ const MAP = {
   third: { radius: 610, arc: [181, 215] }, // 여기서 길이 끊긴다
   beyond: { radius: 900, arc: [300, 318] }, // 그래플링 훅으로만 닿는 곳
   raftA: { radius: 985, arc: [341, 347], weight: 'light' },
-  blockA: { radius: 930, arc: [364, 378], weight: 'heavy' },
+  blockA: { radius: 930, arc: [361, 377], weight: 'heavy' },
   raftB: { radius: 850, arc: [394, 400], weight: 'light' },
   raftC: { radius: 1010, arc: [402, 408], weight: 'light' },
-  blockB: { radius: 960, arc: [422, 438], weight: 'heavy' },
+  blockB: { radius: 960, arc: [419, 435], weight: 'heavy' },
 };
 
 // 부스터에 쓰는 잔해: 각도(도), 높이의 기준이 되는 발판 높이, 무거운지

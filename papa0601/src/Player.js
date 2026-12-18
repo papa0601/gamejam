@@ -50,7 +50,7 @@ export class Player extends Phaser.GameObjects.Sprite {
     this.diving = false; // Booster가 정한다
     this.locked = false; // 연출 중이라 조작할 수 없는지. Opening이 정한다
     this.crouching = false;
-    this.glide = null; // 훅을 잡고 기세대로 흘러가는 동안의 중력 비율
+    this.glide = null; // 기세대로 흘러가거나 끌려가는 동안의 중력 비율
     this.tilt = 0; // 쓰러져 있을 때 기우는 각도(rad)
     this.standingOn = null;
     this.angleAround = angle;
@@ -60,6 +60,8 @@ export class Player extends Phaser.GameObjects.Sprite {
     this.fallSpeed = 0; // 블랙홀 쪽이 +
     this.grounded = false;
     this.launched = false;
+    this.flung = false;
+    this.reeling = false; // 중력건에 끌려가는 중인지(GravityGun.js)
     this.coyote = 0;
     this.jumpBuffer = 0;
     this.jumpHold = 0;

@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import { PIECE_TOP, choosePieces, loadAssets } from '../assets.js';
 import { BackgroundDebris } from '../BackgroundDebris.js';
 import { speedToReach } from '../gravity.js';
+import { GravityGun } from '../gravitygun/GravityGun.js';
 import { Opening } from '../opening/Opening.js';
 import { Booster } from '../penrose/Booster.js';
 import { BoostFx } from '../penrose/BoostFx.js';
@@ -64,6 +65,7 @@ export class GameScene extends Phaser.Scene {
     this.player = new Player(this);
     this.children.bringToTop(this.booster.hud);
     this.opening = new Opening(this);
+    this.gun = new GravityGun(this, PLATFORMS);
     this.input.keyboard.addKey('R').on('down', () => this.beginAgain());
     this.leftover = 0;
     this.clock = 0; // 별과 블랙홀이 움직이는 시간(초). 훅 장면에서 함께 느려진다
@@ -82,9 +84,9 @@ export class GameScene extends Phaser.Scene {
     this.placeWorld();
     this.player.updatePose(this.impact.freeze > 0);
     this.boostFx.draw((delta / 1000) * timeScale, this.booster, this.player);
-    this.opening.draw(delta / 1000, this.player, this.booster, this.view.zoom, (angle, radius) =>
-      this.project(angle, radius),
-    );
+    const project = (angle, radius) => this.project(angle, radius);
+    this.opening.draw(delta / 1000, this.player, this.booster, this.view.zoom, project);
+    this.gun.draw(delta / 1000, this.player, this.view.zoom, project, this.mouse);
   }
 
   simulate() {
@@ -96,8 +98,11 @@ export class GameScene extends Phaser.Scene {
       impact.play(boosted, player.stretch);
       this.boostFx.play(boosted, player);
       this.flightApex = boosted.apex ?? 0;
+      this.gun.release(player, true);
     }
     const carried = opening.step(dt, player);
+    const { x, y } = this.mouse;
+    this.gun.step(dt, player, this.unproject(x, y), opening.hook.state === 'done' && player.alive);
     this.stepPlatforms(dt);
     if (player.alive && !carried) {
       player.step(dt, HOLE_SIZE);
@@ -193,6 +198,19 @@ export class GameScene extends Phaser.Scene {
     return { x: view.x + Math.sin(lean) * distance, y: view.y - Math.cos(lean) * distance, lean };
   }
 
+  // 화면 위치를 블랙홀 기준 위치로 옮긴다. project의 반대
+  unproject(x, y) {
+    const { view } = this;
+    const dx = x - view.x;
+    const dy = view.y - y;
+    return { angle: view.angle + Math.atan2(dx, dy), radius: Math.hypot(dx, dy) / view.zoom };
+  }
+
+  get mouse() {
+    const { activePointer } = this.input;
+    return this.cameras.main.getWorldPoint(activePointer.x, activePointer.y);
+  }
+
   // 낙사: 중심 쪽으로 길게 늘어나며 빨려 들어간다.
   swallow() {
     const { player } = this;
@@ -226,6 +244,7 @@ export class GameScene extends Phaser.Scene {
     this.booster.reset();
     this.impact.reset();
     this.boostFx.reset();
+    this.gun.reset();
     this.opening.restart(this.player);
     this.view.angle = start.angle;
     this.view.radius = this.player.radius;
