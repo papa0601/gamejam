@@ -1,0 +1,155 @@
+{
+  "palette_source": "throwable_debris/manifest.json",
+  "filter": "nearest",
+  "alpha": "binary",
+  "coordinate_convention": "x_end exclusive; collision y relative to cell, game coordinates assume 1:1 scale. No gameplay code modified.",
+  "light": {
+    "cell_size": [
+      96,
+      24
+    ],
+    "atlas": "light_platforms_sheet.png",
+    "pieces": [
+      {
+        "file": "light_truss.png",
+        "frame_index": 0,
+        "cell_rect": [
+          0,
+          0,
+          96,
+          24
+        ],
+        "collision": {
+          "x_start": 2,
+          "x_end": 94,
+          "y": 2,
+          "width": 92
+        }
+      },
+      {
+        "file": "light_solar_panel.png",
+        "frame_index": 1,
+        "cell_rect": [
+          96,
+          0,
+          96,
+          24
+        ],
+        "collision": {
+          "x_start": 0,
+          "x_end": 96,
+          "y": 2,
+          "width": 96
+        }
+      },
+      {
+        "file": "light_thermal_foil.png",
+        "frame_index": 2,
+        "cell_rect": [
+          192,
+          0,
+          96,
+          24
+        ],
+        "collision": {
+          "x_start": 3,
+          "x_end": 93,
+          "y": 2,
+          "width": 90
+        }
+      }
+    ]
+  },
+  "heavy": {
+    "cell_size": [
+      96,
+      40
+    ],
+    "atlas": "heavy_platforms_sheet.png",
+    "assembled": "heavy_platform_260.png",
+    "assembled_size": [
+      260,
+      40
+    ],
+    "assembled_collision": {
+      "x_start": 0,
+      "x_end": 260,
+      "y": 2,
+      "width": 260
+    },
+    "pieces": [
+      {
+        "file": "heavy_armor_left.png",
+        "trimmed_file": "heavy_armor_left_trimmed.png",
+        "frame_index": 0,
+        "cell_rect": [
+          0,
+          0,
+          96,
+          40
+        ],
+        "content_rect": [
+          14,
+          0,
+          82,
+          40
+        ],
+        "collision": {
+          "x_start": 14,
+          "x_end": 96,
+          "y": 2,
+          "width": 82
+        },
+        "assembled_x": 0
+      },
+      {
+        "file": "heavy_reactor_middle.png",
+        "trimmed_file": "heavy_reactor_middle_trimmed.png",
+        "frame_index": 1,
+        "cell_rect": [
+          96,
+          0,
+          96,
+          40
+        ],
+        "content_rect": [
+          0,
+          0,
+          96,
+          40
+        ],
+        "collision": {
+          "x_start": 0,
+          "x_end": 96,
+          "y": 2,
+          "width": 96
+        },
+        "assembled_x": 82
+      },
+      {
+        "file": "heavy_engine_right.png",
+        "trimmed_file": "heavy_engine_right_trimmed.png",
+        "frame_index": 2,
+        "cell_rect": [
+          192,
+          0,
+          96,
+          40
+        ],
+        "content_rect": [
+          0,
+          0,
+          82,
+          40
+        ],
+        "collision": {
+          "x_start": 0,
+          "x_end": 82,
+          "y": 2,
+          "width": 82
+        },
+        "assembled_x": 178
+      }
+    ]
+  }
+}
