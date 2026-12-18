@@ -1,0 +1,110 @@
+{
+  "palette": {
+    "deep": "#125367",
+    "dark": "#176A83",
+    "teal": "#089FAD",
+    "aqua": "#0AC9CC",
+    "bright": "#34E9ED",
+    "ice": "#82F6F4",
+    "white": "#DCFDF5",
+    "navy": "#142648"
+  },
+  "orientation": "right",
+  "alpha": "binary",
+  "filter": "nearest",
+  "frame_layout": "horizontal, row-major, no gaps",
+  "effects": {
+    "gravity_beam_tile": {
+      "file": "gravity_beam_tile_sheet.png",
+      "frame_size": [
+        32,
+        12
+      ],
+      "frames": 8,
+      "anchor": [
+        0,
+        5
+      ],
+      "frame_ms": 80,
+      "loop": true,
+      "notes": "Tile along local +X; animation flows toward local -X, i.e. back to the player. Clip at desired length."
+    },
+    "gravity_muzzle": {
+      "file": "gravity_muzzle_sheet.png",
+      "frame_size": [
+        24,
+        24
+      ],
+      "frames": 8,
+      "anchor": [
+        7,
+        12
+      ],
+      "frame_ms": 80,
+      "loop": true,
+      "notes": "Attach at the field-emitter gap, rotate with aim."
+    },
+    "gravity_target_field": {
+      "file": "gravity_target_field_sheet.png",
+      "frame_size": [
+        40,
+        40
+      ],
+      "frames": 8,
+      "anchor": [
+        20,
+        20
+      ],
+      "frame_ms": 80,
+      "loop": true,
+      "notes": "Overlay around the center of grabbed debris; scale to fit larger targets."
+    },
+    "gravity_target_marker": {
+      "file": "gravity_target_marker_sheet.png",
+      "frame_size": [
+        32,
+        32
+      ],
+      "frames": 8,
+      "anchor": [
+        16,
+        16
+      ],
+      "frame_ms": 100,
+      "loop": true,
+      "notes": "Optional aim-assist UI overlay prior to lock."
+    },
+    "gravity_lock_on": {
+      "file": "gravity_lock_on_sheet.png",
+      "frame_size": [
+        40,
+        40
+      ],
+      "frames": 8,
+      "anchor": [
+        20,
+        20
+      ],
+      "frame_ms": 55,
+      "loop": false,
+      "notes": "Play once on successful attachment; final frame transparent."
+    },
+    "gravity_release": {
+      "file": "gravity_release_sheet.png",
+      "frame_size": [
+        40,
+        40
+      ],
+      "frames": 8,
+      "anchor": [
+        20,
+        20
+      ],
+      "frame_ms": 55,
+      "loop": false,
+      "notes": "Play once on release at the source, target, or both; final frame transparent."
+    }
+  },
+  "note": "Visual effects only; no gameplay, physics or collision integration.",
+  "tool_assets_manifest": "tool_manifest.json"
+}
