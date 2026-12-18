@@ -52,6 +52,14 @@ export function playStart(scene) {
   chord(ready(scene), [110, 164.8, 220], 0.12, 2.2, 0.06);
 }
 
+// 추격을 알리는 사이렌. length(초) 동안 세 번 오르내린다.
+export function playAlarm(scene, length) {
+  const context = ready(scene);
+  if (!context) return;
+  const each = length / 3;
+  for (let i = 0; i < 3; i++) tone(context, 'sawtooth', context.currentTime + i * each, each * 0.9, 220, 440, 0.09);
+}
+
 // 탈출했을 때: 아래에서 위로 쌓이는 화음
 export function playEscape(scene) {
   chord(ready(scene), [196, 293.7, 392, 493.9, 587.3], 0.16, 2.8, 0.07);

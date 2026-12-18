@@ -4,6 +4,7 @@
 export const WAVE_PERIOD = 6; // 한 번 좁아졌다 넓어지는 시간(초). 한 번 뛰면 2초쯤 떠 있으니 절반이 그보다 넉넉히 길어야 한다
 export const WAVE_EASE = 0.7; // 움직이는 데 걸리는 시간(초). 나머지 시간은 멈춰 있다
 export const WAVE_SHIFT = 250; // 넓어질 때 발판이 밀려나는 거리(px)
+export const WAVE_WARN = 1.1; // 움직이기 전에 미리 알려 주는 시간(초)
 export const WAVE_SPEED = 520; // 눈에 보이는 물결이 퍼지는 빠르기(px/s)
 
 // 조석 늘어남: 블랙홀에 가까울수록 몸이 길고 가늘어진다(보이는 모습만. 발판에 닿는 크기는 그대로다)
@@ -12,9 +13,9 @@ export const STRETCH_EXTRA = 0.8; // 표면에 닿을 때 늘어나는 정도. 0
 export const STRETCH_CURVE = 1.35; // 클수록 바짝 다가갔을 때 확 늘어난다
 
 // 쉘터: 천장이 낮은 터널. S로 웅크려야 들어가고, 안에서 눌린 몸이 힘을 모아 나가는 순간 튀어 오른다
-export const SHELTER_TUBE = [-70, 110]; // 터널이 놓인 곳. 쉘터 가운데에서 왼쪽 끝과 오른쪽 끝까지(px)
+export const SHELTER_TUBE = [-240, -60]; // 터널이 놓인 곳. 쉘터 오른쪽 끝에서 잰 터널의 왼쪽 끝과 오른쪽 끝(px)
 export const SHELTER_ROOM = 40; // 바닥에서 천장까지(px). 늘어난 키보다는 낮고 웅크린 키보다는 높아야 한다
-export const SHELTER_SINK = 15; // 올라서 있는 동안 쉘터가 가라앉는 빠르기(px/s). 오래 모을수록 세지만 블랙홀도 가까워진다
+export const SHELTER_ROOF = 62; // 바닥에서 지붕 윗면까지(px)
 export const CROUCH_PACE = 0.4; // 웅크렸을 때 걷는 빠르기(달리기의 비율)
 export const CROUCH_SIZE = 0.55; // 웅크린 키의 비율
 export const PRESS_TIME = 2.4; // 힘이 가득 찰 때까지의 시간(초). 곧장 지나가면 3분의 2쯤 찬다

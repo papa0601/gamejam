@@ -1,14 +1,16 @@
 import * as Phaser from 'phaser';
 import { choosePieces, loadAssets } from '../assets.js';
 import { Ambience } from '../Ambience.js';
+import { Captions } from '../Captions.js';
 import { BackgroundDebris } from '../BackgroundDebris.js';
 import { Chase } from '../chase/Chase.js';
 import { Ending } from '../chase/Ending.js';
 import { Exits } from '../chase/Exits.js';
+import { Warning } from '../chase/Warning.js';
 import { ReactionToggle } from '../ReactionToggle.js';
 import { Title } from '../Title.js';
 import { GravityWave } from '../gimmicks/GravityWave.js';
-import { Shelter } from '../gimmicks/Shelter.js';
+import { Shelters } from '../gimmicks/Shelter.js';
 import { speedToReach } from '../gravity.js';
 import { GravityGun } from '../gravitygun/GravityGun.js';
 import { Opening } from '../opening/Opening.js';
@@ -28,6 +30,8 @@ import { viewAt } from '../view.js';
 const TURN_FOLLOW = 10; // 클수록 회전이 주인공에 바짝 붙는다
 const ZOOM_FOLLOW = 4;
 const REACH_FOLLOW = 14; // 부스트 궤적 끝이 보이게 물러나는 빠르기
+const LOOK_DOWN_FOLLOW = 3; // 추격 경고 때 아래를 비추러 내려가는 빠르기
+const LOOK_DOWN_MARGIN = 60; // 그때 블랙홀이 부풀어 오를 자리가 화면 아래 끝에서 떨어진 거리(px)
 const TOP_MARGIN = 70; // 크게 튀어 올라도 주인공 위로 남기는 화면 여백(px)
 
 const LOUD_FALL = 700; // 이 빠르기로 내려앉으면 착지 소리가 가장 크다(px/s)
@@ -48,9 +52,9 @@ export class GameScene extends Phaser.Scene {
 
   create() {
     this.createGlowTexture();
-    this.view = { x: this.scale.width / 2, y: 0, angle: 0, sway: 0, radius: 0, reach: 0, zoom: 1 };
+    this.view = { x: this.scale.width / 2, y: 0, angle: 0, sway: 0, radius: 0, reach: 0, zoom: 1, lookDown: 0 };
     this.holeOnScreen = new Phaser.Geom.Circle();
-    this.hole = new Chase(this, findPlatform('blockD')); // hole.size = 블랙홀 반지름. 이 원에 닿으면 낙사한다
+    this.hole = new Chase(this); // hole.size = 블랙홀 반지름. 이 원에 닿으면 낙사한다
 
     this.addShader('Backdrop', backdropShader);
     this.backgroundDebris = new BackgroundDebris(this);
@@ -67,15 +71,16 @@ export class GameScene extends Phaser.Scene {
       .setBlendMode(Phaser.BlendModes.ADD);
     this.front = this.add.container(); // world와 같은 좌표, 블랙홀보다 앞
     this.boostFx = new BoostFx(this, this.front, this.world);
-    this.wave = new GravityWave(this, ['waveA', 'waveB'].map(findPlatform));
-    this.shelter = new Shelter(this, findPlatform('shelter'), findPlatform('shelterRoof'));
+    this.wave = new GravityWave(this, PLATFORMS.filter((platform) => platform.wave));
+    this.shelters = new Shelters(this);
+    this.warning = new Warning(this);
+    this.captions = new Captions(this);
     this.player = new Player(this);
     this.children.bringToTop(this.booster.hud);
     this.opening = new Opening(this);
-    this.waveStarts = ['blockC', 'waveA', 'waveB'].map(findPlatform); // 여기서 다시 시작하는 동안 물결이 보인다
     this.gun = new GravityGun(this, PLATFORMS);
     new ReactionToggle(this); // 테스트용
-    this.fork = findPlatform('blockG'); // 세 출구로 갈라지는 발판
+    this.fork = findPlatform('blockJ'); // 세 출구로 갈라지는 발판
     this.exits = new Exits(this, this.fork);
     this.ending = new Ending(this);
     this.title = new Title(this);
@@ -97,12 +102,14 @@ export class GameScene extends Phaser.Scene {
     this.clock += (delta / 1000) * timeScale;
     for (const emitter of [this.dust, this.booster.sparks, this.booster.streaks]) emitter.timeScale = timeScale;
     this.placeWorld(delta / 1000);
-    this.wave.draw(this.view, this.hole.size, this.waveStarts.includes(this.opening.checkpoint));
-    this.shelter.draw(delta / 1000, this.player, this.view.zoom, (angle, radius) => this.project(angle, radius));
     this.player.updatePose(this.impact.freeze > 0);
     this.boostFx.draw((delta / 1000) * timeScale, this.booster, this.player, this.player.shape(this.hole.size));
     this.ambience.draw(this.player.centerRadius - this.hole.size, this.hole.active, this.ending.done);
     const project = (angle, radius) => this.project(angle, radius);
+    this.wave.draw(this.player, this.view, this.hole.size, project);
+    this.shelters.draw(delta / 1000, this.player, this.view.zoom, project);
+    this.warning.draw(this.hole, this.player, this.view, project);
+    this.captions.draw(delta / 1000);
     this.opening.draw(delta / 1000, this.player, this.booster, this.view.zoom, project);
     this.gun.draw(delta / 1000, this.player, this.view.zoom, project, this.mouse, this.booster.preview ? this.booster.power(this.player) : 0);
     this.exits.draw(this.clock, this.view.zoom, this.ending.done ? null : this.opening.checkpoint, project);
@@ -114,7 +121,7 @@ export class GameScene extends Phaser.Scene {
     if (this.ending.done || impact.holds(STEP)) return;
     const dt = STEP * booster.timeScale * opening.timeScale;
     this.ending.step(STEP, player);
-    if (player.alive) this.hole.step(dt, player);
+    if (player.alive) this.hole.step(dt, player, opening.checkpoint);
     const boosted = booster.step(dt, player);
     if (boosted) {
       impact.play(boosted, player.stretch);
@@ -128,9 +135,9 @@ export class GameScene extends Phaser.Scene {
     this.gun.step(dt, player, this.unproject(x, y), opening.pickup.state === 'done' && player.alive);
     this.stepPlatforms(dt);
     if (player.alive && !carried) {
-      this.shelter.before(player);
+      this.shelters.before(player);
       player.step(dt, this.hole.size);
-      const snap = this.shelter.after(dt, player, this.hole.size);
+      const snap = this.shelters.after(dt, player, this.hole.size);
       if (snap) {
         const boost = { kind: 'penrose', power: 0.4 + 0.6 * snap.power };
         impact.play(boost, player.stretch);
@@ -152,6 +159,7 @@ export class GameScene extends Phaser.Scene {
       opening.pickup.viewReach,
     );
     view.reach += (reach - view.reach) * (1 - Math.exp(-REACH_FOLLOW * STEP));
+    view.lookDown += (Number(this.hole.swelling) - view.lookDown) * (1 - Math.exp(-LOOK_DOWN_FOLLOW * STEP));
     if (player.alive) view.radius += (player.radius - view.radius) * (1 - Math.exp(-ZOOM_FOLLOW * STEP));
   }
 
@@ -160,12 +168,13 @@ export class GameScene extends Phaser.Scene {
     const landing = player.grounded && player.standingOn;
     if (landing && landing !== this.landedOn) {
       landing.landedOn();
+      this.captions.arrive(landing);
       playLand(this, Math.min(1, this.fellAt / LOUD_FALL));
     } else if (!landing && this.landedOn && player.fallSpeed < 0 && !player.launched) playJump(this);
     this.fellAt = player.fallSpeed; // 내려앉으면 0이 되므로 바로 전 값을 기억한다
     this.landedOn = landing;
     this.wave.step(dt);
-    this.shelter.sink(dt, player);
+    this.shelters.sink(dt, player);
     for (const platform of PLATFORMS) {
       platform.step(dt, platform === landing);
       if (platform.radius < this.hole.size - 40) platform.vanish(); // 부풀어 오른 블랙홀에 삼켜진다
@@ -194,7 +203,8 @@ export class GameScene extends Phaser.Scene {
   placeWorld(dt) {
     const { view, player } = this;
     const { zoom, holeY } = viewAt(view.radius);
-    view.y = holeY;
+    const shown = this.scale.height - LOOK_DOWN_MARGIN + (this.hole.swellTo ?? 0) * zoom; // 부풀어 오를 자리가 보이는 높이
+    view.y = holeY - Math.max(0, holeY - shown) * view.lookDown;
     view.x = this.scale.width / 2;
     view.zoom = Math.min(
       zoom,
@@ -275,6 +285,7 @@ export class GameScene extends Phaser.Scene {
     this.opening.begin();
     this.hole.calm();
     this.ending.begin();
+    this.captions.begin();
     this.restart();
   }
 
@@ -297,9 +308,10 @@ export class GameScene extends Phaser.Scene {
     this.boostFx.reset();
     this.gun.reset();
     this.wave.reset();
-    this.shelter.reset();
+    this.shelters.reset();
     this.opening.restart(this.player);
     this.view.angle = start.angle;
+    this.view.lookDown = 0;
     this.view.radius = this.player.radius;
     this.view.reach = this.player.radius;
     this.flightApex = 0; // 펜로즈로 솟는 동안 도착할 정점

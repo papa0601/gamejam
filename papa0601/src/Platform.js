@@ -19,11 +19,14 @@ export const reaction = { mode: 'drift' };
 
 export class Platform {
   // arc = [시작, 끝] 각도(rad)
-  // roof: 쉘터의 천장인지. 밟을 수는 있지만 다시 시작할 곳은 되지 않는다
-  constructor({ name, radius, arc, weight = 'fixed', roof = false }) {
+  // 나머지 값의 뜻은 rings.js의 ROUTE에 있다.
+  constructor({ name, radius, arc, weight = 'fixed', passing = false, wave = false, shelter = null, fork = null }) {
     this.name = name;
     this.weight = weight;
-    this.roof = roof;
+    this.passing = passing;
+    this.wave = wave;
+    this.shelter = shelter;
+    this.fork = fork;
     this.length = (arc[1] - arc[0]) * radius;
     this.home = { angle: (arc[0] + arc[1]) / 2, radius };
     this.reset();

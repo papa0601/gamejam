@@ -41,11 +41,12 @@ export class Opening {
     return reached < PLATFORMS.indexOf(this.gunPlatform) ? [] : PLATFORMS.slice(0, reached);
   }
 
+  // 출구는 갈림길에 서야 나타난다. 그 전에 중력건으로 잡아 지름길로 쓰지 못하게 한다.
   // 한 바퀴 가까이 앞에 있는 발판은 아직 없는 것으로 둔다. 길이 한 바퀴를 넘어서, 안 그러면 머리 위에 겹쳐 지름길이 된다.
   reveal() {
     const reached = PLATFORMS.indexOf(this.checkpoint);
     for (const platform of PLATFORMS.slice(reached + 1)) {
-      const near = platform.home.angle - this.checkpoint.home.angle < AHEAD;
+      const near = platform.fork ? platform.fork === this.checkpoint.name : platform.home.angle - this.checkpoint.home.angle < AHEAD;
       if (near && platform.radius === Infinity) platform.reset();
       else if (!near) platform.vanish();
     }
@@ -54,7 +55,7 @@ export class Opening {
   // 다시 시작할 곳. 발판 왼쪽이라 오른쪽 다이빙까지 달릴 자리가 있다.
   get start() {
     const { home, length } = this.checkpoint;
-    const along = { wreck: 0, shelter: -0.4 }[this.checkpoint.name] ?? -0.2; // 가운데에서 얼마나 떨어질지(발판 길이의 비율)
+    const along = this.checkpoint === this.wreck ? 0 : this.checkpoint.shelter ? -0.42 : -0.2; // 가운데에서 얼마나 떨어질지(발판 길이의 비율)
     return { angle: home.angle + (along * length) / home.radius, radius: home.radius };
   }
 
@@ -90,7 +91,7 @@ export class Opening {
 
     const platform = player.grounded && player.standingOn;
     // 다시 시작할 곳은 가장 멀리 간 발판이다. 가벼운 발판은 잔해가 없어 다시 오를 수 없으므로 뺀다.
-    if (platform && platform.weight !== 'light' && !platform.roof && PLATFORMS.indexOf(platform) > PLATFORMS.indexOf(this.checkpoint)) {
+    if (platform && platform.weight !== 'light' && !platform.passing && PLATFORMS.indexOf(platform) > PLATFORMS.indexOf(this.checkpoint)) {
       this.checkpoint = platform;
       this.learned = true;
       for (const passed of this.passed) passed.collapse();

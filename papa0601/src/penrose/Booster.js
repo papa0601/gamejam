@@ -31,7 +31,7 @@ export class Booster {
   // 필요한 텍스처: 'glow'(둥근 빛), 'debris'와 'penrose-particles'(시트)
   // options:
   //   hole                         size = 블랙홀의 지금 반지름(px). 커지거나 작아져도 된다
-  //   spots                        잔해를 둘 곳 [{ angle(rad), radius(발판 윗면, px), heavy }]
+  //   spots                        잔해를 둘 곳 [{ angle(rad), radius(발판 윗면, px), heavy, floor(함께 가라앉는 발판, 없어도 됨) }]
   //   speedToReach(from, to)       거리 from에서 쏘아 정점이 to가 되는 속도(px/s). 게임의 중력에 맞춘다
   //   blocked(player)              키를 눌러도 쓰면 안 되는 순간인지(점프가 먼저이거나 연출 중)
   //   inShaft(player)              블랙홀까지 막는 발판 없이 떨어지는 중인지
@@ -43,12 +43,12 @@ export class Booster {
     this.inShaft = inShaft;
     this.predictFlight = predict;
     this.diveTime = new DiveTime();
-    this.debris = spots.map(({ angle, radius, heavy }, index) => {
+    this.debris = spots.map(({ angle, radius, heavy, floor }, index) => {
       const kind = heavy ? HEAVY : LIGHT;
       const glow = scene.add.image(0, 0, 'glow').setTint(ERGO_LIGHT).setBlendMode(Phaser.BlendModes.ADD);
       const chunk = scene.add.image(0, 0, 'debris', kind.frames[index % kind.frames.length]);
       world.add([glow, chunk]);
-      return { kind, home: { angle, radius: radius + HOVER }, glow, chunk };
+      return { kind, floor, home: { angle, radius: radius + HOVER }, glow, chunk };
     });
     this.sparks = scene.add.particles(0, 0, 'penrose-particles', {
       emitting: false,
@@ -192,6 +192,7 @@ export class Booster {
   stepDebris(item, dt, player) {
     item.turn += { floating: 0.6, held: 0, falling: 9, gone: 0 }[item.state] * dt;
     if (item.state === 'floating') {
+      if (item.floor && item.floor.radius !== Infinity) item.radius = item.home.radius + item.floor.radius - item.floor.home.radius; // 가라앉는 쉘터를 따라간다
       const dx = Math.sin((player.angleAround - item.angle) / 2) * 2 * item.radius;
       const near = Math.hypot(dx, player.centerRadius - item.radius) <= PICKUP_DISTANCE;
       if (near && !this.held && player.alive) {

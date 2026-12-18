@@ -1,0 +1,48 @@
+import { FONT } from './chase/Exits.js';
+
+const SHOW_TIME = 4.2; // 글이 떠 있는 시간(초)
+const FADE_TIME = 0.5;
+
+// 기믹이 처음 나오는 안전한 발판에 내려앉으면 뜨는 짧은 안내
+const CAPTIONS = {
+  shelterA: { name: '조석 쉘터', line: 'S를 누른 채 낮은 터널을 지나면, 나올 때 튀어 오릅니다', color: '#82f6f4' },
+  blockC: { name: '중력파', line: '발판이 깜빡이면 곧 움직입니다. 가까워졌을 때 뛰세요', color: '#c4b2ff' },
+  blockD: { name: '추격', line: '블랙홀이 붉은 점선까지 부풀어 오릅니다. 위로 달아나세요', color: '#ff8a7a' },
+  blockJ: { name: '갈림길', line: '세 출구 가운데 하나를 고르세요', color: '#f4f8ff' },
+};
+
+export class Captions {
+  constructor(scene) {
+    const text = (y, size) =>
+      scene.add
+        .text(scene.scale.width / 2, y, '', { fontFamily: FONT, fontSize: size, color: '#f4f8ff', stroke: '#05070f', strokeThickness: 5 })
+        .setOrigin(0.5)
+        .setDepth(850);
+    this.name = text(58, 30).setFontStyle('bold');
+    this.line = text(96, 17);
+    this.begin();
+  }
+
+  // 처음부터 다시
+  begin() {
+    this.seen = new Set();
+    this.left = 0; // 남은 시간(초)
+  }
+
+  // 발판에 내려앉을 때마다 부른다.
+  arrive(platform) {
+    const caption = CAPTIONS[platform.name];
+    if (!caption || this.seen.has(platform)) return;
+    this.seen.add(platform);
+    this.left = SHOW_TIME;
+    this.name.setText(caption.name).setColor(caption.color);
+    this.line.setText(caption.line);
+  }
+
+  draw(dt) {
+    this.left = Math.max(0, this.left - dt);
+    const alpha = Math.min(1, this.left / FADE_TIME, (SHOW_TIME - this.left) / FADE_TIME);
+    this.name.setAlpha(alpha);
+    this.line.setAlpha(alpha);
+  }
+}
