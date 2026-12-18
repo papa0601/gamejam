@@ -63,6 +63,8 @@ var reaction_toggle: ReactionToggle
 var fork: GamePlatform
 var exits: Exits
 var radar: Radar
+var quake: Quake
+var logs: Logs
 var ending: Ending
 var title: TitleScreen
 
@@ -205,6 +207,7 @@ func _ready() -> void:
 			platform_art.append(PlatformArt.new(self, p, ord))
 	junk = Junk.new(self, world, junk_platforms)
 	cells = Cells.new(self, world, rings.cell_spots)
+	logs = Logs.new(self, world, rings)
 
 	var booster_hud: Graphics2D = Graphics2D.new()
 	booster = _create_booster(booster_hud)
@@ -230,6 +233,9 @@ func _ready() -> void:
 	player_glow.modulate = Easing.hex_color(COOL_LIGHT)
 	add_child(player_glow)
 
+	# 중력장 흔들림: 여기까지 그린 화면을 민다(플레이어와 글자는 그대로)
+	quake = Quake.new(self, self)
+
 	# 7. Front container (in front of black hole)
 	front = Node2D.new()
 	add_child(front)
@@ -245,6 +251,7 @@ func _ready() -> void:
 	chips = Chips.new(self, self, rings.platforms)
 	warning = Warning.new(self, self, self)
 	captions = Captions.new(assets, self)
+	logs.add_labels(self)
 
 	# 12. Player
 	player = Player.new()
@@ -388,6 +395,8 @@ func _process(delta: float) -> void:
 	junk.draw_junk(clock, float(view["zoom"]))
 	cells.draw_cells(clock, float(view["zoom"]))
 	lab.draw_lab(clock, float(view["zoom"]))
+	logs.draw_logs(delta, clock)
+	quake.draw_quake(delta, player, project_cb)
 	wave.draw_wave(player, view, hole.size, project_cb)
 	shelters.draw_shelters(delta, player, float(view["zoom"]), project_cb)
 	chips.draw_chips(player, float(view["zoom"]), project_cb, gun)
@@ -414,6 +423,7 @@ func simulate() -> void:
 	if boosted != null:
 		impact.play(boosted, player)
 		boost_fx.play(boosted, player)
+		quake.play(boosted, player)
 		flight_apex = float(boosted.get("apex", 0.0))
 		gun.release(player, true)
 		if boosted["kind"] == "penrose":
@@ -435,6 +445,7 @@ func simulate() -> void:
 			flight_apex = float(snap["apex"])
 		cells.step(dt, player, gun)
 		lab.step(player)
+		logs.step(player)
 		if player.center_radius <= hole.size:
 			swallow()
 	view["angle"] = float(view["angle"]) + (player.angle_around - float(view["angle"])) * (1.0 - exp(-TURN_FOLLOW * PolarPhysics.STEP))
@@ -604,6 +615,7 @@ func begin_again() -> void:
 	ending.begin()
 	captions.begin()
 	lab.begin()
+	logs.begin()
 	restart()
 
 
@@ -622,6 +634,7 @@ func restart(fade_color: Variant = null) -> void:
 	booster.reset()
 	impact.reset()
 	boost_fx.reset()
+	quake.reset()
 	gun.reset()
 	wave.reset()
 	orbits.reset()
