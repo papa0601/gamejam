@@ -10,6 +10,7 @@ uniform float uZoom;
 uniform float uErgoRadius; // 에르고스피어 바깥 경계(px)
 uniform float uCharge; // 잔해를 들고 블랙홀에 가까워질수록 커진다(0이면 안 든 상태)
 uniform float uDanger; // 삼켜지기 직전의 위험 신호(0~1)
+uniform float uFlare; // 펜로즈로 튄 순간의 번쩍임(0~1)
 uniform float uRotation; // 세상이 돌아간 각도(rad)
 
 varying vec2 outTexCoord;
@@ -64,7 +65,7 @@ void main() {
 
   // 표면의 빛 고리, 그리고 주변 지형까지 번지는 빛
   float ring = exp(-pow((gap - 1.5) / 2.0, 2.0)) * approaching;
-  float glow = (0.30 * exp(-outer / 34.0) + 0.13 * exp(-outer / 120.0)) * outside;
+  float glow = (0.30 * exp(-outer / 34.0) + 0.16 * exp(-outer / 120.0) + 0.05 * exp(-outer / 330.0)) * outside * (1.0 + 1.1 * uFlare);
 
   // 가장자리 안쪽에 희미하게 남은 빛. 평면이 아니라 빠지는 구멍으로 보이게 한다.
   float inner = hole * exp(gap / 16.0) * (0.10 + 0.35 * grain);
@@ -85,6 +86,9 @@ void main() {
   float under = atan(p.x, p.y) * 4.5;
   float blink = 0.55 + 0.45 * sin(uTime * 38.0);
   light += vec3(1.0, 0.16, 0.10) * uDanger * blink * exp(-under * under) * (3.5 * exp(-abs(gap) / 7.0) + 1.1 * outside * exp(-outer / 45.0));
+  // 펜로즈: 튄 자리에서 빛이 표면을 따라 번진다
+  float spill = atan(p.x, p.y) * 2.2;
+  light += mix(vec3(0.66, 0.48, 1.0), vec3(1.0, 0.86, 0.7), exp(-outer / 24.0)) * uFlare * exp(-spill * spill) * outside * (1.3 * exp(-outer / 30.0) + 0.5 * exp(-outer / 130.0));
   light *= pulse;
   light = 1.0 - exp(-1.4 * light);
 

@@ -1,0 +1,106 @@
+{
+  "character": {
+    "frame_size": [
+      64,
+      96
+    ],
+    "origin_file_px": [
+      32,
+      95
+    ],
+    "game_display_scale_observed": 0.5,
+    "jump": {
+      "file": "researcher_jump_4_sheet.png",
+      "frame_order": [
+        "rise",
+        "apex",
+        "fall",
+        "land"
+      ],
+      "source_frame_indices": [
+        4,
+        6,
+        8,
+        9
+      ],
+      "note": "Fall uses original pre-land pose for a clear falling silhouette. Original 12-frame sheet is retained unchanged."
+    },
+    "crouch": {
+      "file": "researcher_crouch_walk_sheet.png",
+      "frames": 6,
+      "frame_ms": 125,
+      "opaque_height_range_px": [
+        74,
+        75
+      ],
+      "note": "At 0.5x display the visible height is 37\u201337.5 px, below the 40px shelter ceiling. Already crouched; do not additionally apply the legacy 0.55 visual squat multiplier unless intended. Collision remains independent.",
+      "revision": "v3: 35 degree torso lean, separate helmet pitch, forward-bent knees and articulated gait; near shoulder lowered and helmet composited over arms. Original colors and boots.",
+      "source_script": "../revise_crouch.py",
+      "previous_sheet": "researcher_crouch_walk_v1_sheet.png"
+    }
+  },
+  "shelter": {
+    "file": "shelter_tunnel.png",
+    "outer_size": [
+      200,
+      62
+    ],
+    "clear_interior_rect": [
+      10,
+      22,
+      180,
+      40
+    ],
+    "floor_baseline_y": 62,
+    "note": "Rear wall/interior art; draw player in front. Outer lips beyond the clear width."
+  },
+  "platform_connectors": {
+    "end_sheet": "platform_join_ends_sheet.png",
+    "end_frame_size": [
+      16,
+      20
+    ],
+    "order": [
+      "left",
+      "right"
+    ],
+    "left_anchor": [
+      6,
+      2
+    ],
+    "right_anchor": [
+      9,
+      2
+    ],
+    "seam_sheet": "platform_join_seam_sheet.png",
+    "seam_frame_size": [
+      24,
+      20
+    ],
+    "seam_frames": 2,
+    "seam_anchor": [
+      12,
+      2
+    ],
+    "frame_ms": 220,
+    "note": "Match anchor to actual deck edge, flat top; hide paired end fittings when snapped and use seam as overlay. No collision change."
+  },
+  "energy_cell": {
+    "file": "energy_cell_sheet.png",
+    "frame_size": [
+      24,
+      24
+    ],
+    "frames": 3,
+    "frame_ms": [
+      180,
+      150,
+      180
+    ],
+    "origin": [
+      12,
+      12
+    ]
+  },
+  "note": "No gameplay code modified. All art in this directory."
+}

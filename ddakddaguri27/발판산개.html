@@ -1,0 +1,1630 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>특이점 탈출 — Singularity Ascent</title>
+<meta name="claude:search" content="A browser platformer set in a ruined black-hole power station whose platforms slowly sink toward the event horizon, with gravity always pulling toward the center. The player wakes in a transport port and must pick one of three escapes: repair and charge an escape pod, clear explosive canisters from a hangar and unlock its ship with a keycard, or gather three mysterious devices for a strange receiver. Includes a station map, notebook, keypad puzzle and one-life gameplay. Dark space visuals with a glowing accretion disk.">
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;
+    font-family:system-ui,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#eee;
+    -webkit-user-select:none;user-select:none;touch-action:none}
+  canvas{display:block;width:100vw;height:100vh}
+  #touch{position:fixed;inset:auto 0 0 0;height:140px;display:none;pointer-events:none}
+  #touch div{position:absolute;bottom:24px;width:70px;height:70px;border-radius:50%;
+    background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);pointer-events:auto;
+    display:flex;align-items:center;justify-content:center;font-size:24px;color:rgba(255,255,255,.7)}
+  #tl{left:14px}#tr{left:96px}#tj{right:14px}#te{right:96px}#tm{right:178px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="touch"><div id="tl">◀</div><div id="tr">▶</div><div id="tm">M</div><div id="te">E</div><div id="tj">▲</div></div>
+<script>
+"use strict";
+// =====================================================================
+//  특이점 탈출 (Singularity Ascent)
+//  - 자체 제작 캔버스 엔진: 극좌표(θ, r) 기반 방사형 중력 플랫포머
+//  - 블랙홀(원점) 쪽으로 중력, 바깥쪽(r 증가)이 "위"
+//  - 무대: 망가진 블랙홀 발전 구조물. 모든 발판이 천천히 가라앉는다.
+//  - 세 가지 탈출: E1 탈출 포트(콜로니), E2 격납고 수송선, E3 의문의 플랫폼
+// =====================================================================
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+function resize(){ DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W*DPR; cv.height = H*DPR; }
+addEventListener('resize', resize); resize();
+
+// ---------- 유틸 ----------
+const TAU = Math.PI*2, DEG = Math.PI/180;
+const lerp = (a,b,t)=>a+(b-a)*t, clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const smooth = t=>t*t*(3-2*t);
+const smoother = t=>t*t*t*(t*(t*6-15)+10);
+function wrap(a){ a = (a+Math.PI)%TAU; if(a<0) a+=TAU; return a-Math.PI; }
+function angLerp(a,b,t){ return a + wrap(b-a)*t; }
+let seed = 1;
+function rnd(){ seed = (seed*16807)%2147483647; return (seed-1)/2147483646; }
+const rr = (a,b)=>a+(b-a)*rnd();
+const pick = a => a[Math.floor(rnd()*a.length)];
+
+// ---------- 상수 ----------
+const STEP = 1/120;
+const HOR = 200;                 // 사건의 지평선
+const DOOM_R = HOR + 150;        // 이 아래로 내려가면 급추락
+const GRAV = 2000, JUMP = 820, MAXV = 330;
+const PW = 22, HEAD = 44;
+const ROOM_H = 185, ROOF_T = 22;
+const BLAST_R = 150;             // 인화성 용기 폭발 반경
+const sinkSpeed = r => 2.4 + 1900/r;   // 기본 가라앉는 속도(px/s): 안쪽일수록 빠르다
+
+// =====================================================================
+//  구획 기록 (= 힌트)
+// =====================================================================
+const ROOMS = {
+  upport:{ title:'상부 수송 포트', log:[
+    '[시스템] 동면 포트 비상 개방. 구조물 전체가 지평선 쪽으로 가라앉는 중.',
+    '[대피 안내] 정규 탈출 수단: ① 최상층 탈출 포트(콜로니행) ② 격납고 수송선.',
+    '[정비 메모] 탈출 포트 게이트 파손, 배터리 방전. 수리 자재는 보급소, 예비 배터리는 축전실에.',
+    '[수신 로그] 출처 불명 신호가 하부 수송 포트 너머 외곽 플랫폼에서 반복 수신됨.'] },
+  control:{ title:'관제실', log:[
+    '[관제] 구조도 단말: 내려받으면 M 키로 언제든 확인 가능.',
+    '[관제] 수송선 카드키는 보관함에 잠가 둠. 비밀번호는 객실 사용자만 안다.',
+    '[관제] 격납고 연료 누출 — 손상된 인화성 용기 폭발 위험. 격납고 밖으로 전부 버릴 것.'] },
+  cabin:{ title:'객실', log:[
+    '[객실] 누군가 급히 떠난 흔적. 책상 위에 수첩이 펼쳐져 있다.',
+    '[낙서] "흡수기와 방출기는 서로를 끌어당긴다. 투척기를 쓰면 반대편까지 한 번에."'] },
+  emitter:{ title:'축퇴로 · 방출기', log:[
+    '[축퇴로] 방출기 단자 정상. 배터리를 물리면 절반까지 충전된다.',
+    '[축퇴로] 나머지 절반은 반대편 흡수기에서. 비상 궤도 투척기로 이동 가능.',
+    '[경고] 축퇴로 구역은 궤도가 낮다. 가장 먼저 지평선에 닿는다.'] },
+  absorber:{ title:'축퇴로 · 흡수기', log:[
+    '[축퇴로] 흡수기 단자 정상. 배터리를 물리면 절반까지 충전된다.',
+    '[축퇴로] 비상 궤도 투척기: 반대편 방출기로 직행.'] },
+  supply:{ title:'보급소', log:[
+    '[보급] 남은 물자: 게이트 수리 자재 1세트.',
+    '[보급] 예비 배터리는 전부 축전실로 이관. 축전실은 흡수기와 하부 수송 포트 사이.',
+    '[보급] 아래쪽 낮은 통로는 곧 지평선에 닿는다. 서두를 것.'] },
+  battery:{ title:'축전실', log:[
+    '[축전] 예비 배터리 보관 구역. 남은 것은 1개 — 완전 방전.',
+    '[축전] 충전은 축퇴로 방출기·흡수기 단자에서만 가능.',
+    '[낙서] "흡수기에서 방출기로는 투척기가 빠르다. 멀미는 각오할 것."'] },
+  lowport:{ title:'하부 수송 포트', log:[
+    '[수송] 상부 수송 포트와 연결된 내부 수송관.',
+    '[기록] 이 포트 너머 외곽 플랫폼에 정체불명의 수신기가 박혀 있다. 우리 장비가 아니다.',
+    '[기록] 같은 문양의 작은 장치가 구조물 곳곳에서 발견됨. 세 개. 서로 공명한다.'] },
+  hangar:{ title:'격납고', log:[
+    '[격납고] 경고: 손상된 인화성 용기. 표시된 시간이 지나면 폭발.',
+    '[격납고] 격납고 안에서 하나라도 터지면 수송선은 끝이다. 밖으로 던질 것.',
+    '[격납고] 수송선 시동에는 관제실 카드키가 필요.'] },
+};
+const LABELS = ['P-7 / 섹터 C','수집 링 04','위험: 고에너지','B-12','냉각수 라인','출입 금지','P-7 / 섹터 F','에르고 수집판 11','추출 도관 3'];
+const ESC_NAME = { e1:'탈출 포트 — 콜로니행', e2:'격납고 수송선', e3:'???의 탐사선' };
+
+// =====================================================================
+//  레벨 생성: 약도 배치 → 시설 → 연결 통로(자동) → 분기
+// =====================================================================
+const plats = [], F = {};
+const B = { th:0, r:0, dir:1 };
+function makeShape(p){
+  const L = p.len, th = p.plate, pts = [];
+  const n = Math.max(3, Math.round(L/24));
+  for(let k=0;k<=n;k++) pts.push([-L/2 + L*k/n, 0]);
+  p.nTop = pts.length;
+  const full = p.deck || p.room;
+  if(full){ pts.push([L/2, -th]); pts.push([-L/2, -th]); }
+  else {
+    pts.push([L/2+rr(4,14), -th*0.25]); pts.push([L/2-rr(4,12), -th*0.55]); pts.push([L/2+rr(0,10), -th*0.8]); pts.push([L/2-rr(6,16), -th]);
+    pts.push([-L/2+rr(6,16), -th]); pts.push([-L/2-rr(0,10), -th*0.8]); pts.push([-L/2+rr(4,12), -th*0.55]); pts.push([-L/2-rr(4,14), -th*0.25]);
+  }
+  p.truss = { d: full ? 38 : p.thin ? 8 : rr(16,30), x0: full ? -L/2+10 : -L/2+rr(8,40), x1: full ? L/2-10 : L/2-rr(8,40), seg: rr(22,30) };
+  p.thick = th + p.truss.d;
+  p.lights = [];
+  const nl = Math.floor(rnd()*3);
+  for(let k=0;k<nl;k++) p.lights.push([rr(-L/2+20, L/2-20), rnd()<0.5?'#ff5050':'#5cff9a', rr(0,TAU)]);
+  p.cable = rnd() < 0.35 ? { x: rr(-L/2+30, L/2-30), len: rr(25,60), sw: rr(0,TAU) } : null;
+  p.label = (!full && rnd() < 0.35) ? pick(LABELS) : null;
+  p.labelX = rr(-L/4, L/4);
+  return pts;
+}
+function P(len, o={}){
+  const span = len/B.r, thc = B.th + B.dir*span/2;
+  const p = { th0:thc, thc, prevThc:thc, R:B.r, R0:B.r, half:span/2, len, plate:o.plate || (o.thin ? 12 : rr(14,20)), thin:!!o.thin,
+    group:o.group || 'H', gone:false, vr:0, fallV:0, doom:false, shake:0, drift:0,
+    deck:o.deck||null, dir:1, room:null, isRoof:false, devs:[], name:o.name||null, lostMsg:false };
+  if(o.room){
+    const def = ROOMS[o.room];
+    p.room = { kind:o.room, h:ROOM_H, title:def.title, log:def.log, typed:0,
+      jr:[rr(0,40), rr(10,60)], jl:[rr(0,40), rr(10,60)], wallJ:[0,1,2,3,4].map(()=>rr(0,30)) };
+    p.plate = 20; p.name = p.name || def.title;
+  }
+  p.devs = (o.devs||[]).map(d=>Object.assign({on:false, taken:false}, d));
+  p.shape = makeShape(p);
+  plats.push(p);
+  if(o.room){
+    const q = { th0:thc, thc, prevThc:thc, R:B.r + ROOM_H, R0:B.r + ROOM_H, half:span/2 - 30/B.r, len:len-60, plate:ROOF_T,
+      isRoof:true, roofOf:p, group:p.group, gone:false, vr:0, thick:ROOF_T, devs:[], shake:0 };
+    plats.push(q);
+  }
+  return p;
+}
+// 약도 좌표(각도°, 반지름)에 시설 배치
+function fac(o){ B.dir = 1; B.r = o.R; B.th = o.deg*DEG - (o.len/o.R)/2; return P(o.len, o); }
+function edge(p, side){ return p.th0 + side*p.half; }
+// 두 직사각 영역(발판)이 겹치는지: 가로로 붙어 있으면 세로 여유를 확인
+function clash(a, b){
+  const gap = (Math.abs(wrap(a.c - b.c)) - a.half - b.half)*Math.min(a.R, b.R);
+  if(gap >= 30) return false;
+  const [lo, hi] = a.R <= b.R ? [a, b] : [b, a];
+  return hi.R - hi.thick - (lo.R + lo.h) < 62;
+}
+const boxOf = q => ({ c:q.th0, R:q.R, half:q.half, thick:q.thick, h:q.room ? ROOM_H : 0 });
+function box(c, R, len, thick=50, h=0){ return { c, R, half:len/2/R, thick, h }; }
+function fits(bx, temp=[]){
+  for(const q of plats){ if(!q.isRoof && clash(bx, boxOf(q))) return false; }
+  for(const t of temp){ if(t !== bx && clash(bx, t)) return false; }
+  return true;
+}
+function place(c, R, len, o){ B.dir = 1; B.r = R; B.th = c - len/2/R; return P(len, o); }
+
+// 두 시설 사이: 높낮이가 제멋대로인 잔해 길 + 주변에 흩뿌린 파편
+const laterScatter = [];
+function debrisPath(a, sa, b, sb, o={}){
+  const t0 = edge(a, sa), t1 = edge(b, sb), dth = wrap(t1 - t0), dir = Math.sign(dth) || 1;
+  const Ra = a.R, Rb = b.R, Ravg = (Ra + Rb)/2, arc = Math.abs(dth)*Ravg;
+  for(let tries=0; tries<400; tries++){
+    const lens = []; let sum = 0;
+    while(true){ const len = rr(80, 190); if(sum + len + (lens.length + 2)*95 > arc) break; lens.push(len); sum += len; }
+    let jk = -1;
+    if(o.junction){
+      jk = Math.floor(lens.length*rr(0.35, 0.65)); sum += 340 - lens[jk]; lens[jk] = 340;
+      while(sum + (lens.length + 1)*70 > arc && lens.length > 1){ const k = jk === 0 ? 1 : 0; sum -= lens[k]; lens.splice(k, 1); if(k < jk) jk--; }
+    }
+    const n = lens.length;
+    const w = Array.from({length:n+1}, ()=>rr(0.6, 1.4)), ws = w.reduce((s,v)=>s+v, 0);
+    const gaps = w.map(v=>(arc - sum)*v/ws);
+    if(gaps.some(g=>g < 50 || g > 135)) continue;
+    // 양 끝이 맞는 무작위 높낮이
+    const walk = [0]; for(let i=1;i<=n+1;i++) walk.push(clamp(walk[i-1] + rr(-80, 80), -180, 180));
+    const off = walk.map((v,i)=>v - walk[n+1]*i/(n+1));
+    let x = 0; const cand = [];
+    for(let i=0;i<n;i++){
+      x += gaps[i]; const cx = x + lens[i]/2; x += lens[i];
+      const f = cx/arc, R = lerp(Ra, Rb, f) + off[i+1];
+      const bx = box(t0 + dir*cx/Ravg, R, lens[i]); Object.assign(bx, { f, off:off[i+1], len:lens[i], j:i===jk });
+      cand.push(bx);
+    }
+    const Rs = [Ra, ...cand.map(k=>k.R), Rb];
+    let ok = true;
+    for(let i=1;i<Rs.length;i++) if(Math.abs(Rs[i] - Rs[i-1]) > (gaps[i-1] < 100 ? 92 : 80)){ ok = false; break; }
+    if(!ok || !cand.every(k=>fits(k))) continue;
+    const out = [];
+    for(const k of cand){
+      const s = place(k.c, k.R, k.len, { group: k.j ? o.jgroup : 'H' });
+      s.link = { a, b, f:k.f, off:k.off }; out.push(s);
+      if(k.j) out.junction = s;
+    }
+    // 주변 파편: 길에서 위아래로 흩어진 발판 (탈출 오르막을 먼저 놓은 뒤 채운다)
+    laterScatter.push(()=>{
+    const want = Math.round(n*(o.extra ?? 1.1));
+    for(let e=0, t=0; e<want && t<want*20; t++){
+      const cx = rr(0, arc), f = cx/arc, base = lerp(Ra, Rb, f);
+      const R = base + (rnd() < 0.5 ? -1 : 1)*rr(150, 360), len = rr(60, 170);
+      if(R < DOOM_R + 250) continue;
+      const bx = box(t0 + dir*cx/Ravg, R, len);
+      if(!fits(bx)) continue;
+      const s = place(bx.c, R, len, {}); s.link = { a, b, f, off:R - base }; e++;
+    }
+    });
+    return out;
+  }
+  console.warn('debrisPath failed', a.name, b.name);
+  return [];
+}
+
+// 분기 발판에서 바깥쪽 탈출 지점까지: 엇갈리며 흩어진 오르막 + 끝에 탈출 지점
+function climbTo(j, rise, group, deckLen, deckOpts){
+  const isRoom = !!deckOpts.room;
+  for(let tries=0; tries<600; tries++){
+    const s0 = rnd() < 0.5 ? -1 : 1, cand = [];
+    let R = j.R, side = s0, prev = null, i = 0;
+    while(R < j.R + rise){
+      const len = i < 2 ? 130 : rr(95, 160);
+      R += rr(88, 106);
+      let c;
+      if(i < 2){ side = i === 0 ? s0 : -s0; c = j.th0 + side*85/R; }
+      else { const s = rnd() < 0.6 ? -side : side; c = prev.c + s*(prev.len/2 + rr(30, 95) + len/2)/R; side = s; }
+      const bx = box(c, R, len, 20); bx.len = len; cand.push(bx); prev = bx; i++;
+    }
+    const Rd = prev.R + 70, dc = prev.c + side*(prev.len/2/prev.R + (80 + deckLen/2)/Rd);
+    const dbx = box(dc, Rd, deckLen, 60, isRoom ? ROOM_H : 0);
+    const all = [...cand, dbx];
+    if(!all.every(k=>fits(k, all))) continue;
+    const rungs = cand.map(k=>place(k.c, k.R, k.len, { group, thin:true }));
+    const d = place(dc, Rd, deckLen, deckOpts);
+    rungs.forEach(q=>{ q.link = { a:j, b:d, f:(q.R - j.R)/(d.R - j.R), off:0 }; });
+    // 오르막 주변 파편
+    const lo = Math.min(...all.map(k=>k.c)), hi = Math.max(...all.map(k=>k.c));
+    for(let e=0, t=0; e<5 && t<120; t++){
+      const Rx = rr(j.R + 160, Rd + 120), c = rr(lo - 380/Rx, hi + 380/Rx), len = rr(60, 150);
+      const bx = box(c, Rx, len);
+      if(!fits(bx)) continue;
+      const s = place(c, Rx, len, {}); const f = clamp((Rx - j.R)/(d.R - j.R), 0, 1);
+      s.link = { a:j, b:d, f, off:Rx - lerp(j.R, d.R, f) }; e++;
+    }
+    return { rungs, deck:d };
+  }
+  console.warn('climb failed'); return null;
+}
+
+function buildLevel(){
+  seed = 9177; plats.length = 0;
+  for(const k in F) delete F[k];
+  // ── 약도 기준 링 시설 (각도: 화면 위 = -90°) ──
+  F.up   = fac({deg:-62,  R:1820, len:440, room:'upport',  devs:[{kind:'tube', x:120}]});
+  F.ctl  = fac({deg:-115, R:1760, len:440, room:'control', group:'B', devs:[{kind:'mapdl', x:-120}, {kind:'locker', x:30}]});
+  F.abs  = fac({deg:-165, R:1470, len:360, room:'absorber',group:'A', devs:[{kind:'chargeA', x:-80}, {kind:'sling', x:60}]});
+  F.bat  = fac({deg:152,  R:1560, len:360, room:'battery', group:'A', devs:[{kind:'batt', x:-40}]});
+  F.low  = fac({deg:112,  R:1700, len:400, room:'lowport', devs:[{kind:'tube', x:-100}]});
+  F.sup  = fac({deg:70,   R:1460, len:380, room:'supply',  group:'A', devs:[{kind:'mat', x:-60}]});
+  F.emi  = fac({deg:22,   R:1380, len:360, room:'emitter', group:'A', devs:[{kind:'chargeE', x:-80}, {kind:'sling', x:60}]});
+  F.cab  = fac({deg:-22,  R:1600, len:360, room:'cabin',   group:'B', devs:[{kind:'diary', x:-30}]});
+  // ── 시설 사이: 흩뿌려진 잔해 ──
+  const p1 = debrisPath(F.up, -1, F.ctl, 1, {junction:true, jgroup:'A'});
+  const p2 = debrisPath(F.ctl, -1, F.abs, 1);
+  debrisPath(F.abs, -1, F.bat, 1);
+  const p4 = debrisPath(F.bat, -1, F.low, 1, {junction:true, jgroup:'C'});
+  debrisPath(F.low, -1, F.sup, 1);
+  const p6 = debrisPath(F.sup, -1, F.emi, 1, {junction:true, jgroup:'B'});
+  debrisPath(F.emi, -1, F.cab, 1);
+  debrisPath(F.cab, -1, F.up, 1);
+  // ── 바깥쪽 탈출 지점 ──
+  const c1 = climbTo(p1.junction, 640, 'A', 420, {deck:'e1', group:'A', name:'탈출 포트', devs:[{kind:'gate', x:90}, {kind:'pod1', x:-90}]});
+  F.e1 = c1.deck;
+  if(F.e1.devs[0].x * (wrap(F.e1.th0 - c1.rungs[c1.rungs.length-1].th0)) > 0){ F.e1.devs[0].x *= -1; F.e1.devs[1].x *= -1; } // 들어오는 쪽에 게이트
+  const c2 = climbTo(p6.junction, 640, 'B', 700, {room:'hangar', group:'B', devs:[{kind:'ship', x:0}]});
+  F.hang = c2.deck;
+  F.hang.devs[0].x = Math.sign(wrap(F.hang.th0 - c2.rungs[c2.rungs.length-1].th0))*110;   // 수송선은 안쪽 깊숙이
+  F.hangIn = -Math.sign(F.hang.devs[0].x);                                                   // 입구 쪽
+  const c3 = climbTo(p4.junction, 640, 'C', 400, {deck:'e3', group:'C', name:'의문의 플랫폼', devs:[{kind:'recv', x:0}]});
+  F.e3 = c3.deck;
+  laterScatter.forEach(fn=>fn()); laterScatter.length = 0;
+  // ── 의문의 장치 3개 (지정된 발판) ──
+  const mid = p2.filter(s=>s.len >= 110);
+  F.oddPlats = [mid[Math.floor(mid.length/2)] || p2[0], c1.rungs[3], c2.rungs[2]];
+  for(const p of F.oddPlats) p.devs.push({kind:'odd', x:0, on:false, taken:false});
+  // ── 연결 장치 ──
+  const tA = F.up.devs[0], tB = F.low.devs[0];
+  tA.link = { p:F.low, d:tB }; tB.link = { p:F.up, d:tA };
+  const sE = F.emi.devs[1], sA = F.abs.devs[1];
+  sE.link = { p:F.abs, d:sA }; sA.link = { p:F.emi, d:sE };
+  F.ring = [F.up, F.ctl, F.abs, F.bat, F.low, F.sup, F.emi, F.cab];
+  F.spokes = [[p1.junction, F.e1], [p6.junction, F.hang], [p4.junction, F.e3]];
+}
+
+// =====================================================================
+//  상태
+// =====================================================================
+let state = 'title';     // title | play | traj | keypad | dead | over | escape | clear
+let clock = 0, gameT = 0, runTime = 0, overT = 0, overMsg = '';
+let sw = null, deadT = 0, esc = null, roomNow = null, devNear = null, mapOpen = false, kp = '';
+let flash = 0, shakeAmt = 0, msgs = [], logBottom = 0;
+let G = null, cans = [];
+const pl = { th:0, r:0, vr:0, vt:0, ground:null, coy:0, buf:0, face:1, jumpHeld:false,
+  squash:0, walk:0, lastGroundR:0, hidden:false };
+const cam = { x:0, y:0, rot:0, s:1 };
+const parts = [], debris = [], stars = [], ring = [];
+let escapesDone = {};
+try{ escapesDone = JSON.parse(localStorage.getItem('singularity.escapes2') || '{}') || {}; }catch(e){ escapesDone = {}; }
+
+function baseScale(){ return clamp(Math.min(W,H)/820, 0.55, 1.25); }
+function toast(t, col='#fff', dur=2.8){ msgs.push({t, col, life:dur, max:dur}); if(msgs.length > 4) msgs.shift(); }
+
+function resetGame(){
+  buildLevel();
+  G = { map:false, codeKnown:false, code:String(1000 + Math.floor(Math.random()*9000)), card:false,
+        mat:false, batt:false, chE:false, chA:false, gateFixed:false,
+        odd:0, hold:null, shipDestroyed:false, know:{}, prog:{A:0, B:0, C:0}, lostRoute:{} };
+  clock = 0; gameT = 0; runTime = 0; sw = null; esc = null; msgs = []; parts.length = 0; mapOpen = false; kp = '';
+  // 격납고의 인화성 용기 (각자 정해진 폭발 시각)
+  cans = [];
+  const fuses = [115, 135, 155, 180, 205];
+  [-260, -160, -60, 170, 270].forEach((x, i)=>{
+    x *= Math.sign(F.hang.devs[0].x) || 1;
+    cans.push({ th:F.hang.th0 + x/F.hang.R0, r:F.hang.R, vt:0, vr:0, state:'rest', ground:F.hang, fuse:fuses[i] + Math.random()*6, id:i });
+  });
+  const p = F.up;
+  pl.th = p.th0 - 150/p.R0; pl.r = p.R; pl.vr = 0; pl.vt = 0; pl.ground = p; pl.face = 1;
+  pl.lastGroundR = p.R; pl.lastPlat = p; pl.hidden = false; pl.squash = 0;
+  snapCam();
+}
+function initWorldDeco(){
+  seed = 99;
+  for(let i=0;i<320;i++) debris.push({ th:rr(0,TAU), r:HOR*1.15 + 5600*Math.pow(rnd(),1.7), s:rr(1.5,5), rot:rr(0,TAU), spin:rr(-3,3), k:rnd(), kind:Math.floor(rnd()*3), lit:rnd()<0.08 });
+  for(let i=0;i<380;i++) stars.push({ a:rr(0,TAU), d:Math.sqrt(rnd())*1.05, s:rr(0.4,1.8), tw:rr(0,TAU), c:rnd() });
+  for(let i=0;i<18;i++){ if(rnd() < 0.3) continue; ring.push({ a:i*TAU/18 + rr(-0.05,0.05), span:rr(0.18,0.3), dr:rr(-14,14), tilt:rr(-0.04,0.04) }); }
+}
+initWorldDeco();
+resetGame();
+
+// =====================================================================
+//  입력
+// =====================================================================
+const keys = { left:false, right:false, jump:false };
+const KL = ['ArrowLeft','KeyA'], KR = ['ArrowRight','KeyD'], KJ = ['Space','ArrowUp','KeyW','KeyZ','KeyK'], KE = ['KeyE','KeyF','ArrowDown','KeyS'];
+addEventListener('keydown', e=>{
+  if(state==='keypad'){ keypadKey(e); e.preventDefault(); return; }
+  if(e.code==='KeyM' || e.code==='Tab'){ if(state==='play' || mapOpen) mapOpen = !mapOpen; e.preventDefault(); return; }
+  if(mapOpen){ if(e.code==='Escape') mapOpen = false; return; }
+  if(KL.includes(e.code)) keys.left = true;
+  if(KR.includes(e.code)) keys.right = true;
+  if(KJ.includes(e.code)){ if(!keys.jump) pressJump(); keys.jump = true; e.preventDefault(); }
+  if(KE.includes(e.code) && !e.repeat){ interact(); e.preventDefault(); }
+  if(e.code==='Enter') anyStart();
+  if(e.code==='KeyR' && (state==='play' || state==='over')){ resetGame(); state = 'play'; }
+});
+addEventListener('keyup', e=>{
+  if(KL.includes(e.code)) keys.left = false;
+  if(KR.includes(e.code)) keys.right = false;
+  if(KJ.includes(e.code)) keys.jump = false;
+});
+cv.addEventListener('pointerdown', e=>{
+  if(state==='keypad'){ keypadClick(e.clientX, e.clientY); return; }
+  if(mapOpen){ mapOpen = false; return; }
+  anyStart();
+});
+function pressJump(){ if(state==='title' || state==='clear' || state==='over'){ anyStart(); return; } pl.buf = 0.13; }
+function anyStart(){
+  audio();
+  if(state==='title'){ state = 'play'; toast('…동면 포트가 열렸다. 구조물이 가라앉고 있다.', '#bfe0ff', 3.5); }
+  else if((state==='clear' && esc && esc.t > esc.end + 1.5) || (state==='over' && overT > 1)){ resetGame(); state = 'play'; }
+}
+if('ontouchstart' in window || navigator.maxTouchPoints>0){
+  document.getElementById('touch').style.display = 'block';
+  const bind = (id, on, off)=>{ const el = document.getElementById(id);
+    el.addEventListener('pointerdown', e=>{ e.preventDefault(); e.stopPropagation(); on(); });
+    el.addEventListener('pointerup', e=>{ e.preventDefault(); off(); });
+    el.addEventListener('pointerleave', ()=>off()); };
+  bind('tl', ()=>keys.left=true, ()=>keys.left=false);
+  bind('tr', ()=>keys.right=true, ()=>keys.right=false);
+  bind('tj', ()=>{ if(!keys.jump) pressJump(); keys.jump=true; }, ()=>keys.jump=false);
+  bind('te', ()=>interact(), ()=>{});
+  bind('tm', ()=>{ if(state==='play' || mapOpen) mapOpen = !mapOpen; }, ()=>{});
+}
+
+// =====================================================================
+//  사운드
+// =====================================================================
+let AC = null, drone = null;
+function audio(){
+  if(AC) return AC;
+  try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return null; }
+  const o = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain();
+  o.type = 'sawtooth'; o.frequency.value = 41; f.type = 'lowpass'; f.frequency.value = 160; g.gain.value = 0.02;
+  const o2 = AC.createOscillator(); o2.type = 'sine'; o2.frequency.value = 61.5;
+  o.connect(f); o2.connect(f); f.connect(g).connect(AC.destination); o.start(); o2.start();
+  drone = g; return AC;
+}
+function tone(f0, f1, dur, type='square', vol=0.06){
+  const a = AC; if(!a) return; const t = a.currentTime;
+  const o = a.createOscillator(), g = a.createGain(); o.type = type;
+  o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20,f1), t+dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t+dur+0.05);
+}
+function noise(dur, vol=0.1, freq=800){
+  const a = AC; if(!a) return; const t = a.currentTime;
+  const buf = a.createBuffer(1, Math.floor(a.sampleRate*dur), a.sampleRate), d = buf.getChannelData(0);
+  for(let i=0;i<d.length;i++) d[i] = (Math.random()*2-1)*(1-i/d.length);
+  const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+  s.buffer = buf; f.type = 'lowpass'; f.frequency.value = freq; g.gain.value = vol;
+  s.connect(f).connect(g).connect(a.destination); s.start(t);
+}
+const sfx = {
+  jump(){ tone(320, 640, 0.12, 'square', 0.04); },
+  land(){ noise(0.08, 0.12, 700); tone(180, 120, 0.06, 'triangle', 0.05); },
+  bump(){ tone(140, 90, 0.08, 'square', 0.05); },
+  ok(){ tone(660, 660, 0.1, 'triangle', 0.07); setTimeout(()=>tone(990, 990, 0.18, 'triangle', 0.07), 100); },
+  no(){ tone(220, 160, 0.18, 'square', 0.05); },
+  key(){ tone(1200, 1200, 0.04, 'square', 0.03); },
+  pick(){ tone(500, 800, 0.1, 'triangle', 0.06); },
+  toss(){ noise(0.15, 0.08, 1200); },
+  traj(){ noise(2.2, 0.06, 900); tone(500, 90, 1.7, 'sine', 0.05); setTimeout(()=>tone(90, 520, 1.7, 'sine', 0.05), 1700); },
+  tube(){ tone(200, 900, 1.5, 'sine', 0.05); noise(3, 0.05, 2000); },
+  boom(){ noise(1.4, 0.35, 500); tone(120, 30, 1.2, 'sawtooth', 0.1); },
+  die(){ tone(300, 30, 0.9, 'sawtooth', 0.08); noise(0.9, 0.15, 300); },
+  launch(){ noise(3, 0.18, 400); tone(80, 900, 3, 'sawtooth', 0.05); },
+  weird(){ tone(220, 440, 2.5, 'sine', 0.06); tone(330, 165, 2.5, 'triangle', 0.04); },
+};
+
+// =====================================================================
+//  업데이트
+// =====================================================================
+function inSpan(p, th, pad){ return Math.abs(wrap(th - p.thc)) <= p.half + pad/p.R; }
+const topOf = p => p.R;
+function devTh(p, d){ return p.thc + d.x/p.R0; }
+// 탈출 루트가 진행될수록 그 루트에 속한 발판이 더 빨리 가라앉는다
+const groupMul = g => g==='H' ? 1 : 1 + (g==='C' ? 0.08 : 0.05)*Math.min(6, G.prog[g]);
+
+function updatePlats(dt){
+  // 1) 독립 구조물(시설·탈출 지점) 먼저, 2) 그 사이를 잇는 통로·사다리는 양 끝에 매달려 함께 움직인다
+  for(const p of plats) if(!p.link) sinkPlat(p, dt);
+  for(const p of plats) if(p.link) sinkPlat(p, dt);
+}
+function sinkPlat(p, dt){
+  {
+    p.prevThc = p.thc; const prevR = p.R;
+    if(p.isRoof){
+      const q = p.roofOf; p.R = q.R + ROOM_H; p.thc = q.thc; p.shake = q.shake; p.gone = q.gone; p.vr = (p.R - prevR)/dt; return;
+    }
+    const L = p.link;
+    if(L && (L.a.doom || L.b.doom)) p.link = null;   // 붙잡고 있던 구조물이 떨어지면 끊어진다
+    if(!p.doom && p.link){
+      p.R = lerp(L.a.R, L.b.R, L.f) + (L.off || 0);
+      if(p.R < DOOM_R){ p.doom = true; p.fallV = 40; p.link = null; }
+    } else if(!p.doom){
+      p.R -= sinkSpeed(p.R)*groupMul(p.group)*dt;      // 천천히 가라앉는다
+      if(p.R < DOOM_R){ p.doom = true; p.fallV = 40; }
+    } else {
+      p.fallV += 520*dt; p.R -= p.fallV*dt; p.drift += p.fallV*dt*0.0006;   // 지평선 근처: 급추락
+    }
+    p.thc = p.th0 + p.drift;
+    p.shake = p.doom ? 1 : clamp((DOOM_R + 120 - p.R)/120, 0, 1)*0.6;
+    p.gone = p.R < HOR*0.98;
+    p.vr = (p.R - prevR)/dt;
+    if(p.doom && !p.gone && Math.random() < 0.15 && near(p, 1600)){
+      const a = p.thc + rr(-p.half, p.half), r = p.R - p.thick*0.5;
+      spawn(Math.cos(a)*r, Math.sin(a)*r, 0, 0, 0.8, '#ff9a4a', 2.5);
+    }
+    if(p.name && p.doom && !p.lostMsg && state !== 'title'){ p.lostMsg = true; toast(`${p.name} — 지평선으로 추락`, '#ff6a5a', 3); }
+  }
+}
+function near(p, d=900){ const x = Math.cos(p.thc)*p.R, y = Math.sin(p.thc)*p.R; return Math.hypot(x-cam.x, y-cam.y) < d/cam.s; }
+
+function stepPlayer(dt){
+  const ix = (keys.right?1:0) - (keys.left?1:0);
+  const acc = pl.ground ? 2600 : 1500;
+  if(ix){ pl.vt += ix*acc*dt; pl.face = ix; }
+  else { const f = (pl.ground?2600:350)*dt; pl.vt = Math.abs(pl.vt)<=f ? 0 : pl.vt - Math.sign(pl.vt)*f; }
+  pl.vt = clamp(pl.vt, -MAXV, MAXV);
+  pl.buf -= dt; pl.coy -= dt;
+  if(pl.ground) pl.coy = 0.1;
+  if(pl.buf > 0 && pl.coy > 0){
+    pl.vr = JUMP; pl.ground = null; pl.coy = 0; pl.buf = 0; pl.jumpHeld = true; sfx.jump();
+    pl.squash = -0.6; dust(5);
+  }
+  if(pl.jumpHeld && !keys.jump && pl.vr > 0){ pl.vr *= 0.5; pl.jumpHeld = false; }
+  if(pl.vr <= 0) pl.jumpHeld = false;
+
+  const prevR = pl.r;
+  if(pl.ground){
+    const p = pl.ground;
+    pl.th += (p.thc - p.prevThc) + pl.vt*dt/pl.r;
+    if(p.gone || !inSpan(p, pl.th, PW*0.4)){ pl.ground = null; pl.vr = Math.min(0, p.vr); }
+    else { pl.r = topOf(p); pl.vr = 0; }
+    if(Math.abs(pl.vt) > 10) pl.walk += Math.abs(pl.vt)*dt*0.05;
+  }
+  if(!pl.ground){
+    pl.vr = Math.max(-1500, pl.vr - GRAV*dt);
+    pl.th += pl.vt*dt/pl.r; pl.r += pl.vr*dt;
+    if(pl.vr > 0){
+      for(const q of plats){
+        if(!q.isRoof || q.gone) continue;
+        const cb = topOf(q) - ROOF_T;
+        if(prevR + HEAD <= cb + 2 && pl.r + HEAD > cb && inSpan(q, pl.th, PW*0.4)){ pl.r = cb - HEAD; pl.vr = 0; sfx.bump(); break; }
+      }
+    } else {
+      for(const p of plats){
+        if(p.gone) continue;
+        const t = topOf(p);
+        if(prevR >= t - 8 && pl.r <= t && inSpan(p, pl.th, PW*0.4)){ land(p); break; }
+      }
+    }
+  }
+  pl.squash *= Math.exp(-dt*10);
+  if(pl.r < HOR + 12) die('사건의 지평선에 삼켜졌다');
+  else if(pl.r < pl.lastGroundR - 1300) die('잔해 사이로 추락했다');
+}
+function land(p){
+  const hard = pl.vr < -700;
+  pl.ground = p; pl.lastPlat = p; pl.r = topOf(p); pl.vr = 0; pl.lastGroundR = p.R;
+  pl.squash = hard ? 0.8 : 0.45; sfx.land(); dust(hard?8:4);
+}
+function die(reason){
+  if(state==='dead' || state==='over' || state==='escape' || state==='clear') return;
+  state = 'dead'; deadT = 1.2; overMsg = reason; sfx.die(); flash = 0.6; shakeAmt = 14; mapOpen = false;
+  const x = Math.cos(pl.th)*pl.r, y = Math.sin(pl.th)*pl.r;
+  for(let i=0;i<30;i++) spawn(x, y, rr(-300,300), rr(-300,300), rr(0.5,1.2), i%2?'#ffffff':'#7fd8ff', rr(2,4));
+  pl.hidden = true;
+  if(G.hold){ G.hold.state = 'rest'; G.hold.ground = null; G.hold = null; }
+}
+
+// ---------- 인화성 용기 ----------
+function canXY(c){ return [Math.cos(c.th)*c.r, Math.sin(c.th)*c.r]; }
+function inHangar(c){ const h = F.hang; return !h.gone && inSpan(h, c.th, 0) && c.r > h.R - 30 && c.r < h.R + ROOM_H; }
+function updateCans(dt){
+  for(const c of cans){
+    if(c.state==='gone' || c.state==='boom') continue;
+    if(c.state==='held'){
+      c.th = pl.th; c.r = pl.r + 52;
+    } else if(c.state==='rest'){
+      const p = c.ground;
+      if(!p || p.gone || !inSpan(p, c.th, 4)){ c.state = 'fly'; c.vr = p ? Math.min(0, p.vr) : 0; }
+      else { c.th += p.thc - p.prevThc; c.r = topOf(p); }
+    } else if(c.state==='fly'){
+      const prevR = c.r;
+      c.vr = Math.max(-1500, c.vr - GRAV*dt);
+      c.th += c.vt*dt/c.r; c.r += c.vr*dt;
+      if(c.vr > 0){
+        for(const q of plats){ if(!q.isRoof || q.gone) continue; const cb = topOf(q) - ROOF_T;
+          if(prevR + 20 <= cb + 2 && c.r + 20 > cb && inSpan(q, c.th, 6)){ c.r = cb - 20; c.vr = 0; break; } }
+      } else {
+        for(const p of plats){ if(p.gone) continue; const t = topOf(p);
+          if(prevR >= t - 8 && c.r <= t && inSpan(p, c.th, 6)){ c.r = t; c.vr = 0; c.vt *= 0.3; c.state = 'rest'; c.ground = p; break; } }
+      }
+      if(c.r < HOR){ c.state = 'gone'; }
+    }
+    if(!c.out && c.state !== 'held' && !inHangar(c)){ c.out = true; G.prog.B++; }   // 격납고 밖으로 치움
+    if(c.state !== 'gone' && clock >= c.fuse) explode(c);
+  }
+}
+function explode(c){
+  const wasHeld = c.state==='held';
+  c.state = 'boom'; if(G.hold === c) G.hold = null;
+  const [x, y] = canXY(c);
+  sfx.boom(); shakeAmt = Math.max(shakeAmt, 16); flash = Math.max(flash, 0.35);
+  for(let i=0;i<60;i++){ const a = rr(0,TAU), s = rr(80,420); spawn(x, y, Math.cos(a)*s, Math.sin(a)*s, rr(0.4,1.1), i%3 ? '#ff8a3a' : '#fff1a0', rr(2,6)); }
+  for(const o of cans){
+    if(o===c || o.state==='gone' || o.state==='boom') continue;
+    const [ox, oy] = canXY(o);
+    if(Math.hypot(ox-x, oy-y) < BLAST_R) o.fuse = Math.min(o.fuse, clock + 0.18);    // 연쇄 폭발
+  }
+  if(inHangar(c) && !G.shipDestroyed){ G.shipDestroyed = true; toast('격납고 폭발 — 수송선이 파괴되었다', '#ff6a5a', 3.5); }
+  const px = Math.cos(pl.th)*(pl.r+20), py = Math.sin(pl.th)*(pl.r+20);
+  if(!pl.hidden && (wasHeld || Math.hypot(px-x, py-y) < BLAST_R) && (state==='play' || state==='traj' || state==='keypad')){ if(state==='keypad') state = 'play'; die('인화성 용기 폭발에 휘말렸다'); }
+}
+function nearCan(){
+  let best = null, bd = 44;
+  for(const c of cans){
+    if(c.state!=='rest' && c.state!=='fly') continue;
+    const d = Math.abs(wrap(pl.th - c.th))*pl.r, dr = Math.abs(c.r - pl.r);
+    if(dr < 40 && d < bd){ bd = d; best = c; }
+  }
+  return best;
+}
+
+// ---------- 설비 상호작용 ----------
+function findDevice(){
+  if(state!=='play' || !pl.ground) return null;
+  const p = pl.ground;
+  for(const d of p.devs){
+    if((d.kind==='odd' || d.kind==='mat' || d.kind==='batt') && d.taken) continue;
+    if(Math.abs(wrap(pl.th - devTh(p, d)))*p.R0 < 46) return { p, d };
+  }
+  return null;
+}
+function devLabel(d){
+  switch(d.kind){
+    case 'tube': return '내부 수송 포트 탑승';
+    case 'mapdl': return G.map ? '구조도 (M 키로 보기)' : '구조도 내려받기';
+    case 'locker': return G.card ? '보관함 (비어 있음)' : '보관함 비밀번호 입력';
+    case 'diary': return '수첩 조사';
+    case 'chargeE': case 'chargeA': return '배터리 충전';
+    case 'sling': return '궤도 투척기 사용';
+    case 'mat': return '수리 자재 챙기기';
+    case 'batt': return '예비 배터리 챙기기';
+    case 'gate': return G.gateFixed ? '게이트 (수리 완료)' : '게이트 수리';
+    case 'pod1': return '탈출 포트 탑승';
+    case 'ship': return '수송선 시동';
+    case 'odd': return '의문의 장치 줍기';
+    case 'recv': return '수신기 조사';
+  }
+  return '';
+}
+function interact(){
+  if(state!=='play' || mapOpen) return;
+  if(G.hold){ throwCan(); return; }
+  const c = nearCan();
+  if(c){ c.state = 'held'; c.ground = null; G.hold = c; sfx.pick(); toast('인화성 용기를 들었다 — E로 던지기', '#ffb45c', 2); return; }
+  const hit = findDevice(); if(!hit) return;
+  const { p, d } = hit;
+  switch(d.kind){
+    case 'tube': case 'sling': {
+      const L = d.link;
+      if(!L || L.p.gone || L.p.doom){ sfx.no(); toast('반대편 응답 없음 — 이미 추락했다', '#ff8a6a'); break; }
+      startTraj(d.kind, p, d, L.p, L.d); break;
+    }
+    case 'mapdl':
+      if(!G.map){ G.map = true; sfx.ok(); toast('구조도 획득 — M 키로 지도·수첩 확인', '#7dffb0', 3.5); }
+      else { mapOpen = true; }
+      break;
+    case 'locker':
+      if(G.card){ toast('보관함은 비어 있다', '#bfe0ff'); break; }
+      state = 'keypad'; kp = ''; break;
+    case 'diary':
+      G.codeKnown = true; sfx.ok();
+      toast(`수첩: "관제실 보관함 — ${G.code}. 잊지 말 것."`, '#ffe7a0', 5); break;
+    case 'chargeE': case 'chargeA': {
+      const key = d.kind==='chargeE' ? 'chE' : 'chA';
+      if(!G.batt){ sfx.no(); toast('충전할 배터리가 없다 — 축전실에 예비 배터리가 있다', '#ff8a6a', 3); break; }
+      if(G[key]){ toast('이 단자에서는 이미 충전했다', '#bfe0ff'); break; }
+      G[key] = true; G.prog.A++; sfx.ok(); d.on = true;
+      const n = (G.chE?1:0) + (G.chA?1:0);
+      toast(`배터리 충전 ${n}/2` + (n===2 ? ' — 완충!' : ''), '#7dffb0', 3); break;
+    }
+    case 'mat': d.taken = true; G.mat = true; G.prog.A++; sfx.pick(); toast('게이트 수리 자재 확보', '#ffd35c'); break;
+    case 'batt': d.taken = true; G.batt = true; G.prog.A++; sfx.pick(); toast('예비 배터리 확보 (방전 상태)', '#ffd35c'); break;
+    case 'gate':
+      if(G.gateFixed){ toast('게이트는 이미 수리했다', '#bfe0ff'); break; }
+      if(!G.mat){ sfx.no(); toast('게이트가 부서져 있다 — 보급소의 수리 자재가 필요하다', '#ff8a6a', 3); break; }
+      G.gateFixed = true; G.prog.A++; sfx.ok(); toast('게이트 수리 완료', '#7dffb0'); break;
+    case 'pod1': {
+      if(!G.gateFixed){ sfx.no(); toast('게이트부터 수리해야 발사할 수 있다', '#ff8a6a', 3); break; }
+      if(!G.batt){ sfx.no(); toast('배터리 슬롯이 비어 있다', '#ff8a6a'); break; }
+      const n = (G.chE?1:0) + (G.chA?1:0);
+      if(n < 2){ sfx.no(); toast(`배터리 충전 부족 (${n}/2) — 축퇴로 방출기와 흡수기에서 충전`, '#ff8a6a', 3.5); break; }
+      startEscape('e1', p, d.x); break;
+    }
+    case 'ship': {
+      if(G.shipDestroyed){ sfx.no(); toast('수송선은 불타 버렸다', '#ff8a6a'); break; }
+      const left = cans.filter(c=>c.state!=='gone' && c.state!=='boom' && inHangar(c)).length;
+      if(left){ sfx.no(); toast(`격납고 안 인화성 용기를 모두 치워야 한다 (남은 ${left}개)`, '#ff8a6a', 3); break; }
+      if(!G.card){ sfx.no(); toast('시동하려면 관제실 카드키가 필요하다', '#ff8a6a', 3); break; }
+      startEscape('e2', p, d.x); break;
+    }
+    case 'odd':
+      d.taken = true; G.odd++; G.prog.C++; sfx.weird();
+      toast(G.odd===1 ? '의문의 장치 (1/3) — 기지 장비가 아니다. 손 안에서 미세하게 떨린다.' : `의문의 장치 (${G.odd}/3)`, '#d6a8ff', 3.5); break;
+    case 'recv':
+      if(G.odd < 3){ sfx.no(); toast(`수신기가 무언가를 기다리는 것 같다… (${G.odd}/3)`, '#d6a8ff', 3); break; }
+      startEscape('e3', p, d.x); break;
+  }
+}
+function throwCan(){
+  const c = G.hold; G.hold = null;
+  c.state = 'fly'; c.th = pl.th; c.r = pl.r + 40; c.vt = pl.face*460 + pl.vt*0.5; c.vr = 300 + Math.max(0, pl.vr*0.5);
+  sfx.toss();
+}
+// ---------- 비밀번호 입력 ----------
+function keypadKey(e){
+  if(/^Digit\d$|^Numpad\d$/.test(e.code)){ if(kp.length < 4){ kp += e.code.slice(-1); sfx.key(); } }
+  else if(e.code==='Backspace') kp = kp.slice(0, -1);
+  else if(e.code==='Enter' || e.code==='NumpadEnter') submitCode();
+  else if(e.code==='Escape' || e.code==='KeyE'){ state = 'play'; }
+}
+function submitCode(){
+  if(kp === G.code){ G.card = true; G.prog.B++; state = 'play'; sfx.ok(); toast('보관함 열림 — 수송선 카드키 획득', '#7dffb0', 3); }
+  else { sfx.no(); shakeAmt = 6; toast('비밀번호 오류', '#ff6a5a', 1.5); kp = ''; }
+}
+function keypadLayout(){
+  const S = 62, x0 = W/2 - S*1.5 - 6, y0 = H/2 - 60;
+  const keysL = ['1','2','3','4','5','6','7','8','9','←','0','OK'];
+  return keysL.map((k,i)=>({ k, x: x0 + (i%3)*(S+6), y: y0 + Math.floor(i/3)*(S+6), w:S, h:S }));
+}
+function keypadClick(mx, my){
+  for(const b of keypadLayout()){
+    if(mx >= b.x && mx <= b.x+b.w && my >= b.y && my <= b.y+b.h){
+      if(b.k==='←') kp = kp.slice(0,-1); else if(b.k==='OK') submitCode(); else if(kp.length < 4){ kp += b.k; sfx.key(); }
+      return;
+    }
+  }
+  state = 'play';
+}
+
+// ---------- 궤적 이동 (수송 포트 / 궤도 투척기) ----------
+function startTraj(kind, p0, d0, p1, d1){
+  const th0 = devTh(p0, d0), th1 = devTh(p1, d1);
+  sw = { kind, u:0, th0, r0:topOf(p0) + 30, dth:wrap(th1 - th0), r1:topOf(p1) + 30, dur: kind==='tube' ? 3.6 : 3.8, dest:p1, destD:d1 };
+  sw.rmin = Math.max(HOR*2.4, (kind==='tube' ? 0.55 : 0.45)*Math.min(sw.r0, sw.r1));
+  state = 'traj'; pl.ground = null; pl.hidden = kind==='tube';
+  if(kind==='tube'){ sfx.tube(); toast('내부 수송관 이동 중…', '#9fd8ff', 2.4); } else { sfx.traj(); toast('궤도 투척!', '#ffd35c', 2); }
+}
+function trajPos(u){
+  const e = u - 0.8*Math.sin(TAU*u)/TAU;
+  const base = lerp(sw.r0, sw.r1, smooth(u));
+  const dip = Math.pow(Math.sin(Math.PI*u), 1.6)*Math.max(0, lerp(sw.r0, sw.r1, 0.5) - sw.rmin);
+  return [sw.th0 + sw.dth*e, base - dip];
+}
+function stepTraj(dt){
+  sw.u += dt/sw.dur;
+  sw.r1 = topOf(sw.dest) + 30;                 // 도착지도 가라앉는 중
+  const u = Math.min(1, sw.u);
+  [pl.th, pl.r] = trajPos(u);
+  const x = Math.cos(pl.th)*pl.r, y = Math.sin(pl.th)*pl.r;
+  if(Math.random() < 0.7) spawn(x, y, 0, 0, 0.7, sw.kind==='tube' ? '#7fe8ff' : '#ffcf7a', 3);
+  if(u >= 1){
+    const p = sw.dest;
+    if(p.gone){ sw = null; state = 'play'; die('도착지가 이미 사라졌다'); return; }
+    pl.th = devTh(p, sw.destD); pl.r = topOf(p); pl.ground = p; pl.lastPlat = p; pl.vr = 0; pl.vt = 0; pl.hidden = false; pl.lastGroundR = p.R;
+    state = 'play'; sw = null; sfx.land(); flash = 0.2;
+  }
+}
+
+// ---------- 탈출 ----------
+function startEscape(kind, p, x){
+  const th = p.thc + x/p.R0, r = topOf(p);
+  const ux = kind==='e2' ? -Math.sin(th) : Math.cos(th), uy = kind==='e2' ? Math.cos(th) : Math.sin(th);
+  esc = { kind, p, th, r, x:Math.cos(th)*r, y:Math.sin(th)*r, ux, uy, v:0, t:0, end: kind==='e3' ? 10.5 : 4.2 };
+  state = 'escape'; mapOpen = false;
+  if(kind !== 'e3'){ pl.hidden = true; sfx.launch(); shakeAmt = 10; toast(kind==='e1' ? '탈출 포트 발사 — 콜로니로!' : '수송선 출항!', '#ffffff', 2.5); }
+  else { sfx.weird(); toast('장치가 스스로 하나를 더 만들어 냈다…', '#d6a8ff', 3); }
+  escapesDone[kind] = true;
+  try{ localStorage.setItem('singularity.escapes2', JSON.stringify(escapesDone)); }catch(e){}
+}
+function stepEscape(dt){
+  esc.t += dt;
+  if(esc.kind === 'e3'){ stepE3(dt); }
+  else {
+    const delay = esc.kind==='e2' ? 0.5 : 0.8, acc = esc.kind==='e2' ? 1600 : 900;
+    if(esc.t > delay){ esc.v += acc*dt; esc.x += esc.ux*esc.v*dt; esc.y += esc.uy*esc.v*dt;
+      for(let k=0;k<3;k++) spawn(esc.x - esc.ux*20, esc.y - esc.uy*20, rr(-60,60) - esc.ux*200, rr(-60,60) - esc.uy*200, rr(0.4,1), k?'#ffb45c':'#ffffff', rr(3,7)); }
+  }
+  if(esc.t > esc.end && state==='escape') state = 'clear';
+}
+// E3: 장치 복제 → 신호 → 탐사선 강하 → 닮은 존재 → 회수
+function stepE3(dt){
+  const t = esc.t, th = esc.th, r = topOf(esc.p);
+  esc.r = r;
+  if(t < 3.2 && Math.random() < 0.6){ // 전기
+    const a = th + rr(-0.03, 0.03), rr2 = r + rr(30, 140);
+    spawn(Math.cos(a)*rr2, Math.sin(a)*rr2, rr(-80,80), rr(-80,80), 0.3, Math.random()<0.5?'#c9a0ff':'#ffffff', rr(1.5,3));
+  }
+  const once = (k, at, fn)=>{ if(t > at && !esc[k]){ esc[k] = true; fn(); } };
+  once('f1', 1.5, ()=>{ shakeAmt = 8; });
+  esc.probeR = t < 3 ? null : r + 230 + 1600*Math.pow(clamp((6 - t)/3, 0, 1), 2);
+  if(t > 7.6){ esc.v += 700*dt; esc.lift = (esc.lift||0) + esc.v*dt; esc.probeR = r + 230 + esc.lift; pl.hidden = true; }
+  once('f2', 3.2, ()=>toast('하늘에서 무언가가 내려온다', '#d6a8ff', 2.5));
+  once('f3', 6.3, ()=>toast('…나와 똑같이 생겼다?', '#d6a8ff', 2.5));
+  once('f4', 7.6, ()=>{ esc.taken = true; sfx.weird(); });
+  esc.x = Math.cos(th)*(esc.probeR || r); esc.y = Math.sin(th)*(esc.probeR || r);
+}
+
+function dust(n){
+  const x = Math.cos(pl.th)*pl.r, y = Math.sin(pl.th)*pl.r;
+  for(let i=0;i<n;i++) spawn(x, y, rr(-120,120), rr(-120,120), rr(0.3,0.6), '#bcc4d8', rr(1.5,3));
+}
+function spawn(x, y, vx, vy, life, col, size){ if(parts.length < 1000) parts.push({x, y, vx, vy, life, max:life, col, size}); }
+function updateParts(dt){
+  for(let i=parts.length-1;i>=0;i--){
+    const q = parts[i]; q.life -= dt;
+    if(q.life <= 0){ parts.splice(i,1); continue; }
+    const d = Math.hypot(q.x, q.y) || 1, g = 600;
+    q.vx -= q.x/d*g*dt; q.vy -= q.y/d*g*dt;
+    q.x += q.vx*dt; q.y += q.vy*dt;
+    if(d < HOR) q.life = 0;
+  }
+}
+function updateDebris(dt){
+  for(const d of debris){
+    const v = 3200/Math.sqrt(d.r);
+    d.th += v/d.r*dt;
+    d.r -= (14 + 9000/d.r)*dt*(0.5 + d.k);
+    d.rot += d.spin*dt;
+    if(d.r < HOR){ d.r = HOR*2 + 5400*Math.pow(rnd(),1.3); d.th = rr(0,TAU); }
+  }
+}
+function updateRoomLog(dt){
+  roomNow = null;
+  if(state!=='play') return;
+  for(const p of plats){
+    if(!p.room || p.gone) continue;
+    if(inSpan(p, pl.th, 0) && pl.r >= topOf(p) - 6 && pl.r < topOf(p) + ROOM_H){ roomNow = p; break; }
+  }
+  if(roomNow){ const rm = roomNow.room; G.know[rm.kind] = true; const tot = rm.log.join('').length; rm.typed = Math.min(tot, rm.typed + dt*40); }
+}
+// 루트가 막혔는지 판단 (수첩 표시 + 알림)
+function routeStatus(){
+  const g = p => !p || p.gone || p.doom;
+  return {
+    e1: g(F.e1) || (!G.mat && g(F.sup)) || (!G.batt && g(F.bat)) || (!G.chE && g(F.emi)) || (!G.chA && g(F.abs)),
+    e2: g(F.hang) || G.shipDestroyed || (!G.card && (g(F.ctl) || (!G.codeKnown && g(F.cab)))),
+    e3: g(F.e3) || F.oddPlats.some(p => p.devs.some(d=>d.kind==='odd' && !d.taken) && g(p)),
+  };
+}
+function checkRoutes(){
+  const st = routeStatus();
+  const known = { e1: G.know.upport || G.know.supply, e2: G.know.upport || G.know.control || G.know.hangar, e3: G.know.lowport || G.odd > 0 };
+  for(const k of ['e1','e2','e3']){
+    if(st[k] && !G.lostRoute[k]){ G.lostRoute[k] = true; if(known[k]) toast(`${ESC_NAME[k]} 경로 상실 — 다른 탈출 수단을 찾아라`, '#ff6a5a', 4); }
+  }
+}
+
+// ---------- 카메라 ----------
+function camTarget(){
+  const bs = baseScale();
+  let rotTh = pl.th, s = bs, k = 7, kr = 6;
+  if(state==='traj' && sw){
+    const u = clamp(sw.u, 0, 1);
+    rotTh = sw.th0 + sw.dth*smoother(u);
+    const zb = smooth(clamp(Math.min(u, 1-u)*3.2, 0, 1));
+    s = bs*lerp(1, 0.62, zb);
+    k = 5; kr = 9;
+  }
+  const t = { x:Math.cos(pl.th)*(pl.r+70), y:Math.sin(pl.th)*(pl.r+70), rot:-Math.PI/2 - rotTh, s, k, kr };
+  if((state==='escape' || state==='clear') && esc){
+    const start = esc.kind==='e3' ? 7.4 : 0.6;
+    const zb = smooth(clamp((esc.t-start)/2.5, 0, 1));
+    const sx = Math.cos(esc.th)*(esc.r+70), sy = Math.sin(esc.th)*(esc.r+70);
+    t.x = lerp(sx, esc.x*0.5, zb); t.y = lerp(sy, esc.y*0.5, zb);
+    t.rot = -Math.PI/2 - esc.th;
+    t.s = Math.exp(lerp(Math.log(bs*(esc.kind==='e3' && esc.t > 3 ? 0.75 : 1)), Math.log(Math.min(W,H)*0.5/(Math.hypot(esc.x, esc.y)*0.6+400)), zb));
+    t.k = 4; t.kr = 4;
+  }
+  return t;
+}
+function snapCam(){ const t = camTarget(); cam.x = t.x; cam.y = t.y; cam.rot = t.rot; cam.s = t.s; }
+function updateCam(dt){
+  if(state==='dead' || state==='over') return;
+  const t = camTarget(), a = 1 - Math.exp(-t.k*dt);
+  cam.x = lerp(cam.x, t.x, a); cam.y = lerp(cam.y, t.y, a);
+  cam.rot = angLerp(cam.rot, t.rot, 1 - Math.exp(-t.kr*dt));
+  cam.s = Math.exp(lerp(Math.log(cam.s), Math.log(t.s), 1 - Math.exp(-4*dt)));
+}
+
+function update(dt){
+  if(mapOpen && state==='play'){ gameT += dt; return; }   // 지도 보는 동안 일시정지
+  updateDebris(dt); updateParts(dt);
+  for(const m of msgs) m.life -= dt; msgs = msgs.filter(m=>m.life>0);
+  flash = Math.max(0, flash - dt*1.5);
+  gameT += dt;
+  if(state==='title'){ updatePlats(dt*0); updateCam(dt); return; }
+  if(state==='over'){ overT += dt; updatePlats(dt); return; }
+  if(state==='play' || state==='traj' || state==='dead' || state==='keypad') runTime += dt;
+  clock += dt;
+  updatePlats(dt);
+  updateCans(dt);
+  if(state==='play') stepPlayer(dt);
+  else if(state==='traj') stepTraj(dt);
+  else if(state==='keypad'){ if(pl.ground && pl.ground.gone){ state = 'play'; } else if(pl.ground) pl.r = topOf(pl.ground); }
+  else if(state==='dead'){ deadT -= dt; if(deadT <= 0){ state = 'over'; overT = 0; } }
+  else if(state==='escape' || state==='clear') stepEscape(dt);
+  updateRoomLog(dt);
+  if(state==='play') checkRoutes();
+  devNear = findDevice();
+  if(state==='play' && pl.ground && pl.ground.R < DOOM_R + 140) shakeAmt = Math.max(shakeAmt, 3);
+  shakeAmt *= Math.exp(-dt*4);
+  if(drone && AC){ const danger = state==='play' && pl.ground && pl.ground.R < DOOM_R + 200; drone.gain.setTargetAtTime(danger ? 0.05 : 0.02, AC.currentTime, 0.3); }
+  updateCam(dt);
+}
+
+// =====================================================================
+//  렌더링
+// =====================================================================
+function applyCam(sx=0, sy=0){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.translate(W/2 + sx, H/2 + sy); ctx.scale(cam.s, cam.s); ctx.rotate(cam.rot); ctx.translate(-cam.x, -cam.y);
+}
+function drawStars(){
+  const diag = Math.hypot(W,H)*0.55;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  const g = ctx.createRadialGradient(W*0.5, H*1.1, 0, W*0.5, H*1.1, H*1.4);
+  g.addColorStop(0, '#120a1c'); g.addColorStop(1, '#02020a');
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+  for(const s of stars){
+    const a = s.a + cam.rot*0.35, d = s.d*diag;
+    const x = W/2 + Math.cos(a)*d, y = H/2 + Math.sin(a)*d;
+    ctx.globalAlpha = (0.55 + 0.45*Math.sin(gameT*2 + s.tw))*0.9;
+    ctx.fillStyle = s.c < 0.15 ? '#ffd2a8' : s.c < 0.3 ? '#a8c8ff' : '#ffffff';
+    ctx.fillRect(x, y, s.s, s.s);
+  }
+  ctx.globalAlpha = 1;
+}
+function viewR(){ return Math.hypot(W,H)/2/cam.s; }
+function holeVisible(m){ return Math.hypot(cam.x, cam.y) - viewR() < m; }
+function drawHoleBack(){
+  if(!holeVisible(HOR*7)) return;
+  ctx.save();
+  const g = ctx.createRadialGradient(0,0,HOR*0.9, 0,0,HOR*7);
+  g.addColorStop(0, 'rgba(255,170,90,0.45)'); g.addColorStop(0.25, 'rgba(200,80,140,0.18)'); g.addColorStop(1, 'rgba(60,20,90,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0,0,HOR*7,0,TAU); ctx.fill();
+  ctx.globalCompositeOperation = 'lighter';
+  for(let k=0;k<26;k++){
+    const r = HOR*1.15 + k*9.5, f = k/26;
+    const sp = 2.6/Math.pow(r/HOR, 1.5), a0 = gameT*sp + k*1.7;
+    ctx.strokeStyle = `hsla(${lerp(50, 5, f)}, 100%, ${lerp(78, 45, f)}%, ${lerp(0.55, 0.12, f)})`;
+    ctx.lineWidth = lerp(5, 2.5, f);
+    for(let j=0;j<3;j++){ ctx.beginPath(); ctx.arc(0,0,r, a0 + j*TAU/3, a0 + j*TAU/3 + lerp(1.6, 0.8, f)); ctx.stroke(); }
+  }
+  ctx.restore();
+}
+function drawRing(){
+  if(!holeVisible(HOR*4)) return;
+  const R = HOR*2.35, rot = gameT*0.05;
+  for(const s of ring){
+    const a0 = s.a + rot, r = R + s.dr;
+    ctx.strokeStyle = '#1a2130'; ctx.lineWidth = 16;
+    ctx.beginPath(); ctx.arc(0,0,r, a0, a0 + s.span); ctx.stroke();
+    ctx.strokeStyle = '#2c3548'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0,0,r+7, a0, a0 + s.span); ctx.stroke();
+  }
+}
+function drawHoleFront(){
+  if(!holeVisible(HOR*3)) return;
+  ctx.save();
+  const g = ctx.createRadialGradient(0,0,HOR*0.6, 0,0,HOR*1.12);
+  g.addColorStop(0, '#000'); g.addColorStop(0.85, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0,0,HOR*1.12,0,TAU); ctx.fill();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = 'rgba(255,230,190,0.85)'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(0,0,HOR*1.03,0,TAU); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,170,100,0.35)'; ctx.lineWidth = 8;
+  ctx.beginPath(); ctx.arc(0,0,HOR*1.07,0,TAU); ctx.stroke();
+  ctx.restore();
+}
+function drawOrbits(){
+  const dc = Math.hypot(cam.x, cam.y), vr = viewR();
+  ctx.strokeStyle = 'rgba(140,150,255,0.05)'; ctx.lineWidth = 1.2/cam.s;
+  for(let r=600; r<6000; r+=450){
+    if(Math.abs(r - dc) > vr) continue;
+    ctx.beginPath(); ctx.arc(0,0,r,0,TAU); ctx.stroke();
+  }
+  // 위험 고도 표시
+  if(Math.abs(DOOM_R - dc) < vr){ ctx.strokeStyle = 'rgba(255,90,60,0.18)'; ctx.setLineDash([12/cam.s, 14/cam.s]); ctx.beginPath(); ctx.arc(0,0,DOOM_R,0,TAU); ctx.stroke(); ctx.setLineDash([]); }
+}
+function drawDebris(){
+  const vr = viewR() + 20;
+  for(const d of debris){
+    const x = Math.cos(d.th)*d.r, y = Math.sin(d.th)*d.r;
+    if(Math.abs(x-cam.x) > vr || Math.abs(y-cam.y) > vr) continue;
+    const heat = clamp(1 - (d.r - HOR)/500, 0, 1);
+    ctx.fillStyle = heat > 0 ? `rgb(${lerp(110,255,heat)|0},${lerp(115,150,heat)|0},${lerp(130,70,heat)|0})` : '#5d6578';
+    ctx.save(); ctx.translate(x,y); ctx.rotate(d.rot);
+    const s = d.s*(1 - heat*0.4);
+    if(d.kind===0) ctx.fillRect(-s, -s*0.5, s*2, s);
+    else if(d.kind===1) ctx.fillRect(-s*2.2, -s*0.3, s*4.4, s*0.6);
+    else { ctx.beginPath(); ctx.arc(0,0,s*0.6,0,TAU); ctx.fill(); }
+    if(d.lit && Math.sin(gameT*5 + d.k*20) > 0){ ctx.fillStyle = '#ff5050'; ctx.fillRect(-1,-1,2,2); }
+    ctx.restore();
+  }
+}
+const PCOL = {
+  H:{f:'#3a4150', e:'#5a647a', t:'#c9d2e3', tr:'#4b5468'},
+  A:{f:'#3a404c', e:'#6a6a50', t:'#ffd35c', tr:'#4b5468'},
+  B:{f:'#40363a', e:'#6a4a4a', t:'#ff9a5c', tr:'#4e3a3a'},
+  C:{f:'#362f4a', e:'#5a4a7a', t:'#c9a0ff', tr:'#463e60'},
+  room:{f:'#323a48', e:'#56607a', t:'#9fb0c8', tr:'#454e60'},
+};
+function platPt(p, x, dr, tp){ const a = p.thc + x/p.R0, r = tp + dr; return [Math.cos(a)*r, Math.sin(a)*r]; }
+function arcTo(p, x1, d1, x2, d2, tp){
+  const n = Math.max(1, Math.ceil(Math.abs(x2 - x1)/18));
+  for(let i=1;i<=n;i++){ const t = i/n, [x,y] = platPt(p, lerp(x1,x2,t), lerp(d1,d2,t), tp); ctx.lineTo(x,y); }
+}
+function poly(p, pts, tp){
+  ctx.beginPath();
+  const [sx, sy] = platPt(p, pts[0][0], pts[0][1], tp); ctx.moveTo(sx, sy);
+  for(let k=1;k<=pts.length;k++){ const a = pts[k-1], b = pts[k % pts.length]; arcTo(p, a[0], a[1], b[0], b[1], tp); }
+  ctx.closePath();
+}
+function seg(p, x1, d1, x2, d2, tp){ const [a,b] = platPt(p,x1,d1,tp); ctx.moveTo(a,b); arcTo(p, x1, d1, x2, d2, tp); }
+function mix(a, b, t){
+  const pa = parseInt(a.slice(1),16), pb = parseInt(b.slice(1),16);
+  const r = lerp(pa>>16, pb>>16, t)|0, g = lerp((pa>>8)&255, (pb>>8)&255, t)|0, bl = lerp(pa&255, pb&255, t)|0;
+  return `rgb(${r},${g},${bl})`;
+}
+function local(p, x, tp){ const a = p.thc + x/p.R0; ctx.translate(Math.cos(a)*tp, Math.sin(a)*tp); ctx.rotate(a + Math.PI/2); }
+function at(p, tp, x, fn){ ctx.save(); local(p, x, tp); fn(); ctx.restore(); }
+function txt(t, x, y, size, col, align='center'){ ctx.font = `bold ${size}px sans-serif`; ctx.textAlign = align; ctx.fillStyle = col; ctx.fillText(t, x, y); }
+
+function drawPlat(p){
+  if(p.isRoof) return;
+  const tp = topOf(p);
+  if(tp < HOR) return;
+  const cx = Math.cos(p.thc)*tp, cy = Math.sin(p.thc)*tp, vr = viewR() + p.len;
+  if(Math.abs(cx-cam.x) > vr || Math.abs(cy-cam.y) > vr) return;
+  const col = p.room ? PCOL.room : PCOL[p.group] || PCOL.H;
+  const alpha = clamp((tp - HOR)/120, 0, 1);
+  let jx = 0, jy = 0;
+  if(p.shake > 0){ jx = (Math.random()-0.5)*5*p.shake; jy = (Math.random()-0.5)*5*p.shake; }
+  ctx.save(); ctx.globalAlpha = alpha; ctx.translate(jx, jy);
+  if(p.room) drawRoomBack(p, tp);
+  const t = p.truss, y0 = -p.plate, y1 = -p.plate - t.d;
+  ctx.strokeStyle = col.tr; ctx.lineWidth = 3; ctx.beginPath();
+  seg(p, t.x0, y1, t.x1, y1, tp);
+  for(let x = t.x0; x < t.x1 - 2; x += t.seg){
+    const xm = Math.min(x + t.seg/2, t.x1), xe = Math.min(x + t.seg, t.x1);
+    seg(p, x, y0, xm, y1, tp); seg(p, xm, y1, xe, y0, tp);
+  }
+  ctx.stroke();
+  if(p.cable){
+    const c = p.cable, sway = Math.sin(gameT*1.3 + c.sw)*8;
+    const [ax, ay] = platPt(p, c.x, y1, tp), [bx, by] = platPt(p, c.x + sway, y1 - c.len, tp), [mx, my] = platPt(p, c.x + 12, y1 - c.len*0.6, tp);
+    ctx.strokeStyle = '#1c1f27'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo(mx, my, bx, by); ctx.stroke();
+    if(Math.random() < 0.02 && near(p)) for(let k=0;k<4;k++) spawn(bx, by, rr(-90,90), rr(-90,90), rr(0.2,0.5), '#fff2a0', 1.5);
+  }
+  poly(p, p.shape, tp);
+  const heat = clamp(1 - (tp - HOR)/400, 0, 1);
+  ctx.fillStyle = heat > 0 ? mix(col.f, '#ff6a2a', heat*0.7) : col.f; ctx.fill();
+  ctx.strokeStyle = col.e; ctx.lineWidth = 2; ctx.stroke();
+  ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 1.5; ctx.beginPath();
+  for(let x = -p.len/2 + 40; x < p.len/2 - 20; x += 46) seg(p, x, -2, x, -p.plate + 2, tp);
+  ctx.stroke();
+  if(p.label){ at(p, tp, p.labelX, ()=>txt(p.label, 0, p.plate/2 + 3, 9, 'rgba(255,255,255,0.35)')); }
+  for(const l of p.lights){
+    if(Math.sin(gameT*3 + l[2]) < 0.2) continue;
+    const [x,y] = platPt(p, l[0], -p.plate/2, tp);
+    ctx.fillStyle = l[1]; ctx.beginPath(); ctx.arc(x,y,2.2,0,TAU); ctx.fill();
+  }
+  ctx.beginPath();
+  for(let k=0;k<p.nTop;k++){ const [x,y] = platPt(p, p.shape[k][0], -1, tp); k ? ctx.lineTo(x,y) : ctx.moveTo(x,y); }
+  ctx.strokeStyle = col.t; ctx.lineWidth = 3; ctx.stroke();
+  if(p.deck==='e1') drawE1(p, tp);
+  if(p.deck==='e3') drawE3(p, tp);
+  if(p.room) drawRoomFront(p, tp);
+  for(const d of p.devs) drawDevice(p, d, tp);
+  ctx.restore();
+}
+
+// ---------- 탈출 지점 ----------
+function drawE1(p, tp){
+  const gx = p.devs.find(d=>d.kind==='gate').x, px = p.devs.find(d=>d.kind==='pod1').x;
+  at(p, tp, gx, ()=>{   // 게이트
+    ctx.fillStyle = '#56606f'; ctx.fillRect(-46, -130, 12, 130); ctx.fillRect(34, -130, 12, 130);
+    if(G.gateFixed){ ctx.fillRect(-46, -140, 92, 14); ctx.fillStyle = '#5cff9a'; ctx.fillRect(-30, -136, 60, 4); }
+    else {
+      ctx.save(); ctx.translate(-40, -132); ctx.rotate(0.5); ctx.fillRect(0, -6, 50, 12); ctx.restore();
+      if(Math.random() < 0.2 && near(p)){ const [x,y] = platPt(p, gx + 30, 130, tp); spawn(x, y, rr(-80,80), rr(-80,80), 0.3, '#fff2a0', 1.5); }
+    }
+    txt('게이트', 0, 16, 10, 'rgba(255,255,255,0.4)');
+  });
+  if(!(esc && esc.kind==='e1')) drawPodAt(p.thc + px/p.R0, tp, 0);
+}
+function drawPodAt(th, r, lift){
+  ctx.save();
+  ctx.translate(Math.cos(th)*r, Math.sin(th)*r); ctx.rotate(th + Math.PI/2);
+  if(!lift){ ctx.fillStyle = '#56606f'; ctx.fillRect(-34, -8, 68, 8); ctx.fillRect(-30, -70, 6, 62); ctx.fillRect(24, -70, 6, 62); }
+  ctx.fillStyle = '#d9dee6';
+  ctx.beginPath(); ctx.moveTo(0, -78); ctx.quadraticCurveTo(22, -60, 20, -18); ctx.lineTo(-20, -18); ctx.quadraticCurveTo(-22, -60, 0, -78); ctx.fill();
+  ctx.fillStyle = '#8a95a6'; ctx.fillRect(-20, -20, 40, 8);
+  ctx.fillStyle = '#c34a3a'; ctx.beginPath(); ctx.moveTo(-20, -30); ctx.lineTo(-30, -6); ctx.lineTo(-18, -12); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(20, -30); ctx.lineTo(30, -6); ctx.lineTo(18, -12); ctx.fill();
+  ctx.fillStyle = '#6fd6ff'; ctx.beginPath(); ctx.arc(0, -50, 8, 0, TAU); ctx.fill();
+  const n = (G.chE?1:0) + (G.chA?1:0);
+  ctx.fillStyle = '#1a2028'; ctx.fillRect(-12, -34, 24, 6);
+  ctx.fillStyle = '#5cff9a'; ctx.fillRect(-12, -34, 12*n, 6);
+  if(!lift) txt('탈출 포트', 0, -92, 13, '#ffffff');
+  ctx.restore();
+}
+function drawE3(p, tp){
+  if(esc && esc.kind==='e3' && esc.taken) return;   // 수신기도 함께 회수됨
+  at(p, tp, p.devs[0].x, ()=>{  // 박혀 있는 수신기
+    ctx.fillStyle = '#1a1424'; ctx.beginPath(); ctx.moveTo(-40, 0); ctx.lineTo(-14, -150); ctx.lineTo(14, -150); ctx.lineTo(40, 0); ctx.fill();
+    const pulse = 0.5 + 0.5*Math.sin(gameT*2);
+    ctx.strokeStyle = `rgba(201,160,255,${0.4+0.4*pulse})`; ctx.lineWidth = 2;
+    for(let i=0;i<4;i++){ ctx.beginPath(); ctx.arc(0, -150, 14 + i*10 + pulse*6, Math.PI*1.15, Math.PI*1.85); ctx.stroke(); }
+    ctx.fillStyle = '#c9a0ff'; ctx.beginPath(); ctx.arc(0, -150, 7, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(201,160,255,0.5)'; ctx.lineWidth = 1.5;
+    for(let i=0;i<5;i++){ ctx.beginPath(); ctx.moveTo(-30 + i*15, -10); ctx.lineTo(-20 + i*10, -60 - (i%2)*20); ctx.stroke(); }
+    if(esc && esc.kind==='e3'){
+      // 복제된 장치
+      if(esc.t > 1.2){ ctx.globalAlpha = clamp((esc.t-1.2)/0.8, 0, 1); drawOddShape(-80, -24, 1); ctx.globalAlpha = 1; }
+      if(esc.t > 1.5 && esc.t < 3.2){ // 신호 빔
+        ctx.fillStyle = `rgba(201,160,255,${0.15 + 0.1*Math.sin(gameT*20)})`; ctx.fillRect(-6, -2000, 12, 1850);
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-80, -24);
+        for(let i=1;i<=6;i++) ctx.lineTo(-80 + i*13 + rr(-6,6), -24 - i*20 + rr(-8,8)); ctx.stroke();
+      }
+    }
+  });
+}
+function drawProbeAndKin(){
+  if(!esc || esc.kind!=='e3' || !esc.probeR) return;
+  const th = esc.th, R = esc.probeR, base = topOf(esc.p);
+  ctx.save(); ctx.translate(Math.cos(th)*R, Math.sin(th)*R); ctx.rotate(th + Math.PI/2);
+  ctx.fillStyle = '#2a2236'; ctx.beginPath(); ctx.ellipse(0, -20, 70, 22, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#c9a0ff'; ctx.beginPath(); ctx.ellipse(0, -36, 30, 18, 0, Math.PI, 0); ctx.fill();
+  for(let i=0;i<5;i++){ ctx.fillStyle = Math.sin(gameT*8 + i) > 0 ? '#e8d0ff' : '#5a4a7a'; ctx.beginPath(); ctx.arc(-48 + i*24, -14, 4, 0, TAU); ctx.fill(); }
+  ctx.restore();
+  // 나와 닮은 존재
+  const t = esc.t;
+  // 탐사선에서 내려오는 빛기둥
+  if(t > 5.4 && t < 8.2){
+    const a = clamp((t - 5.4)/0.4, 0, 1)*(t > 7.8 ? clamp((8.2 - t)/0.4, 0, 1) : 1);
+    const b0 = [Math.cos(th)*base, Math.sin(th)*base], b1 = [Math.cos(th)*(R - 20), Math.sin(th)*(R - 20)];
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'butt';
+    ctx.strokeStyle = `rgba(201,160,255,${0.22*a})`; ctx.lineWidth = 150;
+    ctx.beginPath(); ctx.moveTo(b0[0], b0[1]); ctx.lineTo(b1[0], b1[1]); ctx.stroke(); ctx.restore();
+  }
+  // 나와 닮은 존재: 빛기둥을 타고 내려와 다가온다
+  if(t > 5.8 && t < 7.6){
+    const down = clamp((6.4 - t)/0.6, 0, 1), x = 70 - clamp((t - 6.4)/0.6, 0, 1)*30;
+    const r2 = base + down*(R - base - 40);
+    ctx.save(); const a = th + x/esc.p.R0; ctx.translate(Math.cos(a)*r2, Math.sin(a)*r2); ctx.rotate(a + Math.PI/2); ctx.scale(-1, 1);
+    drawAstronaut(true); ctx.restore();
+  }
+}
+
+// ---------- 설비 그리기 ----------
+function drawOddShape(x, y, s){
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  const pulse = 0.5 + 0.5*Math.sin(gameT*4);
+  ctx.fillStyle = '#1a1424'; ctx.beginPath(); ctx.arc(0, 0, 10, 0, TAU); ctx.fill();
+  ctx.strokeStyle = `rgba(201,160,255,${0.6 + 0.4*pulse})`; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(0, 0, 18, 6, gameT*1.5, 0, TAU); ctx.stroke();
+  ctx.fillStyle = '#c9a0ff'; ctx.beginPath(); ctx.moveTo(0, -5); ctx.lineTo(4, 0); ctx.lineTo(0, 5); ctx.lineTo(-4, 0); ctx.fill();
+  ctx.restore();
+}
+function drawDevice(p, d, tp){
+  if((d.kind==='odd' || d.kind==='mat' || d.kind==='batt') && d.taken) return;
+  if(d.kind==='pod1' || d.kind==='recv' || d.kind==='gate'){ drawPrompt(p, d, tp, d.kind==='recv' ? -175 : -110); return; }
+  at(p, tp, d.x, ()=>{
+    const blink = Math.sin(gameT*6) > 0;
+    switch(d.kind){
+      case 'tube':
+        ctx.fillStyle = '#26303e'; ctx.beginPath(); ctx.moveTo(-26, 0); ctx.lineTo(-26, -90); ctx.quadraticCurveTo(0, -116, 26, -90); ctx.lineTo(26, 0); ctx.fill();
+        ctx.fillStyle = 'rgba(111,232,255,0.25)'; ctx.fillRect(-18, -86, 36, 84);
+        ctx.strokeStyle = '#6fe8ff'; ctx.lineWidth = 2; ctx.strokeRect(-18, -86, 36, 84);
+        txt('수송관', 0, -96, 9, '#6fe8ff'); txt(d.link ? '→ ' + d.link.p.room.title : '', 0, -40, 8, '#bfeaff'); break;
+      case 'mapdl':
+        ctx.fillStyle = '#2a3240'; ctx.fillRect(-26, -36, 52, 36); ctx.fillStyle = '#0b1118'; ctx.fillRect(-26, -84, 52, 44);
+        ctx.strokeStyle = G.map ? '#5cff9a' : '#6fd6ff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, -62, 15, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.arc(0, -62, 8, 0, TAU); ctx.stroke();
+        txt('구조도', 0, -90, 9, '#6fd6ff'); break;
+      case 'locker':
+        ctx.fillStyle = '#3c4658'; ctx.fillRect(-24, -110, 48, 110); ctx.fillStyle = G.card ? '#0e131b' : '#4a5468'; ctx.fillRect(-20, -106, 40, 102);
+        ctx.fillStyle = '#0b1118'; ctx.fillRect(4, -70, 14, 20); ctx.fillStyle = G.card ? '#5cff9a' : (blink ? '#ff5050' : '#5a2020'); ctx.fillRect(8, -66, 6, 3);
+        txt('보관함', 0, -116, 9, '#ffd35c'); break;
+      case 'diary':
+        ctx.fillStyle = '#4a4036'; ctx.fillRect(-40, -34, 80, 8); ctx.fillRect(-36, -26, 5, 26); ctx.fillRect(31, -26, 5, 26);
+        ctx.fillStyle = '#efe6c8'; ctx.fillRect(-14, -40, 28, 6); ctx.fillStyle = '#b03a2e'; ctx.fillRect(-1, -40, 2, 6);
+        txt('수첩', 0, -48, 9, '#ffe7a0'); break;
+      case 'chargeE': case 'chargeA':
+        ctx.fillStyle = '#2a3240'; ctx.fillRect(-20, -60, 40, 60);
+        ctx.fillStyle = d.on ? '#5cff9a' : (blink ? '#ffd35c' : '#5a4a20'); ctx.fillRect(-12, -50, 24, 8);
+        txt('충전 단자', 0, -66, 9, '#ffd35c'); break;
+      case 'sling':
+        ctx.strokeStyle = '#8a97ad'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, -60, 34, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = `rgba(255,207,122,${0.4+0.4*Math.sin(gameT*6)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -60, 26, 0, TAU); ctx.stroke();
+        ctx.fillStyle = '#56606f'; ctx.fillRect(-6, -26, 12, 26);
+        txt('궤도 투척기', 0, -102, 9, '#ffcf7a'); break;
+      case 'mat':
+        ctx.fillStyle = '#6a5a3a'; ctx.fillRect(-30, -30, 34, 30); ctx.fillRect(-12, -56, 30, 26);
+        ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 2; ctx.strokeRect(-30, -30, 34, 30); ctx.strokeRect(-12, -56, 30, 26);
+        txt('수리 자재', 0, -64, 9, '#ffd35c'); break;
+      case 'batt':
+        ctx.fillStyle = '#3a4454'; ctx.fillRect(-26, -10, 52, 10);
+        ctx.fillStyle = '#c9cfdb'; ctx.fillRect(-14, -44, 28, 34); ctx.fillStyle = '#3a4454'; ctx.fillRect(-6, -48, 12, 4);
+        ctx.fillStyle = '#ff5050'; ctx.fillRect(-10, -20, 20, 6);
+        txt('예비 배터리', 0, -56, 9, '#ffd35c'); break;
+      case 'ship': drawShip(G.shipDestroyed); break;
+      case 'odd': drawOddShape(0, -30 + Math.sin(gameT*2)*4, 1.2); break;
+    }
+  });
+  drawPrompt(p, d, tp, d.kind==='ship' ? -120 : d.kind==='odd' ? -70 : -130);
+}
+function drawShip(burnt){
+  ctx.save(); ctx.translate(40, 0);
+  ctx.fillStyle = burnt ? '#2a2422' : '#d9dee6';
+  ctx.beginPath(); ctx.moveTo(-120, -10); ctx.lineTo(-104, -70); ctx.lineTo(60, -80); ctx.quadraticCurveTo(130, -64, 130, -22); ctx.lineTo(118, -8); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = burnt ? '#1a1414' : '#6fd6ff'; ctx.fillRect(66, -66, 40, 18);
+  ctx.fillStyle = burnt ? '#3a2a22' : '#c34a3a'; ctx.fillRect(-100, -44, 170, 7);
+  ctx.fillStyle = '#8a95a6'; ctx.fillRect(-128, -64, 16, 44);
+  txt(burnt ? '' : 'CARGO-3', -20, -54, 11, '#334');
+  ctx.restore();
+  if(burnt && Math.random() < 0.3){ /* 불씨는 updateCans 외부에서 */ }
+}
+function drawPrompt(p, d, tp, y){
+  if(!devNear || devNear.d !== d) return;
+  at(p, tp, d.x, ()=>{
+    const bob = Math.sin(gameT*5)*3;
+    ctx.fillStyle = '#fff'; ctx.fillRect(-11, y - 22 + bob, 22, 22);
+    txt('E', 0, y - 5 + bob, 14, '#111');
+  });
+}
+function drawCans(){
+  for(const c of cans){
+    if(c.state==='gone' || c.state==='boom') continue;
+    const [x, y] = canXY(c);
+    if(Math.abs(x-cam.x) > viewR() || Math.abs(y-cam.y) > viewR()) continue;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(c.th + Math.PI/2 + (c.state==='fly' ? gameT*8 : 0));
+    ctx.fillStyle = '#c0392b'; ctx.fillRect(-10, -30, 20, 30);
+    ctx.fillStyle = '#ffd35c'; ctx.fillRect(-10, -20, 20, 5);
+    ctx.fillStyle = '#7a1e14'; ctx.fillRect(-6, -34, 12, 4);
+    ctx.restore();
+    const left = c.fuse - clock;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(c.th + Math.PI/2);
+    const urgent = left < 10;
+    txt(left > 0 ? Math.ceil(left) + '' : '!', 0, -42, urgent ? 14 : 11, urgent ? (Math.sin(gameT*12) > 0 ? '#ff5050' : '#ffffff') : '#ffb45c');
+    if(urgent){ ctx.strokeStyle = 'rgba(255,80,60,0.25)'; ctx.setLineDash([6,6]); ctx.beginPath(); ctx.arc(0, -15, BLAST_R, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
+    ctx.restore();
+  }
+  if(G.shipDestroyed && near(F.hang) && Math.random() < 0.4){ const a = devTh(F.hang, F.hang.devs[0]) + rr(-0.05, 0.05), r = topOf(F.hang) + rr(10, 70); spawn(Math.cos(a)*r, Math.sin(a)*r, rr(-30,30), rr(-30,30), rr(0.4,0.9), '#ff8a3a', rr(2,4)); }
+}
+
+// ---------- 구획 ----------
+function roomWall(p){
+  const rm = p.room, L = p.len, h = rm.h - ROOF_T, j = rm.wallJ;
+  return [[-L/2+6, 0], [L/2-6, 0], [L/2-6-j[0], h*0.3], [L/2-14-j[1], h*0.55], [L/2-4-j[2], h*0.8], [L/2-30-rm.jr[0], h],
+          [-L/2+30+rm.jl[0], h], [-L/2+4+j[3], h*0.7], [-L/2+12+j[4], h*0.35]];
+}
+function drawRoomBack(p, tp){
+  const rm = p.room, L = p.len, h = rm.h - ROOF_T;
+  poly(p, roomWall(p), tp);
+  ctx.fillStyle = '#151c28'; ctx.fill();
+  const alarm = 0.5 + 0.5*Math.sin(gameT*3);
+  ctx.fillStyle = `rgba(255,40,40,${0.03 + 0.05*alarm})`; ctx.fill();
+  ctx.strokeStyle = '#2a3446'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.lineWidth = 1.5; ctx.beginPath();
+  for(let x = -L/2 + 50; x < L/2 - 40; x += 64) seg(p, x, 4, x, h - 6, tp);
+  seg(p, -L/2 + 40, 26, L/2 - 40, 26, tp);
+  ctx.stroke();
+  ctx.strokeStyle = '#2f3a4e'; ctx.lineWidth = 6; ctx.beginPath(); seg(p, -L/2 + 36, h - 16, L/2 - 50, h - 16, tp); ctx.stroke();
+  const K = ROOM_PROPS[rm.kind];
+  if(K) K(p, tp, L, h);
+  at(p, tp, L/2 - 50, ()=>terminal(roomNow === p));
+}
+function drawRoomFront(p, tp){
+  const rm = p.room, L = p.len, h = rm.h;
+  const xl = -L/2 + 30 + rm.jl[0], xr = L/2 - 30 - rm.jr[0];
+  poly(p, [[xl - 10, h], [xr + 12, h], [xr - rm.jr[1]*0.3, h - ROOF_T*0.5], [xr + 4, h - ROOF_T], [xl - 6, h - ROOF_T], [xl + 8, h - ROOF_T*0.5]], tp);
+  ctx.fillStyle = '#2c3442'; ctx.fill(); ctx.strokeStyle = '#4a556a'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.strokeStyle = '#8a97ad'; ctx.lineWidth = 2; ctx.beginPath(); seg(p, xl - 10, h - 1, xr + 12, h - 1, tp); ctx.stroke();
+  for(let x = xl + 50; x < xr - 30; x += 140){
+    const on = Math.sin(gameT*13 + x) > -0.7 || Math.random() < 0.5;
+    at(p, tp, x, ()=>{
+      ctx.fillStyle = '#596479'; ctx.fillRect(-14, -(h - ROOF_T), 28, 5);
+      if(on){
+        const g = ctx.createLinearGradient(0, -(h-ROOF_T), 0, 0);
+        g.addColorStop(0, 'rgba(255,236,200,0.14)'); g.addColorStop(1, 'rgba(255,236,200,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-12, -(h-ROOF_T)+5); ctx.lineTo(12, -(h-ROOF_T)+5); ctx.lineTo(50, 0); ctx.lineTo(-50, 0); ctx.closePath(); ctx.fill();
+      }
+    });
+  }
+  at(p, tp, -L/2 + 100, ()=>{
+    ctx.fillStyle = '#0d131c'; ctx.fillRect(-56, -(h - ROOF_T) + 8, 112, 18);
+    txt(rm.title, 0, -(h - ROOF_T) + 21, 11, '#ffcf7a');
+  });
+}
+function terminal(active){
+  ctx.fillStyle = '#2a3240'; ctx.fillRect(-18, -30, 36, 30);
+  ctx.fillStyle = '#0b1118'; ctx.fillRect(-18, -70, 36, 32);
+  ctx.strokeStyle = active ? '#7dffb0' : '#3a4a5a'; ctx.lineWidth = 2; ctx.strokeRect(-18, -70, 36, 32);
+  ctx.fillStyle = 'rgba(120,255,170,0.8)';
+  for(let i=0;i<3;i++) ctx.fillRect(-14, -65 + i*8, 6 + ((i*13 + Math.floor(gameT*2))%18), 3);
+}
+function porthole(x, y, r){
+  const g = ctx.createRadialGradient(x, y + r*0.6, 0, x, y, r);
+  g.addColorStop(0, '#ffb070'); g.addColorStop(0.5, '#7a2c48'); g.addColorStop(1, '#120818');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+  ctx.strokeStyle = '#5a6478'; ctx.lineWidth = 5; ctx.stroke();
+}
+function coil(dir){  // 축퇴로 코일 (dir: 1 방출, -1 흡수)
+  ctx.fillStyle = '#2a3242'; ctx.fillRect(-40, -150, 80, 150);
+  for(let i=0;i<6;i++){
+    const ph = (gameT*1.5*dir + i/6)%1, y = -140 + ((ph+1)%1)*120;
+    ctx.fillStyle = `rgba(255,${dir>0?170:120},${dir>0?80:255},${0.7})`; ctx.fillRect(-32, y, 64, 6);
+  }
+  txt(dir>0 ? '↑ 방출' : '↓ 흡수', 0, -156, 10, dir>0 ? '#ffb070' : '#a8b8ff');
+}
+const ROOM_PROPS = {
+  upport(p, tp){
+    at(p, tp, -150, ()=>{ // 열린 동면 포트
+      ctx.fillStyle = '#3a4454'; ctx.fillRect(-36, -14, 72, 14);
+      ctx.fillStyle = '#c9cfdb'; ctx.beginPath(); ctx.ellipse(0, -40, 32, 26, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = '#0b1118'; ctx.beginPath(); ctx.ellipse(0, -40, 26, 20, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = 'rgba(111,232,255,0.4)'; ctx.save(); ctx.translate(30, -50); ctx.rotate(-0.9); ctx.fillRect(0, -6, 52, 8); ctx.restore();
+      txt('동면 포트 07', 0, -78, 9, '#6fe8ff');
+    });
+    at(p, tp, 0, ()=>porthole(0, -110, 24));
+  },
+  control(p, tp){
+    at(p, tp, -60, ()=>{
+      ctx.fillStyle = '#0a0f17'; ctx.fillRect(-60, -150, 120, 60); ctx.strokeStyle = '#4a5a70'; ctx.lineWidth = 3; ctx.strokeRect(-60, -150, 120, 60);
+      ctx.strokeStyle = '#ff6a5a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-50, -140);
+      for(let i=1;i<=10;i++) ctx.lineTo(-50 + i*10, -140 + Math.pow(i/10, 1.6)*42); ctx.stroke();
+      txt('구조물 고도', 0, -80, 8, '#6fd6ff');
+    });
+    at(p, tp, 140, ()=>porthole(0, -100, 22));
+  },
+  cabin(p, tp){
+    at(p, tp, -130, ()=>{ ctx.strokeStyle = '#5a6478'; ctx.lineWidth = 3; ctx.strokeRect(-46, -40, 92, 40); ctx.fillStyle = '#34507a'; ctx.fillRect(-44, -34, 88, 10); });
+    at(p, tp, 50, ()=>{ ctx.fillStyle = '#ddd'; ctx.fillRect(-20, -130, 40, 30); ctx.fillStyle = '#3a5470'; ctx.fillRect(-17, -127, 34, 22); ctx.fillStyle = '#eef1f6'; ctx.beginPath(); ctx.arc(0, -114, 5, 0, TAU); ctx.fill(); });
+    at(p, tp, 110, ()=>{ ctx.fillStyle = '#efe6c8'; ctx.save(); ctx.rotate(0.08); ctx.fillRect(-30, -140, 60, 40); ctx.restore(); txt('흡수기 ⇄ 방출기', 0, -116, 7, '#333'); });
+  },
+  emitter(p, tp){ at(p, tp, -10, ()=>coil(1)); },
+  absorber(p, tp){ at(p, tp, 10, ()=>coil(-1)); },
+  battery(p, tp){
+    for(const x of [-120, 50, 120]) at(p, tp, x, ()=>{
+      ctx.fillStyle = '#2a3242'; ctx.fillRect(-26, -120, 52, 120);
+      for(let i=0;i<4;i++){ ctx.fillStyle = '#3a4454'; ctx.fillRect(-20, -112 + i*28, 40, 20);
+        ctx.fillStyle = (Math.sin(gameT*2 + x*0.1 + i) > 0.7) ? '#ff5050' : '#3a2020'; ctx.fillRect(12, -106 + i*28, 4, 4); }
+    });
+    at(p, tp, -130, ()=>{ ctx.strokeStyle = '#ffd35c'; ctx.lineWidth = 2; ctx.strokeRect(-40, -150, 80, 20); txt('충전 금지 — 방전', 0, -136, 8, '#ffd35c'); });
+  },
+  supply(p, tp){
+    at(p, tp, 110, ()=>{ ctx.strokeStyle = '#5a6478'; ctx.lineWidth = 3; for(let i=0;i<3;i++){ ctx.beginPath(); ctx.moveTo(-50, -40 - i*40); ctx.lineTo(50, -40 - i*40); ctx.stroke(); }
+      ctx.fillStyle = '#4a4036'; ctx.fillRect(-40, -78, 24, 36); ctx.fillRect(10, -118, 30, 36); });
+  },
+  lowport(p, tp){
+    at(p, tp, 60, ()=>porthole(0, -105, 24));
+    at(p, tp, 130, ()=>{ ctx.fillStyle = '#efe6c8'; ctx.fillRect(-26, -140, 52, 40); drawOddShape(0, -120, 0.7); txt('?', 18, -104, 10, '#333'); });
+  },
+  hangar(p, tp){
+    for(const x of [-240, 0, 240]) at(p, tp, x, ()=>{ for(let k=0;k<6;k++){ ctx.fillStyle = k%2 ? '#222' : '#ffd35c'; ctx.save(); ctx.translate(-30 + k*12, -150); ctx.rotate(0.6); ctx.fillRect(0, 0, 8, 20); ctx.restore(); } });
+  },
+};
+function drawAstronaut(alien){
+  ctx.fillStyle = alien ? '#b8b0c8' : '#c9cfdb';
+  ctx.fillRect(-6, -11, 5, 11); ctx.fillRect(2, -11, 5, 11);
+  ctx.fillStyle = alien ? '#6a5a8a' : '#7c8699'; ctx.fillRect(-12, -27, 6, 14);
+  ctx.fillStyle = alien ? '#ddd6ea' : '#eef1f6';
+  ctx.beginPath(); ctx.moveTo(-8,-29); ctx.lineTo(8,-29); ctx.lineTo(9,-10); ctx.lineTo(-8,-10); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = alien ? '#c9a0ff' : '#ff9a4a'; ctx.fillRect(-8, -18, 17, 3);
+  ctx.fillStyle = alien ? '#ddd6ea' : '#eef1f6'; ctx.beginPath(); ctx.arc(1, -34, 9.5, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#1b1a2a'; ctx.beginPath(); ctx.ellipse(4, -34, 6, 4.8, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = alien ? 'rgba(201,160,255,0.9)' : 'rgba(120,220,255,0.8)'; ctx.beginPath(); ctx.ellipse(6, -35.5, 2.2, 1.5, 0, 0, TAU); ctx.fill();
+}
+function drawPlayer(){
+  if(pl.hidden) return;
+  const x = Math.cos(pl.th)*pl.r, y = Math.sin(pl.th)*pl.r;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(pl.th + Math.PI/2);
+  if(state==='traj' && sw && sw.kind==='sling') ctx.rotate(Math.sin(sw.u*Math.PI)*Math.sign(sw.dth)*0.7);
+  const sq = pl.squash;
+  ctx.scale(pl.face*(1 + sq*0.18), 1 - sq*0.22);
+  const air = !pl.ground, ph = pl.walk;
+  const l1 = air ? -3 : Math.sin(ph)*5, l2 = air ? 3 : -Math.sin(ph)*5;
+  ctx.fillStyle = '#c9cfdb';
+  ctx.fillRect(-6 + l1*0.6, -11, 5, 11); ctx.fillRect(2 + l2*0.6, -11, 5, 11);
+  ctx.fillStyle = '#7c8699'; ctx.fillRect(-12, -27, 6, 14);
+  ctx.fillStyle = '#eef1f6';
+  ctx.beginPath(); ctx.moveTo(-8,-29); ctx.lineTo(8,-29); ctx.lineTo(9,-10); ctx.lineTo(-8,-10); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ff9a4a'; ctx.fillRect(-8, -18, 17, 3);
+  ctx.fillStyle = '#eef1f6'; ctx.beginPath(); ctx.arc(1, -34, 9.5, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#1b2a3a'; ctx.beginPath(); ctx.ellipse(4, -34, 6, 4.8, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(120,220,255,0.8)'; ctx.beginPath(); ctx.ellipse(6, -35.5, 2.2, 1.5, 0, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+function drawTubeCapsule(){
+  if(!(state==='traj' && sw && sw.kind==='tube')) return;
+  ctx.save(); ctx.setLineDash([10, 12]); ctx.strokeStyle = 'rgba(111,232,255,0.35)'; ctx.lineWidth = 3; ctx.beginPath();
+  for(let i=0;i<=60;i++){ const [th, r] = trajPos(i/60); const x = Math.cos(th)*r, y = Math.sin(th)*r; i ? ctx.lineTo(x,y) : ctx.moveTo(x,y); }
+  ctx.stroke(); ctx.restore();
+  const x = Math.cos(pl.th)*pl.r, y = Math.sin(pl.th)*pl.r;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(pl.th + Math.PI/2 + (sw.dth > 0 ? 0 : Math.PI));
+  ctx.fillStyle = '#d9dee6'; ctx.beginPath(); ctx.ellipse(0, 0, 26, 12, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#6fe8ff'; ctx.fillRect(6, -6, 10, 6);
+  ctx.restore();
+}
+function drawEscape(){
+  if(!esc) return;
+  if(esc.kind==='e1'){ drawPodAt(esc.th, Math.hypot(esc.x, esc.y), 1); }
+  else if(esc.kind==='e2'){ ctx.save(); ctx.translate(esc.x, esc.y); ctx.rotate(esc.th + Math.PI/2); drawShip(false); ctx.restore(); }
+  else drawProbeAndKin();
+}
+function drawParts(){
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for(const q of parts){
+    ctx.globalAlpha = clamp(q.life/q.max, 0, 1);
+    ctx.fillStyle = q.col; ctx.beginPath(); ctx.arc(q.x, q.y, q.size, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+}
+
+// ---------- HUD ----------
+function fmt(t){ const m = Math.floor(t/60), s = t - m*60; return `${m}:${s<10?'0':''}${s.toFixed(1)}`; }
+function hudText(t, x, y, size, col, align='left', bold=true){
+  ctx.font = `${bold?'700 ':''}${size}px system-ui,"Malgun Gothic",sans-serif`; ctx.textAlign = align;
+  ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillText(t, x+1.5, y+1.5); ctx.fillStyle = col; ctx.fillText(t, x, y);
+}
+function inventory(){
+  const st = [];
+  if(G.hold) st.push([`인화성 용기 들고 있음 — ${Math.max(0, Math.ceil(G.hold.fuse - clock))}초`, '#ff6a5a']);
+  if(G.mat) st.push([G.gateFixed ? '게이트 수리 완료' : '수리 자재', '#ffd35c']);
+  if(G.batt) st.push([`배터리 ${(G.chE?1:0)+(G.chA?1:0)}/2`, '#7dffb0']);
+  if(G.card) st.push(['카드키', '#6fe8ff']);
+  if(G.odd) st.push([`의문의 장치 ${G.odd}/3`, '#d6a8ff']);
+  return st;
+}
+function drawHUD(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  if(state !== 'title'){
+    hudText(fmt(runTime), 20, 34, 22, '#ffffff');
+    inventory().forEach((s,i)=>hudText(s[0], W - 20, 34 + i*22, 15, s[1], 'right'));
+    if(state==='play' && pl.ground && pl.ground.R < DOOM_R + 140){
+      const a = 0.6 + 0.4*Math.sin(gameT*10);
+      hudText('⚠ 발밑 구역이 지평선에 끌려가고 있다!', W/2, 44, 18, `rgba(255,110,80,${a})`, 'center');
+    }
+    if(runTime < 12 && state==='play') hudText('← → 이동 · Space 점프 · E 상호작용/던지기 · M 지도·수첩 · R 처음부터', W/2, H - 30, 14, 'rgba(220,230,255,0.8)', 'center', false);
+    if(state==='play'){
+      let label = null;
+      if(G.hold) label = '던지기';
+      else if(nearCan()) label = '인화성 용기 들기';
+      else if(devNear) label = devLabel(devNear.d);
+      if(label) hudText(`[E] ${label}`, W/2, H - 64, 18, '#ffffff', 'center');
+    }
+    if(roomNow) drawLog(roomNow.room);
+  }
+  let y = Math.max(H*0.24, (roomNow && state!=='title') ? logBottom + 36 : 0);
+  for(const m of msgs){
+    const a = clamp(m.life/0.4, 0, 1)*clamp((m.max - m.life)/0.2, 0, 1);
+    ctx.globalAlpha = a; hudText(m.t, W/2, y, 20, m.col, 'center'); y += 30;
+  }
+  ctx.globalAlpha = 1;
+  if(flash > 0){ ctx.fillStyle = `rgba(255,255,255,${flash*0.5})`; ctx.fillRect(0,0,W,H); }
+  if(mapOpen) drawMapOverlay();
+  if(state==='keypad') drawKeypad();
+  if(state==='title') drawTitle();
+  if(state==='clear') drawClear();
+  if(state==='over') drawOver();
+}
+function wrapLines(t, maxW){
+  const out = []; let line = '';
+  for(const ch of t){ if(ctx.measureText(line + ch).width > maxW && line){ out.push(line); line = ch.trim() ? ch : ''; } else line += ch; }
+  if(line) out.push(line); return out;
+}
+function drawLog(rm){
+  const bw = Math.min(500, W - 40), x0 = 20, y0 = 54;
+  ctx.font = '13px system-ui,"Malgun Gothic",sans-serif';
+  let left = Math.floor(rm.typed); const lines = [];
+  for(const l of rm.log){ if(left <= 0) break; const part = l.slice(0, left); left -= l.length; lines.push(...wrapLines(part, bw - 28)); }
+  const bh = 44 + lines.length*19; logBottom = y0 + bh;
+  ctx.fillStyle = 'rgba(5,12,10,0.82)'; ctx.fillRect(x0, y0, bw, bh);
+  ctx.strokeStyle = 'rgba(125,255,176,0.5)'; ctx.lineWidth = 1.5; ctx.strokeRect(x0, y0, bw, bh);
+  hudText(`▣ ${rm.title} — 기록 단말`, x0 + 14, y0 + 22, 13, '#7dffb0');
+  lines.forEach((l, i)=>hudText(l, x0 + 14, y0 + 44 + i*19, 13, '#d6f5e2', 'left', false));
+}
+// ---------- 지도 + 수첩 ----------
+function drawMapOverlay(){
+  ctx.fillStyle = 'rgba(2,6,12,0.97)'; ctx.fillRect(0,0,W,H);
+  const wide = W > H*1.15;
+  const mapS = wide ? Math.min(H*0.95, W*0.58) : Math.min(W*0.98, H*0.56);
+  const cx = wide ? mapS/2 + 20 : W/2, cy = wide ? H/2 : mapS/2 + 24;
+  const named = plats.filter(p=>!p.isRoof && (p.room || p.deck));
+  const maxR = Math.max(...named.map(p=>p.R0 + (p.room ? ROOM_H : 60)));
+  const m = mapS*0.47/maxR;
+  hudText('구조도', 24, 34, 18, '#6fd6ff');
+  if(!G.map){
+    hudText('구조도가 없다 — 관제실 단말에서 내려받을 것', cx, cy, 16, '#8a97ad', 'center');
+  } else {
+    // 붕괴 이전의 설계도: 이름 있는 시설만, 원래 자리에
+    ctx.save(); ctx.translate(cx, cy);
+    const P2 = (th, r)=>[Math.cos(th)*r*m, Math.sin(th)*r*m];
+    const dashLine = (th0, r0, th1, r1, col, w=1.5, dash=[5,6])=>{
+      ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash); ctx.beginPath();
+      const d = wrap(th1 - th0);
+      for(let i=0;i<=40;i++){ const u = i/40, [x,y] = P2(th0 + d*u, lerp(r0, r1, u)); i ? ctx.lineTo(x,y) : ctx.moveTo(x,y); }
+      ctx.stroke(); ctx.setLineDash([]);
+    };
+    // 블랙홀과 수집 링
+    ctx.fillStyle = '#000'; ctx.strokeStyle = '#ffb070'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0,0,HOR*m,0,TAU); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,176,112,0.25)'; ctx.beginPath(); ctx.arc(0,0,HOR*2.35*m,0,TAU); ctx.stroke();
+    // 링 통로
+    const ring = F.ring;
+    for(let i=0;i<ring.length;i++){ const a = ring[i], b = ring[(i+1)%ring.length];
+      dashLine(a.th0 - a.half, a.R0 + 40, b.th0 + b.half, b.R0 + 40, 'rgba(160,180,210,0.55)', 2); }
+    for(const [j, d] of F.spokes) dashLine(j.th0, j.R0 + 20, d.th0, d.R0 + 20, 'rgba(160,180,210,0.45)', 2, [3,6]);
+    // 수송관과 궤도 투척기 (블랙홀 곁을 지나는 경로)
+    const curve = (a, b, col)=>{ ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.setLineDash([2,5]); ctx.beginPath();
+      const d = wrap(b.th0 - a.th0), rmin = Math.min(a.R0, b.R0)*0.45;
+      for(let i=0;i<=50;i++){ const u = i/50, r = lerp(a.R0, b.R0, u) - Math.sin(Math.PI*u)*(lerp(a.R0, b.R0, 0.5) - rmin); const [x,y] = P2(a.th0 + d*u, r + 60); i ? ctx.lineTo(x,y) : ctx.moveTo(x,y); }
+      ctx.stroke(); ctx.setLineDash([]); };
+    curve(F.up, F.low, 'rgba(111,232,255,0.45)');
+    curve(F.emi, F.abs, 'rgba(255,207,122,0.45)');
+    // 시설
+    const names = new Map([[F.up,'상부 수송포트'],[F.ctl,'관제실'],[F.cab,'객실'],[F.emi,'축퇴로(방출기)'],[F.abs,'축퇴로(흡수기)'],
+      [F.sup,'보급소'],[F.bat,'축전실'],[F.low,'하부 수송포트'],[F.e1,'탈출 포트 (E1)'],[F.hang,'격납고 (E2)'],[F.e3,'의문의 플랫폼 (E3)']]);
+    for(const p of named){
+      const lost = p.doom || p.gone, h = p.room ? ROOM_H : 50;
+      const col = lost ? 'rgba(255,90,58,0.55)' : p.group==='A' && p.deck ? '#ffd35c' : p.group==='B' && p.room && p===F.hang ? '#ff9a5c' : p.group==='C' ? '#c9a0ff' : '#9fb0c8';
+      ctx.beginPath(); ctx.arc(0, 0, (p.R0 + h)*m, p.th0 - p.half, p.th0 + p.half); ctx.arc(0, 0, p.R0*m, p.th0 + p.half, p.th0 - p.half, true); ctx.closePath();
+      ctx.fillStyle = lost ? 'rgba(80,20,16,0.6)' : 'rgba(40,52,70,0.9)'; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
+      const r = (p.R0 + h)*m + (p.deck || p===F.hang ? 26 : 14), [lx, ly] = [Math.cos(p.th0)*r, Math.sin(p.th0)*r];
+      hudText((lost ? '✕ ' : '') + (names.get(p) || p.name || ''), lx, ly + 4, 11, lost ? '#ff7a64' : col, 'center');
+    }
+    if(G.know.lowport) for(const p of F.oddPlats){ const d = p.devs.find(d=>d.kind==='odd'); if(d && !d.taken && !p.gone){ const [x,y] = P2(p.th0, p.R0 + 30); hudText('?', x, y + 5, 14, '#d6a8ff', 'center'); } }
+    // 현재 위치: 발밑 구조물의 원래 자리 기준으로 환산
+    const ref = pl.ground || pl.lastPlat || F.up;
+    const [px, py] = P2(pl.th - (ref.thc - ref.th0), pl.r + (ref.R0 - ref.R));
+    ctx.fillStyle = Math.sin(gameT*8) > 0 ? '#7dffb0' : '#ffffff'; ctx.beginPath(); ctx.arc(px, py, 5, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+  // 수첩
+  const nx = wide ? mapS + 50 : 24, ny = wide ? 70 : mapS + 44;
+  const lh = wide ? 19 : 16;
+  hudText('수첩', nx, ny - 10, 18, '#ffe7a0');
+  const st = routeStatus();
+  const k = G.know, cn = (G.chE?1:0)+(G.chA?1:0);
+  const clear = cans.filter(c=>c.state==='gone' || c.state==='boom' || !inHangar(c)).length;
+  const routes = [
+    { key:'e1', name:'① 탈출 포트 → 콜로니', show: k.upport || k.supply, items:[
+      [G.mat, '보급소에서 수리 자재 확보', k.upport || k.supply],
+      [G.batt, '축전실에서 예비 배터리 확보', k.upport || k.supply || k.battery],
+      [cn===2, `축퇴로 방출기·흡수기에서 충전 (${cn}/2)`, k.emitter || k.absorber || k.supply],
+      [G.gateFixed, '탈출 포트 게이트 수리', k.upport],
+      [false, '탈출 포트 탑승', k.upport]] },
+    { key:'e2', name:'② 격납고 수송선', show: k.upport || k.control || k.hangar, items:[
+      [clear===cans.length, `격납고 인화성 용기 치우기 (${clear}/${cans.length})`, k.control || k.hangar],
+      [G.codeKnown, G.codeKnown ? `보관함 비밀번호: ${G.code}` : '보관함 비밀번호 알아내기', k.control],
+      [G.card, '관제실 보관함에서 카드키 획득', k.control || k.hangar],
+      [false, '수송선 시동', k.hangar || k.control]] },
+    { key:'e3', name:'③ ???', show: k.lowport || G.odd > 0 || k.upport, items:[
+      [G.odd===3, `의문의 장치 모으기 (${G.odd}/3)`, k.lowport || G.odd > 0],
+      [false, '외곽 플랫폼의 수신기로 가져가기', k.lowport || k.upport]] },
+  ];
+  let y = ny + 16;
+  for(const r of routes){
+    const lost = st[r.key];
+    hudText(r.show ? r.name : '???', nx, y, 15, lost ? '#ff6a5a' : '#ffffff'); if(lost && r.show) hudText('✕ 불가능', nx + 230, y, 13, '#ff6a5a');
+    y += lh + 3;
+    if(r.show) for(const it of r.items){ hudText(`${it[0] ? '☑' : '☐'} ${it[2] ? it[1] : '???'}`, nx + 12, y, 13, it[0] ? '#7dffb0' : '#c9cfdb', 'left', false); y += lh; }
+    y += lh*0.5;
+  }
+  hudText('M / 클릭으로 닫기 (보는 동안 일시정지)', wide ? nx : W - 20, wide ? y + 6 : H - 16, 12, '#8a97ad', wide ? 'left' : 'right', false);
+}
+function drawKeypad(){
+  ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(0,0,W,H);
+  hudText('관제실 보관함', W/2, H/2 - 140, 20, '#ffd35c', 'center');
+  ctx.fillStyle = '#0b1118'; ctx.fillRect(W/2 - 100, H/2 - 120, 200, 46); ctx.strokeStyle = '#6fd6ff'; ctx.strokeRect(W/2 - 100, H/2 - 120, 200, 46);
+  hudText((kp + '____').slice(0, 4).split('').join(' '), W/2, H/2 - 88, 26, '#7dffb0', 'center');
+  for(const b of keypadLayout()){
+    ctx.fillStyle = '#1e2733'; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.strokeStyle = '#4a5a70'; ctx.strokeRect(b.x, b.y, b.w, b.h);
+    hudText(b.k, b.x + b.w/2, b.y + b.h/2 + 8, 22, '#ffffff', 'center');
+  }
+  hudText('숫자 키 입력 · Enter 확인 · Esc 닫기', W/2, H/2 + 230, 13, '#8a97ad', 'center', false);
+}
+function drawTitle(){
+  ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0,0,W,H);
+  hudText('특이점 탈출', W/2, H*0.28, Math.min(64, W/9), '#ffffff', 'center');
+  hudText('SINGULARITY ASCENT', W/2, H*0.28 + 34, 16, '#ffb070', 'center');
+  const lines = ['망가진 블랙홀 발전 구조물의 동면 포트에서 눈을 떴다.',
+    '모든 발판이 천천히 가라앉고 있다. 지평선에 닿는 순간 끝이다.',
+    '기록과 수첩에서 단서를 모아 세 가지 탈출 수단 중 하나를 완성하라.',
+    '목숨은 하나, 세이브 없음.'];
+  lines.forEach((l,i)=>hudText(l, W/2, H*0.43 + i*26, 15, i===3 ? '#ff8a6a' : '#dfe6ff', 'center', false));
+  hudText('← → 이동 · Space 점프 · E 상호작용 · M 지도·수첩', W/2, H*0.43 + 122, 15, '#9fb6ff', 'center');
+  const n = Object.keys(escapesDone).length;
+  if(n) hudText(`지금까지 찾은 탈출 수단 ${n} / 3`, W/2, H*0.43 + 150, 14, '#ffd35c', 'center');
+  const a = 0.5 + 0.5*Math.sin(gameT*3);
+  hudText('Space / Enter / 클릭으로 시작', W/2, H*0.8, 20, `rgba(255,255,255,${0.4+0.6*a})`, 'center');
+}
+function drawClear(){
+  const a = clamp((esc.t - esc.end)/1, 0, 1);
+  ctx.fillStyle = `rgba(0,0,0,${0.55*a})`; ctx.fillRect(0,0,W,H);
+  ctx.globalAlpha = a;
+  hudText('탈출 성공!', W/2, H*0.34, Math.min(60, W/9), '#ffffff', 'center');
+  hudText(ESC_NAME[esc.kind], W/2, H*0.34 + 48, 22, esc.kind==='e3' ? '#d6a8ff' : '#7dffb0', 'center');
+  if(esc.kind==='e3') hudText('…그들은 누구였을까. 왜 나와 똑같이 생겼을까.', W/2, H*0.34 + 78, 15, '#c9b8e8', 'center', false);
+  hudText(`클리어 시간  ${fmt(runTime)}`, W/2, H*0.34 + 110, 20, '#ffd35c', 'center');
+  const n = Object.keys(escapesDone).length;
+  hudText(`찾은 탈출 수단 ${n} / 3` + (n < 3 ? ' — 다른 길도 있다' : ' — 전부 찾았다!'), W/2, H*0.34 + 140, 16, '#dfe6ff', 'center');
+  if(esc.t > esc.end + 1.5) hudText('Space / Enter / 클릭으로 다시 하기', W/2, H*0.74, 18, '#9fb6ff', 'center');
+  ctx.globalAlpha = 1;
+}
+function drawOver(){
+  const a = clamp(overT/0.8, 0, 1);
+  ctx.fillStyle = `rgba(20,0,0,${0.6*a})`; ctx.fillRect(0,0,W,H);
+  ctx.globalAlpha = a;
+  hudText('게임 오버', W/2, H*0.38, Math.min(60, W/9), '#ff6a5a', 'center');
+  hudText(overMsg, W/2, H*0.38 + 46, 18, '#ffd0c8', 'center');
+  hudText(`생존 시간  ${fmt(runTime)}`, W/2, H*0.38 + 80, 16, '#dfe6ff', 'center');
+  if(overT > 1) hudText('Space / Enter / 클릭으로 처음부터', W/2, H*0.7, 18, '#9fb6ff', 'center');
+  ctx.globalAlpha = 1;
+}
+
+function render(){
+  drawStars();
+  const sx = (Math.random()-0.5)*shakeAmt, sy = (Math.random()-0.5)*shakeAmt;
+  applyCam(sx, sy);
+  drawOrbits();
+  drawHoleBack();
+  drawRing();
+  drawDebris();
+  for(const p of plats) drawPlat(p);
+  drawCans();
+  drawEscape();
+  drawTubeCapsule();
+  drawPlayer();
+  drawParts();
+  drawHoleFront();
+  drawHUD();
+}
+
+let last = performance.now(), acc = 0;
+function frame(now){
+  const dt = Math.min(0.05, (now - last)/1000); last = now; acc += dt;
+  while(acc >= STEP){ update(STEP); acc -= STEP; }
+  render();
+  requestAnimationFrame(frame);
+}
+snapCam();
+requestAnimationFrame(frame);
+// 디버그용 훅 (게임 진행에는 영향 없음)
+window.__game = { plats, F, pl, get G(){return G;}, get cans(){return cans;}, get state(){return state;}, set state(v){state=v;}, get clock(){return clock;}, set clock(v){clock=v;}, snapCam, update, interact, resetGame, get mapOpen(){return mapOpen;}, set mapOpen(v){mapOpen=v;} };
+</script>
+</body>
+</html>
