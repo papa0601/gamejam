@@ -10,7 +10,7 @@ const FULL: float = 2420.0
 
 const HOLE: float = 1750.0
 ## 마지막 발판부터는 펜로즈가 궤도 밖까지 쏘아 올린다(블랙홀에 가까울수록 더)
-const BIG_LIFT: float = 1000.0
+const BIG_LIFT: Array[float] = [650.0, 1000.0]
 const PULL: float = 340.0
 const MAX_FALL: float = 480.0
 const THRUST: float = 620.0
@@ -27,6 +27,9 @@ const REST_CHARGE: float = 0.7
 const SPREAD: Array[float] = [-62.0, 46.0]
 const HEIGHTS: Array[float] = [2640.0, 6400.0]
 const SPACING: Array[float] = [470.0, 620.0]
+## 발판이 있는 하늘의 양 끝을 이만큼(도) 넘으면 안쪽으로 밀려 온다
+const EDGE: float = 6.0
+const EDGE_PUSH: float = 1500.0
 const CLEAR: float = 420.0
 const CELL_EVERY: int = 3
 ## 출구 빛기둥 아래에 엇갈리게 놓는 디딤 발판 [안쪽으로, 옆으로]
@@ -42,12 +45,25 @@ const EXITS: Array[Dictionary] = [
 
 ## 추격을 끝내고 마지막 발판(FORK)에 닿아야 하늘이 열린다
 static var open: bool = false
+## 하늘로 솟아오르는 중. 처음 발판을 밟거나 총을 쓸 때까지는 평소 걸음 빠르기로만 옆으로 움직인다
+static var entering: bool = false
+static var middle_angle: float = 0.0
 ## 네 출구까지 발판이 끊기지 않는 배치만 골랐다(가장 먼 한 걸음이 700쯤)
 static var sky_seed: int = 120
 
 
 static func amount(radius: float) -> float:
 	return clampf((radius - FLOOR) / (FULL - FLOOR), 0.0, 1.0) if open else 0.0
+
+
+## 하늘의 옆 끝을 벗어나면 안쪽으로 미는 방향(안쪽이면 0)
+static func edge_push(angle: float) -> float:
+	var off: float = rad_to_deg(Easing.wrap_angle(angle - middle_angle))
+	if off > SPREAD[1] + EDGE:
+		return -1.0
+	if off < SPREAD[0] - EDGE:
+		return 1.0
+	return 0.0
 
 
 static func inside(radius: float) -> bool:
@@ -58,6 +74,7 @@ static func inside(radius: float) -> bool:
 static func scatter(port_angle: float) -> Array[Dictionary]:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = sky_seed
+	middle_angle = port_angle
 	var taken: Array[Vector2] = [_at(port_angle, 2475.0)]
 	var out: Array[Dictionary] = []
 	for gate in EXITS:

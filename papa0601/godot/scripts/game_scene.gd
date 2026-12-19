@@ -418,7 +418,7 @@ func simulate() -> void:
 	if ending.done or impact.holds(PolarPhysics.STEP):
 		return
 	var dt: float = PolarPhysics.STEP * booster.time_scale * opening.time_scale
-	Flight.open = opening.checkpoint.name in [Flight.FORK, Flight.PORT]
+	_step_flight()
 	ending.step(PolarPhysics.STEP, player)
 	if player.alive:
 		hole.step(dt, player, opening.checkpoint)
@@ -464,6 +464,20 @@ func simulate() -> void:
 	view["close"] = float(view["close"]) + (float(int(running)) - float(view["close"])) * (1.0 - exp(-CLOSE_FOLLOW * PolarPhysics.STEP))
 	if player.alive:
 		view["radius"] = float(view["radius"]) + (player.radius - float(view["radius"])) * (1.0 - exp(-ZOOM_FOLLOW * PolarPhysics.STEP))
+
+
+## 추격 → 비행: 마지막 펜로즈로 궤도 밖에 나가는 순간 넘어간다. 발판을 밟을 필요는 없다
+func _step_flight() -> void:
+	var at: String = opening.checkpoint.name
+	Flight.open = at in [Flight.FORK, Flight.PORT]
+	if at == Flight.FORK:
+		Flight.entering = true
+		if player.alive and not player.grounded and player.radius > Flight.FLOOR:
+			opening.move_on(fork)
+			captions.arrive(fork)
+			logs.hear(fork)
+	elif player.grounded or gun.target != null:
+		Flight.entering = false
 
 
 func _puff() -> void:
@@ -629,6 +643,7 @@ func back_to_fork() -> void:
 
 
 func restart(fade_color: Variant = null) -> void:
+	Flight.entering = false
 	var st: Dictionary = opening.get_start()
 	hole.restart(opening.checkpoint)
 	landed_on = null
@@ -639,6 +654,10 @@ func restart(fade_color: Variant = null) -> void:
 	boost_fx.reset()
 	quake.reset()
 	gun.reset()
+	# 쓰러진 뒤에는 중력건을 가득 채워 돌려준다
+	if opening.pickup.state == "done":
+		gun.energy = 1.0
+		gun.shown = 1.0
 	wave.reset()
 	orbits.reset()
 	junk.reset()

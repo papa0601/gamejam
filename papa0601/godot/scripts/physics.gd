@@ -100,9 +100,12 @@ static func _control(body: Variant, dt: float, gravity: float, input_state: Dict
 	var accel: float = (OVERSPEED_DECEL if overspeed else RUN_ACCEL) * (1.0 if body.grounded else AIR_CONTROL)
 	var gliding: bool = body.glide != null
 	var sky: float = Flight.amount(center_radius(body))
-	var flying: bool = sky > 0.0 and not body.grounded
+	var flying: bool = sky > 0.0 and not body.grounded and not Flight.entering
 	var coasting: bool = gliding or (body.flung and (direction == 0.0 or overspeed))
-	if flying and not gliding:
+	var push: float = Flight.edge_push(body.angle_around) if flying else 0.0
+	if flying and not gliding and push != 0.0:
+		body.speed_around = approach(body.speed_around, push * RUN_SPEED, Flight.EDGE_PUSH * dt)
+	elif flying and not gliding:
 		if direction != 0.0 and body.speed_around * direction < Flight.SIDE_SPEED:
 			body.speed_around += direction * (Flight.BRAKE if body.speed_around * direction < 0.0 else Flight.THRUST) * dt
 	elif not coasting:

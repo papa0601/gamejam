@@ -122,12 +122,16 @@ func step(dt: float, player: Player) -> bool:
 			climbed = true
 		var cp_idx: int = rings.platforms.find(checkpoint)
 		if platform.weight != "light" and not platform.stone and p_idx > cp_idx:
-			checkpoint = platform
-			learned = true
-			for passed_p in get_passed():
-				passed_p.collapse()
-			reveal()
+			move_on(platform)
 	return carried
+
+
+func move_on(platform: GamePlatform) -> void:
+	checkpoint = platform
+	learned = true
+	for passed_p in get_passed():
+		passed_p.collapse()
+	reveal()
 
 
 func _wake(player: Player) -> void:

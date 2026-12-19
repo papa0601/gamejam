@@ -101,9 +101,20 @@ func step(player: Player) -> void:
 		var around: float = Easing.wrap_angle(float(at["angle"]) - player.angle_around) * float(at["radius"])
 		if sqrt(around * around + pow(float(at["radius"]) - player.center_radius, 2.0)) > REACH:
 			continue
-		item["found"] = true
-		say(item["data"])
-		scene.sound.play_tone("triangle", 0.3, 520.0, 500.0, 0.06)
+		_find(item)
+
+
+## 단말에 닿지 않아도 들리는 기록
+func hear(floor_p: GamePlatform) -> void:
+	for item in logs:
+		if item["floor"] == floor_p and not item["found"]:
+			_find(item)
+
+
+func _find(item: Dictionary) -> void:
+	item["found"] = true
+	say(item["data"])
+	scene.sound.play_tone("triangle", 0.3, 520.0, 500.0, 0.06)
 
 
 func draw_logs(dt: float, time_v: float) -> void:
