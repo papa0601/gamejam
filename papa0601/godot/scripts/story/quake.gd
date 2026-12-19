@@ -55,6 +55,7 @@ func play(boost: Dictionary, player: Player) -> void:
 	var apex: float = float(boost.get("apex", 0.0))
 	if boost["kind"] != "penrose" or float(boost["power"]) < LEAST_POWER or apex < LEAST_APEX:
 		return
+	scene.logs.air(LogData.LAST_HARVEST if Flight.open else LogData.FIRST_HARVEST)
 	strength = float(boost["power"]) * clampf(apex / FULL_APEX, 0.35, 1.0)
 	# 물결은 블랙홀 가장자리에서 떠난다. 멀면 화면 바로 아래에서 시작해 펜로즈와 이어져 보이게 한다
 	var zoom: float = float(scene.view["zoom"])

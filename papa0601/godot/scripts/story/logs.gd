@@ -15,6 +15,8 @@ var logs: Array[Dictionary] = []
 var who_label: Label
 var line_label: Label
 var left: float = 0.0
+var waiting: Array[Dictionary] = []
+var aired: Dictionary = {}
 var length: float = 0.0
 
 
@@ -54,8 +56,30 @@ func _make_text(parent: Node, cy: float, size: int, font: Font, color: int) -> L
 
 func begin() -> void:
 	left = 0.0
+	waiting.clear()
+	aired.clear()
 	for item in logs:
 		item["found"] = false
+
+
+## 앞의 글이 남아 있으면 끝나고 이어서 띄운다
+func say(entry: Dictionary) -> void:
+	if left > 0.0:
+		waiting.append(entry)
+		return
+	who_label.text = "[ %s ]" % entry["who"]
+	line_label.text = String(entry["line"])
+	length = LINGER + PER_LETTER * float(line_label.text.length())
+	left = length
+	scene.sound.play_tone("square", 0.07, 880.0, 880.0, 0.04)
+
+
+## 관제 방송은 한 판에 한 번만
+func air(entry: Dictionary) -> void:
+	if aired.has(entry["line"]):
+		return
+	aired[entry["line"]] = true
+	say(entry)
 
 
 var found: int:
@@ -78,11 +102,7 @@ func step(player: Player) -> void:
 		if sqrt(around * around + pow(float(at["radius"]) - player.center_radius, 2.0)) > REACH:
 			continue
 		item["found"] = true
-		who_label.text = "[ %s ]" % item["data"]["who"]
-		line_label.text = String(item["data"]["line"])
-		length = LINGER + PER_LETTER * float(line_label.text.length())
-		left = length
-		scene.sound.play_tone("square", 0.07, 880.0, 880.0, 0.04)
+		say(item["data"])
 		scene.sound.play_tone("triangle", 0.3, 520.0, 500.0, 0.06)
 
 
@@ -104,6 +124,8 @@ func draw_logs(dt: float, time_v: float) -> void:
 		glow.modulate.a = 0.45 + 0.3 * blink
 
 	left = maxf(0.0, left - dt)
+	if left == 0.0 and not waiting.is_empty():
+		say(waiting.pop_front())
 	var alpha: float = minf(1.0, minf(left / FADE, (length - left) / FADE)) if left > 0.0 else 0.0
 	for lbl in [who_label, line_label]:
 		lbl.modulate.a = alpha

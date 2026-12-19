@@ -25,25 +25,25 @@ const GRAB_COST: float = 0.3
 const REST_CHARGE: float = 0.7
 
 const SPREAD: Array[float] = [-62.0, 46.0]
-const HEIGHTS: Array[float] = [2640.0, 5300.0]
+const HEIGHTS: Array[float] = [2640.0, 6400.0]
 const SPACING: Array[float] = [470.0, 620.0]
 const CLEAR: float = 420.0
 const CELL_EVERY: int = 3
 ## 출구 빛기둥 아래에 엇갈리게 놓는 디딤 발판 [안쪽으로, 옆으로]
-const STAIRS: Array[Array] = [[480.0, 230.0], [1000.0, -260.0], [1540.0, 200.0]]
+const STAIRS: Array[Array] = [[480.0, 230.0], [1000.0, -260.0], [1540.0, 200.0], [2100.0, -230.0]]
 
 ## turn = 비행 시작 발판에서 잰 각도(도)
 const EXITS: Array[Dictionary] = [
-	{"name": "exitHome", "turn": 7.0, "radius": 5500.0},
-	{"name": "exitAhead", "turn": 38.0, "radius": 4800.0},
-	{"name": "exitBehind", "turn": -27.0, "radius": 4800.0},
-	{"name": "exitFar", "turn": -55.0, "radius": 5200.0},
+	{"name": "exitHome", "turn": 7.0, "radius": 6600.0},
+	{"name": "exitAhead", "turn": 38.0, "radius": 5700.0},
+	{"name": "exitBehind", "turn": -27.0, "radius": 5700.0},
+	{"name": "exitFar", "turn": -55.0, "radius": 6200.0},
 ]
 
 ## 추격을 끝내고 마지막 발판(FORK)에 닿아야 하늘이 열린다
 static var open: bool = false
-## 네 출구까지 발판이 끊기지 않는 배치만 골랐다(가장 먼 한 걸음이 680쯤)
-static var sky_seed: int = 128
+## 네 출구까지 발판이 끊기지 않는 배치만 골랐다(가장 먼 한 걸음이 700쯤)
+static var sky_seed: int = 120
 
 
 static func amount(radius: float) -> float:

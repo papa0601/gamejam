@@ -102,6 +102,7 @@ func _begin() -> void:
 	swell_to = float(platform.home["radius"]) - float(stage["head_start"])
 	scene.shake_camera(ChaseTuning.WARN_TIME, 0.0015)
 	scene.sound.play_alarm(ChaseTuning.WARN_TIME)
+	scene.logs.air(LogData.CHASE)
 
 
 func _swell() -> void:

@@ -9,7 +9,7 @@ const VIEWS: Array[Dictionary] = [
 	{"radius": 1500.0, "zoom": 0.52, "hole_y": 990.0},
 	{"radius": 2300.0, "zoom": 0.52, "hole_y": 1406.0},
 	{"radius": 2750.0, "zoom": 0.45, "hole_y": 1517.5},
-	{"radius": 7000.0, "zoom": 0.45, "hole_y": 3430.0},
+	{"radius": 8000.0, "zoom": 0.45, "hole_y": 3880.0},
 ]
 
 static func view_at(radius: float) -> Dictionary:

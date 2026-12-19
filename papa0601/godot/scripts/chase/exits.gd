@@ -81,6 +81,9 @@ func draw_exits(time_v: float, zoom: float, checkpoint: GamePlatform, project: C
 		var sy: float = float(spot["y"])
 		var x: float = clampf(sx, MARGIN_X, w - MARGIN_X)
 		var y: float = clampf(sy, MARGIN_Y, h - MARGIN_Y)
+		# 오른쪽 아래는 작은 지도 자리
+		if x > w - 180.0:
+			y = minf(y, h - 160.0)
 		# 같은 구석에 몰린 이름은 아래로(아래쪽 구석이면 위로) 비켜 쓴다
 		for other in placed:
 			if absf(other.x - x) < 110.0 and absf(other.y - y) < 26.0:

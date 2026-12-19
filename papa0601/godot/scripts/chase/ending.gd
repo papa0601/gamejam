@@ -47,9 +47,9 @@ func _init(game_scene: Node, ui_parent: Node, rings_ref: Rings) -> void:
 
 	title_label = _make_text(ui_parent, -120.0, 44, 0xf4f8ff)
 	name_label = _make_text(ui_parent, -62.0, 24, 0xffffff)
-	story_label = _make_text(ui_parent, 6.0, 19, 0xdfe6f5)
-	record_label = _make_text(ui_parent, 84.0, 18, 0xa9d4ff)
-	keys_label = _make_text(ui_parent, 134.0, 15, 0x8a92aa)
+	story_label = _make_text(ui_parent, 14.0, 19, 0xdfe6f5)
+	record_label = _make_text(ui_parent, 96.0, 18, 0xa9d4ff)
+	keys_label = _make_text(ui_parent, 142.0, 15, 0x8a92aa)
 	text_parts = [title_label, name_label, story_label, record_label, keys_label]
 	begin()
 
@@ -105,7 +105,8 @@ func finish(ending: Dictionary) -> void:
 	title_label.text = "탈출 성공"
 	name_label.text = String(ending["name"])
 	name_label.add_theme_color_override("font_color", Easing.hex_color(int(ending["color"])))
-	story_label.text = String(ending["lines"])
+	# 관측실의 기록을 찾았으면 결말에 한 줄이 더 붙는다
+	story_label.text = String(ending["lines"]) + ("\n" + String(ending["record"]) if scene.lab.found else "")
 	record_label.text = "%s   ·   빨려 들어간 횟수 %d   ·   통신 기록 %d/%d   ·   결말 %d/%d" % [
 		clock_text(time_elapsed), deaths, scene.logs.found, scene.logs.logs.size(), seen.size(), EndingsData.ENDINGS.size()
 	]

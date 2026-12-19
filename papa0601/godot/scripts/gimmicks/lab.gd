@@ -7,7 +7,7 @@ const RECORD_X: float = 70.0
 const RECORD_UP: float = 46.0
 const NEEDED: int = 3
 const OPENED_CAP: Dictionary = {"name": "숨은 신호", "line": "위쪽에 지도에 없는 길이 나타났습니다", "color": 0xffc46b}
-const FOUND_CAP: Dictionary = {"name": "관측 기록 원본", "line": "끄지 못한 실험의 기록입니다. 아무도 읽지 않았습니다", "color": 0xffc46b}
+const FOUND_CAP: Dictionary = {"name": "관측 기록 원본", "line": "내가 올린 경고다. 보고서에는 ‘설비 노후화’로 고쳐져 있다", "color": 0xffc46b}
 
 var scene: Node
 var floor_p: GamePlatform

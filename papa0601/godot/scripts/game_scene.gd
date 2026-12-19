@@ -65,6 +65,7 @@ var exits: Exits
 var radar: Radar
 var quake: Quake
 var logs: Logs
+var wake_alarm: WakeAlarm
 var ending: Ending
 var title: TitleScreen
 
@@ -252,6 +253,7 @@ func _ready() -> void:
 	warning = Warning.new(self, self, self)
 	captions = Captions.new(assets, self)
 	logs.add_labels(self)
+	wake_alarm = WakeAlarm.new(self, self)
 
 	# 12. Player
 	player = Player.new()
@@ -396,6 +398,7 @@ func _process(delta: float) -> void:
 	cells.draw_cells(clock, float(view["zoom"]))
 	lab.draw_lab(clock, float(view["zoom"]))
 	logs.draw_logs(delta, clock)
+	wake_alarm.draw_alarm(delta, opening.waking != null and not title.shown)
 	quake.draw_quake(delta, player, project_cb)
 	wave.draw_wave(player, view, hole.size, project_cb)
 	shelters.draw_shelters(delta, player, float(view["zoom"]), project_cb)

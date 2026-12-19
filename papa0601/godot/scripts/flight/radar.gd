@@ -4,7 +4,7 @@ extends RefCounted
 
 const CENTER: Vector2 = Vector2(884.0, 464.0)
 const SIZE: float = 52.0
-const FAR: float = 5900.0
+const FAR: float = 7000.0
 
 var scene: Node
 var lines: Graphics2D
