@@ -1,0 +1,4 @@
+mass_class,display_name,platform_mass,min_jump_efficiency,beam_range_multiplier,platform_reaction,player_reaction,owner_bot
+light,경량,0.65,0.68,1.35,85,15,physics/gravgun
+medium,중량,2.6,0.68,1.0,50,50,physics/gravgun
+heavy,고중량·쉘터,14,0.68,1.0,10,90,physics/gravgun

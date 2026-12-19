@@ -1,0 +1,9 @@
+.godot/
+/android/
+*.import
+!assets/*.import
+!assets/**/*.import
+!data/*.import
+
+# 라이선스상 공개 저장소에 올릴 수 없는 빔 에셋 사본 (오너 결정, 2026-12-19)
+/assets/vfx/pixel_beam/

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="PlatformTypeDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/platform_type_def.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+type_id = &"shelter"
+display_name = "키 제한 쉘터"
+mass_class = &"heavy"
+mass = 14.0
+default_width = 168.0
+height = 14.0
+infall_drift = 5.0
+gimmick = 1
+shelter_clearance = 19.0
+roof_thickness = 14.0
+theme_note = "발전소 정비 튜브, 장갑 보호 쉘터. 스폰 시 clearance 13~25 논리 px"
+art_sheet_id = &"shelter_tiles"
+art_anim_id = &"shelter_assembly"

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="PhysicsTuning" format=3]
+
+[ext_resource type="Script" path="res://scripts/physics/physics_tuning.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+orbit_speed_scale = 3.0
+density_scale = 0.3675
+platform_variant_chance = 0.35
+fill_count_lower = 18
+fill_count_middle = 22
+fill_count_upper = 24
+fill_count_lower_r_max = 1672.8
+fill_count_middle_r_max = 2572.8
+fill_cap_share = 0.8
+dive_shaft_count = 3
+dive_shaft_width_deg = 9.0
+dive_shaft_offset_deg = 12.0
+dive_shaft_r_max = 2722.8
+outer_spawn_above_player = 900.0
+outer_spawn_view_margin = 64.0
+outer_spawn_span = 1600.0
+climb_wait_slack = 0.35
+climb_max_shift = 2.5
+swallow_initial_speed = 40.0
+swallow_accel = 420.0

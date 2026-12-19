@@ -1,0 +1,5 @@
+credit_id,asset_dir,text,source,note
+astronaut,res://assets/imported/character_astronaut,Astronaut character art by Njuk.Wedang (Godofnjuk),https://godofnjuk.itch.io/pixel-art-astronaut,Astronaut Pixel Art Character Pack v1.2. 동봉 안내상 크레딧은 선택이지만 표기한다. 공개 저장소 재배포 권한은 미확인(tina/assets/character_astronaut/MANIFEST.md). idle_charge·idle_land 전용 포즈와 masks·layers는 이 팩을 바탕으로 팀(pixel-artist)이 만든 파생물
+papa0601,res://assets/imported/papa0601,"Platform, debris, background and effect pixel art by papa0601",papa0601/public/assets,팀원 papa0601 프로토타입 B 에셋 사본(tina/assets/imported/papa0601/MANIFEST.md)
+shelter,res://assets/imported/shelter,Shelter pixel art by the Horizon Leap team,tina/assets/shelter,팀 pixel-artist 직접 제작(tina/assets/shelter/MANIFEST.md)
+penrose_light_debris,res://assets/imported/penrose_light_debris,Light debris pixel art by the Horizon Leap team (palette after papa0601),tina/assets/penrose_light_debris,팀 pixel-artist 직접 제작. papa0601 debris.png 경량 0–3번 색 참고(tina/assets/penrose_light_debris/MANIFEST.md)

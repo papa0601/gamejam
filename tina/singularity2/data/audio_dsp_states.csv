@@ -1,0 +1,9 @@
+state_id,hpf_strong,hpf_extreme,lpf_strong,lpf_extreme,q_strong,q_extreme,duck_strong,duck_extreme,wet_strong,wet_extreme,dry_strong,dry_extreme,note
+base,20,20,22000,22000,0.85,0.85,0.5,0.5,0.03,0.03,1.0,1.0,에르고스피어 r < R_ERGO (고도 기본값)
+outer,420,640,9000,6200,0.85,0.85,-3.8,-5.0,0.18,0.18,0.88,0.88,상층 외곽 r → R_TARGET (고도 비례 pow(t; outer_exponent))
+l4,,,,,1.75,2.6,,,,,,,θ > +35° max(Q)
+l5,,,3200,1900,,,,,0.34,0.34,0.76,0.76,θ < -35° min(LPF) max(wet)
+l3,55,55,340,230,1.65,2.4,-6.2,-8.0,0.68,0.68,0.44,0.44,|θ| > 98° min(LPF) max(wet)
+shelter,,,780,520,1.85,2.6,-3.2,-4.5,0.24,0.24,0.78,0.78,쉘터 안 / 점프 차징 (빠른 보간)
+fall,,,440,280,2.2,2.2,-4.8,-6.5,0.56,0.56,0.45,0.45,고속 추락 fall_ratio > fall_ratio_start
+dive,,,380,240,2.4,3.2,-4.2,-6.0,0.62,0.62,0.42,0.42,블랙홀 초근접 dive_charge 비례 최우선

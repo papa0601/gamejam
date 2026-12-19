@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="BeamSettings" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/beam_settings.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+base_range = 520.0
+light_range_multiplier = 1.35
+sticky_lock_time = 0.14
+tether_break_multiplier = 1.25
+ground_recoil_percent = 0.0
+ground_light_accel = 840.0
+ground_medium_accel = 500.0
+ground_heavy_accel = 210.0
+ground_light_steer_gain = 3.2
+ground_steer_gain = 2.0
+ground_steer_clamp = 150.0
+ground_fusion_pull = 260.0
+aim_min_projection = 40.0
+orbit_brake_rate = 6.5
+catch_brake_rate = 18.0
+energy_min_to_fire = 1.0
