@@ -5,7 +5,8 @@ extends RefCounted
 const LINE: int = 0x8fa3d0
 const TRAIL: int = 0xa9d4ff
 const TRAIL_LONG: float = 300.0
-const NEAR: float = 1900.0
+## 발판마다 제 궤도를 앞뒤로 옅게 잇는다
+const PATH_LONG: float = 620.0
 ## 주인공에게 이만큼 가까우면 보이는 앞에서 사라지지 않게 넘기기를 미룬다
 const IN_SIGHT: float = 2300.0
 
@@ -41,21 +42,14 @@ func draw_orbits(on: bool) -> void:
 	lines.clear()
 	if not on:
 		return
-	var mine: float = float(scene.view["radius"])
-	var middle: float = float(scene.view["angle"])
-	for lane in Flight.lanes:
-		var r: float = float(lane["radius"])
-		var far: float = absf(r - mine) / NEAR
-		if far >= 1.0:
-			continue
-		lines.line_style(3.0, LINE, 0.2 * (1.0 - far))
-		_arc(r - 8.0, middle - 2300.0 / r, middle + 2300.0 / r, 24)
 	for platform in riders:
 		if platform.radius == INF or platform.collapsing > 0.0 or not scene.sees(platform.angle, platform.radius):
 			continue
 		var r: float = platform.radius - 8.0
 		var back: float = -signf(platform.turn_rate)
 		var tail: float = platform.angle + back * platform.length * 0.5 / r
+		lines.line_style(2.5, LINE, 0.15)
+		_arc(r, platform.angle - PATH_LONG / r, platform.angle + PATH_LONG / r, 8)
 		for i in range(3):
 			var part: float = back * TRAIL_LONG / 3.0 / r
 			lines.line_style(5.0 - float(i), TRAIL, 0.42 - 0.13 * float(i))

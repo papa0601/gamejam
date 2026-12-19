@@ -40,12 +40,15 @@ const SPREAD: Array[float] = [-46.0, 34.0]
 const LANES: int = 24
 const LANE_FROM: float = 2800.0
 const LANE_GAP: float = 500.0
-const LANE_SPACING: float = 1000.0
-const LANE_WOBBLE: float = 40.0
+## 고리 사이를 넓고 좁게(비율), 같은 고리의 발판도 서로 다른 높이로(이웃 고리까지 거리의 비율)
+const LANE_UNEVEN: Array[float] = [0.75, 1.3]
+const LANE_SWAY: Array[float] = [0.05, 0.3]
+## 제자리에 있는 출구와는 이만큼 높이를 띄운다
+const GATE_CLEAR: float = 130.0
+const LANE_SPACING: float = 930.0
 const LANE_MARGIN: float = 1300.0
 const ORBIT_SPEED: float = 190.0
 const REST_LANES: Array[int] = [5, 11, 17]
-const SKY_SEED: int = 53
 ## 발판이 있는 하늘의 양 끝을 이만큼(도) 넘으면 안쪽으로 밀려 온다
 const EDGE: float = 6.0
 const EDGE_PUSH: float = 1500.0
@@ -71,6 +74,7 @@ static var middle_angle: float = 0.0
 ## 공전 고리들 [{radius, from, wide, speed}]
 static var lanes: Array[Dictionary] = []
 ## 이번에 밟은 가장 높은 곳. 블랙홀이 그 아래로 따라온다
+static var sky_seed: int = 2
 static var top: float = 0.0
 ## 블랙홀 바로 위를 도는 파편 띠가 있는가(비행 구간에서만)
 static var belt: bool = false
@@ -103,12 +107,15 @@ static func inside(radius: float) -> bool:
 ## 고리 사이와 발판 사이가 일정해서, 서로 다른 빠르기로 돌아도 바로 위 고리에는 늘 닿을 발판이 있다.
 static func scatter(port_angle: float) -> Array[Dictionary]:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = SKY_SEED
+	rng.seed = sky_seed
 	middle_angle = port_angle
 	lanes.clear()
 	var out: Array[Dictionary] = []
+	var heights: Array[float] = _lane_heights(rng)
 	for k in range(LANES):
-		var lane_r: float = LANE_FROM + LANE_GAP * float(k)
+		var lane_r: float = heights[k]
+		var room_up: float = (heights[k + 1] if k + 1 < LANES else lane_r + LANE_GAP) - lane_r
+		var room_down: float = lane_r - (heights[k - 1] if k > 0 else lane_r - LANE_GAP * 0.6)
 		var from_a: float = port_angle + deg_to_rad(SPREAD[0] - EDGE) - LANE_MARGIN / lane_r
 		var wide: float = deg_to_rad(SPREAD[1] - SPREAD[0] + EDGE * 2.0) + LANE_MARGIN * 2.0 / lane_r
 		var count: int = int(round(wide * lane_r / LANE_SPACING))
@@ -124,7 +131,10 @@ static func scatter(port_angle: float) -> Array[Dictionary]:
 					slot += 1
 				rests_at[slot] = e
 		for i in range(count):
-			var radius: float = lane_r + rng.randf_range(-LANE_WOBBLE, LANE_WOBBLE)
+			# 이웃끼리 높고 낮게 엇갈리되, 가끔은 어긋나게
+			var high: bool = (i % 2 == 0) != (rng.randf() < 0.25)
+			var sway: float = rng.randf_range(LANE_SWAY[0], LANE_SWAY[1])
+			var radius: float = _off_gates(lane_r + sway * (room_up if high else -room_down))
 			var angle: float = from_a + wide * (float(i) + 0.5) / float(count) + rng.randf_range(-90.0, 90.0) / lane_r
 			var index: int = out.size()
 			var cfg: Dictionary = {"name": "sky%d" % index, "radius": radius, "step": true, "fork": PORT, "lane": k, "turn_rate": speed / lane_r}
@@ -160,6 +170,27 @@ static func scatter(port_angle: float) -> Array[Dictionary]:
 			"arc": [middle - 130.0 / r, middle + 130.0 / r],
 		})
 	return out
+
+
+## 고리들의 높이. 사이는 들쭉날쭉하지만 맨 아래와 맨 위는 정해 둔다
+static func _lane_heights(rng: RandomNumberGenerator) -> Array[float]:
+	var gaps: Array[float] = []
+	var total: float = 0.0
+	for k in range(LANES - 1):
+		gaps.append(rng.randf_range(LANE_UNEVEN[0], LANE_UNEVEN[1]))
+		total += gaps[k]
+	var out: Array[float] = [LANE_FROM]
+	for gap in gaps:
+		out.append(out[-1] + gap * LANE_GAP * float(LANES - 1) / total)
+	return out
+
+
+static func _off_gates(radius: float) -> float:
+	for gate in EXITS:
+		var off: float = radius - float(gate["radius"])
+		if absf(off) < GATE_CLEAR:
+			return float(gate["radius"]) + (GATE_CLEAR if off > 0.0 else -GATE_CLEAR)
+	return radius
 
 
 ## 펜로즈로 to_r까지 오르는 데 드는 빠르기. 블랙홀의 힘과 비행 구간의 약한 힘이 섞이는 곳까지 더해 셈한다
