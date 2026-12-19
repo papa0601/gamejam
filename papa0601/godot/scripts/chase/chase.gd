@@ -5,6 +5,8 @@ var scene: Node
 var rings: Rings
 var stages: Array[Dictionary] = []
 var platform: GamePlatform
+var start_order: int = 0
+var start_end: float = 0.0
 
 var size: float = ChaseTuning.CALM_SIZE
 var active: bool = false
@@ -26,6 +28,8 @@ func _init(game_scene: Node, rings_ref: Rings) -> void:
 		d["order"] = rings.platforms.find(rings.find_platform(String(st["from"])))
 		stages.append(d)
 	platform = rings.find_platform(String(ChaseTuning.STAGES[0]["from"]))
+	start_order = int(stages[0]["order"])
+	start_end = float(platform.home["angle"]) + float(platform.home["length"]) * 0.5 / float(platform.home["radius"])
 	calm()
 
 
@@ -72,14 +76,35 @@ func restart(checkpoint: GamePlatform) -> void:
 		_give_up()
 		size = Flight.hole_size()
 		return
-	if not active or scripted:
+	if scripted:
 		return
+	if not _in_chase(checkpoint):
+		calm()
+		return
+	active = true
 	stage = stage_at(checkpoint)
 	size = maxf(ChaseTuning.CALM_SIZE, float(checkpoint.home["radius"]) - float(stage["head_start"]))
 	warning = 0.0
 	time_elapsed = ChaseTuning.SWELL_TIME - ChaseTuning.GRACE_TIME
 	swell_from = size
 	swell_to = size
+
+
+func _in_chase(p: GamePlatform) -> bool:
+	if p == null or p.act != 1 or p.name == Flight.PORT or p.fork == Flight.PORT:
+		return false
+	return rings.platforms.find(p) >= start_order
+
+
+## 추격 시작 발판(blockD)을 밟지 않고 건너뛰어도 추격 구간에 들어섰으면 시작한다
+func _entered(player: Player, checkpoint: GamePlatform) -> GamePlatform:
+	if player.grounded and _in_chase(player.standing_on):
+		return player.standing_on
+	if _in_chase(checkpoint):
+		return checkpoint
+	if player.angle_around >= start_end and player.radius >= float(platform.home["radius"]):
+		return platform
+	return null
 
 
 var swelling: bool:
@@ -118,10 +143,14 @@ func step(dt: float, player: Player, checkpoint: GamePlatform) -> void:
 			size = lerpf(swell_from, swell_to, Easing.cubic_in_out(clampf(time_elapsed / swell_time, 0.0, 1.0)))
 		return
 	if not active:
-		if player.grounded and player.standing_on == platform:
-			_begin()
+		var entered: GamePlatform = _entered(player, checkpoint)
+		if entered != null:
+			_begin(entered)
 		return
 	if warning > 0.0:
+		if _in_chase(checkpoint):
+			stage = stage_at(checkpoint)
+			swell_to = maxf(swell_to, float(checkpoint.home["radius"]) - float(stage["head_start"]))
 		warning -= dt
 		if warning <= 0.0:
 			_swell()
@@ -135,14 +164,16 @@ func step(dt: float, player: Player, checkpoint: GamePlatform) -> void:
 	size += (ChaseTuning.FAR_SPEED if far else float(stage["rise"])) * dt
 
 
-func _begin() -> void:
+func _begin(ref: GamePlatform) -> void:
 	active = true
+	stage = stage_at(ref)
 	warning = ChaseTuning.WARN_TIME
 	time_elapsed = 0.0
 	swell_from = size
-	swell_to = float(platform.home["radius"]) - float(stage["head_start"])
+	swell_to = maxf(ChaseTuning.CALM_SIZE, float(ref.home["radius"]) - float(stage["head_start"]))
 	scene.shake_camera(ChaseTuning.WARN_TIME, 0.0015)
 	scene.sound.play_alarm(ChaseTuning.WARN_TIME)
+	scene.captions.arrive(platform)
 	scene.logs.air(LogData.CHASE)
 
 
