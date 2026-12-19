@@ -328,8 +328,10 @@ func _reel(dt: float, player: Player) -> void:
 	var delta_v: Dictionary = _between(feet, {"angle": spot["angle"], "radius": float(spot["radius"]) + LIFT})
 	var dist: float = float(delta_v["distance"])
 	if dist < ARRIVE:
+		var floor_speed: float = target.drift
 		release(player, true)
-		player.speed_around *= 0.25
+		player.speed_around = (player.speed_around - floor_speed) * 0.25
+		player.carry = floor_speed
 		player.fall_speed = 60.0
 		player.peak = player.radius
 		return

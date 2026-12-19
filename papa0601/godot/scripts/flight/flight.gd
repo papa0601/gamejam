@@ -1,7 +1,7 @@
 class_name Flight
 extends RefCounted
 ## 추격 뒤의 자유 비행. FLOOR 위로는 블랙홀의 힘이 약해서 짧은 점프 대신 길게 날고, 중력건으로 당긴 속도가 그대로 남는다.
-## 되살아나는 자리는 PORT. 발판은 길이 아니라 흩뿌린 것이고(scatter), 멀리 보이는 출구(EXITS)가 목적지다.
+## 되살아나는 자리는 PORT. 발판은 블랙홀을 도는 고리에 얹혀 있고(scatter), 멀리 보이는 출구(EXITS)가 목적지다.
 
 const FORK: String = "blockJ"
 const PORT: String = "skyport"
@@ -13,6 +13,13 @@ const HOLE: float = 1750.0
 ## 쉼터를 밟으면 블랙홀이 그 아래 이만큼까지 따라 부푼다(떨어지면 금방 다시 시작하게)
 const REST_GAP: float = 1400.0
 const HOLE_SPEED: float = 700.0
+## 쉼터를 못 밟았어도 가장 높이 밟은 곳에서 이만큼 아래까지는 따라온다
+const TOP_GAP: float = 2600.0
+## 블랙홀 위 파편 띠: 높이, 파편 사이, 도는 빠르기. 떨어지다 하나 잡으면 펜로즈로 되살아날 수 있다
+const BELT_UP: float = 430.0
+const BELT_SPACING: float = 460.0
+const BELT_SPEED: float = 230.0
+const BELT_COUNT: int = 9
 ## 마지막 발판부터는 펜로즈가 궤도 밖까지 쏘아 올린다(블랙홀에 가까울수록 더)
 const BIG_LIFT: Array[float] = [650.0, 1000.0]
 const PULL: float = 340.0
@@ -29,27 +36,29 @@ const GRAB_COST: float = 0.15
 const REST_CHARGE: float = 0.7
 
 const SPREAD: Array[float] = [-46.0, 34.0]
-const HEIGHTS: Array[float] = [2640.0, 14400.0]
-const SPACING: Array[float] = [470.0, 620.0]
+## 공전 고리: 가장 안쪽 높이, 고리 사이, 한 고리 안의 발판 사이, 높낮이 흔들림
+const LANES: int = 24
+const LANE_FROM: float = 2800.0
+const LANE_GAP: float = 500.0
+const LANE_SPACING: float = 1000.0
+const LANE_WOBBLE: float = 40.0
+const LANE_MARGIN: float = 1300.0
+const ORBIT_SPEED: float = 190.0
+const REST_LANES: Array[int] = [5, 11, 17]
+const SKY_SEED: int = 53
 ## 발판이 있는 하늘의 양 끝을 이만큼(도) 넘으면 안쪽으로 밀려 온다
 const EDGE: float = 6.0
 const EDGE_PUSH: float = 1500.0
-const CLEAR: float = 420.0
 const CELL_EVERY: int = 3
 ## 높이별 발판 비율(누적) [가벼운 조각, 무너지는 것, 무거운 것]
 const BANDS: Array[Array] = [[0.14, 0.28, 0.42], [0.10, 0.52, 0.62], [0.32, 0.44, 0.72]]
-## 출구 빛기둥 아래에 엇갈리게 놓는 디딤 발판 [안쪽으로, 옆으로]
-const STAIRS: Array[Array] = [[480.0, 230.0], [1000.0, -260.0], [1540.0, 200.0], [2100.0, -230.0]]
-
-## 쉼터: 출구까지 가는 길의 [높이 비율, 각도 비율]
-const REST_AT: Array[Array] = [[0.26, 0.5], [0.51, 0.8], [0.76, 0.95]]
 
 ## turn = 비행 시작 발판에서 잰 각도(도)
 const EXITS: Array[Dictionary] = [
-	{"name": "exitHome", "turn": 5.0, "radius": 14800.0},
-	{"name": "exitAhead", "turn": 28.0, "radius": 13000.0},
-	{"name": "exitBehind", "turn": -20.0, "radius": 13000.0},
-	{"name": "exitFar", "turn": -40.0, "radius": 13900.0},
+	{"name": "exitHome", "turn": 5.0, "radius": 14550.0},
+	{"name": "exitAhead", "turn": 28.0, "radius": 13050.0},
+	{"name": "exitBehind", "turn": -20.0, "radius": 13050.0},
+	{"name": "exitFar", "turn": -40.0, "radius": 14050.0},
 ]
 
 ## 추격을 끝내고 마지막 발판(FORK)에 닿아야 하늘이 열린다
@@ -59,8 +68,12 @@ static var entering: bool = false
 ## 마지막으로 밟은 쉼터(없으면 비행 시작 발판에서 되살아난다)
 static var rest: GamePlatform = null
 static var middle_angle: float = 0.0
-## 네 출구까지 발판이 끊기지 않는 배치만 골랐다(가장 먼 한 걸음이 730쯤)
-static var sky_seed: int = 53
+## 공전 고리들 [{radius, from, wide, speed}]
+static var lanes: Array[Dictionary] = []
+## 이번에 밟은 가장 높은 곳. 블랙홀이 그 아래로 따라온다
+static var top: float = 0.0
+## 블랙홀 바로 위를 도는 파편 띠가 있는가(비행 구간에서만)
+static var belt: bool = false
 
 
 static func amount(radius: float) -> float:
@@ -78,70 +91,67 @@ static func edge_push(angle: float) -> float:
 
 
 static func hole_size() -> float:
-	return maxf(HOLE, float(rest.home["radius"]) - REST_GAP) if rest != null else HOLE
+	var size: float = maxf(HOLE, top - TOP_GAP)
+	return maxf(size, float(rest.home["radius"]) - REST_GAP) if rest != null else size
 
 
 static func inside(radius: float) -> bool:
 	return open and radius > FLOOR
 
 
-## 흩뿌린 발판들의 설정(rings.gd가 쓰는 모양). 씨앗이 고정이라 늘 같은 하늘이다.
+## 공전 고리마다 발판을 놓은 설정(rings.gd가 쓰는 모양). 씨앗이 고정이라 늘 같은 하늘에서 시작한다.
+## 고리 사이와 발판 사이가 일정해서, 서로 다른 빠르기로 돌아도 바로 위 고리에는 늘 닿을 발판이 있다.
 static func scatter(port_angle: float) -> Array[Dictionary]:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = sky_seed
+	rng.seed = SKY_SEED
 	middle_angle = port_angle
-	var taken: Array[Vector2] = [_at(port_angle, 2475.0)]
+	lanes.clear()
 	var out: Array[Dictionary] = []
-	for gate in EXITS:
-		var middle: float = port_angle + deg_to_rad(float(gate["turn"]))
-		taken.append(_at(middle, float(gate["radius"])))
-		for i in range(STAIRS.size()):
-			var r: float = float(gate["radius"]) - float(STAIRS[i][0])
-			var a: float = middle + float(STAIRS[i][1]) * signf(float(gate["turn"])) / r
-			taken.append(_at(a, r))
-			out.append({"name": "%sStep%d" % [gate["name"], i], "radius": r, "step": true, "fork": PORT, "arc": [a - 85.0 / r, a + 85.0 / r]})
-	var low: float = HEIGHTS[0] * HEIGHTS[0]
-	var high: float = HEIGHTS[1] * HEIGHTS[1]
-	for k in range(EXITS.size()):
-		for i in range(REST_AT.size()):
-			var r: float = lerpf(2475.0, float(EXITS[k]["radius"]), float(REST_AT[i][0]))
-			var a: float = port_angle + deg_to_rad(float(EXITS[k]["turn"]) * float(REST_AT[i][1]))
-			taken.append(_at(a, r))
-			out.append({"name": "%s%d_%d" % [REST, k, i], "radius": r, "step": true, "fork": PORT, "arc": [a - 170.0 / r, a + 170.0 / r]})
-	for attempt in range(16000):
-		var radius: float = sqrt(rng.randf_range(low, high))
-		var angle: float = port_angle + deg_to_rad(rng.randf_range(SPREAD[0], SPREAD[1]))
-		var spot: Vector2 = _at(angle, radius)
-		var apart: float = lerpf(SPACING[0], SPACING[1], (radius - HEIGHTS[0]) / (HEIGHTS[1] - HEIGHTS[0]))
-		var free: bool = true
-		for i in range(taken.size()):
-			if taken[i].distance_to(spot) < (CLEAR if i == 0 else apart):
-				free = false
-				break
-		if not free:
-			continue
-		taken.append(spot)
-		var index: int = out.size()
-		var cfg: Dictionary = {"name": "sky%d" % index, "radius": radius, "step": true, "fork": PORT}
-		var pick: float = rng.randf()
-		var long_len: float = rng.randf_range(120.0, 230.0)
-		# 높이마다 하늘이 다르다: 아래는 고루, 가운데는 무너지는 파편밭, 위는 가벼운 조각과 긴 잔해
-		var band: Array = BANDS[mini(2, int(3.0 * (radius - HEIGHTS[0]) / (HEIGHTS[1] - HEIGHTS[0])))]
-		if pick < float(band[0]):
-			cfg["weight"] = "light"
-			long_len = 75.0
-		elif pick < float(band[1]):
-			cfg["junk"] = 1.6
-			long_len = 95.0
-		elif pick < float(band[2]):
-			cfg["weight"] = "heavy"
-			long_len = 190.0
-		if index % CELL_EVERY == 0:
-			cfg["cell"] = [[-long_len * 0.5 + rng.randf_range(-160.0, 160.0), rng.randf_range(150.0, 270.0)]]
-		elif index % CELL_EVERY == 1 and not cfg.has("junk") and not cfg.has("weight"):
-			cfg["part"] = [-long_len * 0.5]
-		cfg["arc"] = [angle - long_len * 0.5 / radius, angle + long_len * 0.5 / radius]
-		out.append(cfg)
+	for k in range(LANES):
+		var lane_r: float = LANE_FROM + LANE_GAP * float(k)
+		var from_a: float = port_angle + deg_to_rad(SPREAD[0] - EDGE) - LANE_MARGIN / lane_r
+		var wide: float = deg_to_rad(SPREAD[1] - SPREAD[0] + EDGE * 2.0) + LANE_MARGIN * 2.0 / lane_r
+		var count: int = int(round(wide * lane_r / LANE_SPACING))
+		# 안쪽일수록 빨리 돈다. 고리마다 조금씩 달라 서로 스쳐 지나간다
+		var speed: float = ORBIT_SPEED * sqrt(LANE_FROM / lane_r) * rng.randf_range(0.75, 1.3)
+		lanes.append({"radius": lane_r, "from": from_a, "wide": wide, "speed": speed})
+		var rests_at: Dictionary = {}
+		if k in REST_LANES:
+			for e in range(EXITS.size()):
+				var want: float = port_angle + deg_to_rad(float(EXITS[e]["turn"]) * lane_r / float(EXITS[e]["radius"]))
+				var slot: int = int((want - from_a) / wide * float(count))
+				while rests_at.has(slot):
+					slot += 1
+				rests_at[slot] = e
+		for i in range(count):
+			var radius: float = lane_r + rng.randf_range(-LANE_WOBBLE, LANE_WOBBLE)
+			var angle: float = from_a + wide * (float(i) + 0.5) / float(count) + rng.randf_range(-90.0, 90.0) / lane_r
+			var index: int = out.size()
+			var cfg: Dictionary = {"name": "sky%d" % index, "radius": radius, "step": true, "fork": PORT, "lane": k, "turn_rate": speed / lane_r}
+			var pick: float = rng.randf()
+			var long_len: float = rng.randf_range(120.0, 230.0)
+			# 높이마다 하늘이 다르다: 아래는 고루, 가운데는 무너지는 파편밭, 위는 가벼운 조각과 긴 잔해
+			var band: Array = BANDS[mini(2, k * 3 / LANES)]
+			if rests_at.has(i):
+				cfg["name"] = "%s%d_%d" % [REST, rests_at[i], REST_LANES.find(k)]
+				long_len = 340.0
+			elif pick < float(band[0]):
+				cfg["weight"] = "light"
+				long_len = 75.0
+			elif pick < float(band[1]):
+				cfg["junk"] = 1.6
+				long_len = 95.0
+			elif pick < float(band[2]):
+				cfg["weight"] = "heavy"
+				long_len = 190.0
+			if rests_at.has(i):
+				pass
+			elif index % CELL_EVERY == 0:
+				cfg["cell"] = [[-long_len * 0.5 + rng.randf_range(-160.0, 160.0), rng.randf_range(150.0, 270.0)]]
+			elif index % CELL_EVERY == 1 and not cfg.has("junk") and not cfg.has("weight"):
+				cfg["part"] = [-long_len * 0.5]
+			cfg["arc"] = [angle - long_len * 0.5 / radius, angle + long_len * 0.5 / radius]
+			out.append(cfg)
 	for gate in EXITS:
 		var r: float = float(gate["radius"])
 		var middle: float = port_angle + deg_to_rad(float(gate["turn"]))
@@ -152,5 +162,11 @@ static func scatter(port_angle: float) -> Array[Dictionary]:
 	return out
 
 
-static func _at(angle: float, radius: float) -> Vector2:
-	return Vector2(sin(angle), -cos(angle)) * radius
+## 펜로즈로 to_r까지 오르는 데 드는 빠르기. 블랙홀의 힘과 비행 구간의 약한 힘이 섞이는 곳까지 더해 셈한다
+static func speed_to_reach(hole_size: float, from_r: float, to_r: float) -> float:
+	var total: float = 0.0
+	var slice: float = (to_r - from_r) / 40.0
+	for i in range(40):
+		var r: float = from_r + slice * (float(i) + 0.5)
+		total += lerpf(Gravity.black_hole_pull(hole_size, r), PULL, amount(r)) * slice
+	return sqrt(maxf(0.0, 2.0 * total))

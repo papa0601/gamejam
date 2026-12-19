@@ -40,6 +40,12 @@ func reset() -> void:
 		cell["flash"] = 0.0
 
 
+## 공전하는 발판에 딸린 것은 발판을 따라 돈다
+func angle_of(cell: Dictionary) -> float:
+	var fl: GamePlatform = cell["floor"]
+	return float(cell["angle"]) + (fl.angle - float(fl.home["angle"]) if fl.turn_rate != 0.0 else 0.0)
+
+
 func here(cell: Dictionary) -> bool:
 	var fl: GamePlatform = cell["floor"]
 	return owned and fl.radius != INF and fl.collapsing == 0.0
@@ -53,7 +59,7 @@ func step(dt: float, player: Player, gun: GravityGun) -> void:
 		if float(cell["back"]) > 0.0 or not here(cell) or not player.alive:
 			continue
 		var r: float = float(cell["radius"])
-		var around: float = Easing.wrap_angle(float(cell["angle"]) - player.angle_around) * r
+		var around: float = Easing.wrap_angle(angle_of(cell) - player.angle_around) * r
 		if sqrt(around * around + pow(r - player.center_radius, 2.0)) > GimmickTuning.CELL_REACH:
 			continue
 		cell["back"] = GimmickTuning.CELL_BACK
@@ -66,7 +72,7 @@ func draw_cells(time_v: float, zoom: float) -> void:
 	art.clear()
 	for i in range(cells.size()):
 		var cell: Dictionary = cells[i]
-		var shown: bool = here(cell) and scene.sees(float(cell["angle"]), float(cell["radius"]))
+		var shown: bool = here(cell) and scene.sees(angle_of(cell), float(cell["radius"]))
 		var glow: Sprite2D = cell["glow"]
 		var image: Sprite2D = cell["image"]
 		glow.visible = shown
@@ -75,7 +81,7 @@ func draw_cells(time_v: float, zoom: float) -> void:
 			continue
 		var full: bool = float(cell["back"]) == 0.0
 		var r: float = float(cell["radius"]) + (5.0 * sin(time_v * 2.4 + float(i)) if full else 0.0)
-		var a: float = float(cell["angle"])
+		var a: float = angle_of(cell)
 		var x: float = sin(a) * r
 		var y: float = -cos(a) * r
 		var size: float = 110.0 + 14.0 * sin(time_v * 4.0 + float(i)) if full else 40.0

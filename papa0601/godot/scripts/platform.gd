@@ -28,6 +28,9 @@ var behind: bool = false
 var depth: float = 0.0
 var behind_in: Callable = Callable()
 var path: Callable = Callable()
+## 블랙홀을 도는 빠르기(라디안/초)와 얹힌 고리(비행 구간)
+var turn_rate: float = 0.0
+var lane: int = -1
 
 var home: Dictionary = {}
 var angle: float = 0.0
@@ -58,6 +61,8 @@ func _init(cfg: Dictionary) -> void:
 	veiled = cfg.get("veiled", false)
 	wide = cfg.get("wide", false)
 	junk = float(cfg.get("junk", 0.0))
+	turn_rate = float(cfg.get("turn_rate", 0.0))
+	lane = int(cfg.get("lane", -1))
 	var arc: Array = cfg["arc"]
 	var r: float = float(cfg["radius"])
 	home = {
@@ -66,6 +71,7 @@ func _init(cfg: Dictionary) -> void:
 		"length": (float(arc[1]) - float(arc[0])) * r,
 		"mass": 1,
 	}
+	drift = turn_rate * r
 	reset()
 
 
@@ -101,7 +107,7 @@ func vanish() -> void:
 func angle_in(ahead: float) -> float:
 	if ahead > 0.0 and path.is_valid():
 		return float(path.call(ahead))
-	return angle
+	return angle + turn_rate * ahead
 
 
 func is_behind_in(ahead: float) -> bool:
@@ -168,6 +174,9 @@ func step(dt: float, ridden: bool) -> void:
 		fall(dt)
 		return
 	if not movable:
+		if turn_rate != 0.0:
+			moved_angle = turn_rate * dt
+			angle += moved_angle
 		return
 	if held or ridden:
 		sinking = false
@@ -181,7 +190,7 @@ func step(dt: float, ridden: bool) -> void:
 	var prev_angle: float = angle
 	var prev_radius: float = radius
 	radius_before = prev_radius
-	angle += (speed_around * dt) / prev_radius
+	angle += (speed_around * dt) / prev_radius + turn_rate * dt
 	radius = clampf(prev_radius + speed_out * dt, LOWEST, HIGHEST)
 	moved_angle = angle - prev_angle
 	moved_radius = radius - prev_radius

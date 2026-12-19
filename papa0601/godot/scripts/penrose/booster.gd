@@ -68,6 +68,9 @@ func _init(assets: AssetsData, world: Node2D, hud_node: Graphics2D, options: Dic
 			"return_in": 0.0,
 		})
 
+	for i in range(Flight.BELT_COUNT):
+		_add_belt_piece(assets, world, i)
+
 	sparks = ParticleSystem.new()
 	sparks.setup_sheet(assets.textures["penrose-particles"], 16, 16, SPARK_FRAMES, false)
 	streaks = ParticleSystem.new()
@@ -75,6 +78,35 @@ func _init(assets: AssetsData, world: Node2D, hud_node: Graphics2D, options: Dic
 	world.add_child(sparks)
 	world.add_child(streaks)
 	reset()
+
+
+## 비행 구간에서 블랙홀 바로 위를 도는 파편
+func _add_belt_piece(assets: AssetsData, world: Node2D, i: int) -> void:
+	var glow: Sprite2D = assets.make_sprite("glow", 0, Vector2(0.5, 0.5), true)
+	glow.modulate = Easing.hex_color(ERGO_LIGHT)
+	var f_list: Array = LIGHT["frames"]
+	var chunk: Sprite2D = assets.make_sprite("debris", int(f_list[i % f_list.size()]), Vector2(0.5, 0.5))
+	world.add_child(glow)
+	world.add_child(chunk)
+	debris.append({
+		"kind": LIGHT, "floor": null, "belt": i, "home_angle": float(i), "home_radius": 1.0,
+		"glow": glow, "chunk": chunk, "state": "floating",
+		"angle": 0.0, "radius": 0.0, "speed": 0.0, "turn": 0.0, "return_in": 0.0,
+	})
+
+
+## 띠는 하늘 전체를 두르지만, 주인공 가까이의 몇 개만 실제로 놓는다
+func _place_on_belt(item: Dictionary, player: Player) -> void:
+	if not Flight.belt:
+		item["radius"] = 1.0
+		return
+	var r: float = hole_size + Flight.BELT_UP
+	var between: float = Flight.BELT_SPACING / r
+	var turned: float = time_elapsed * Flight.BELT_SPEED / r
+	var first: int = int(round((player.angle_around - turned) / between)) - Flight.BELT_COUNT / 2
+	var slot: int = first + posmod(int(item["belt"]) - first, Flight.BELT_COUNT)
+	item["radius"] = r + 40.0 * sin(float(slot) * 2.4)
+	item["angle"] = turned + between * float(slot)
 
 
 var hole_size: float:
@@ -172,6 +204,9 @@ func after_move(player: Player) -> void:
 func penrose_speed(player: Player) -> float:
 	var from_r: float = player.center_radius
 	var target_r: float = PenroseRules.boost_reach(player.drop, closeness(player), from_r, hole_size)
+	if Flight.belt:
+		target_r += lerpf(Flight.BIG_LIFT[0], Flight.BIG_LIFT[1], closeness(player))
+		return Flight.speed_to_reach(hole_size, from_r, target_r)
 	if Flight.open:
 		target_r += lerpf(Flight.BIG_LIFT[0], Flight.BIG_LIFT[1], closeness(player))
 	elif hole.active:
@@ -209,6 +244,12 @@ func _step_debris(item: Dictionary, dt: float, player: Player) -> void:
 		var fl: GamePlatform = item["floor"]
 		if fl != null and fl.radius != INF:
 			item["radius"] = float(item["home_radius"]) + fl.radius - float(fl.home["radius"])
+			if fl.turn_rate != 0.0:
+				item["angle"] = float(item["home_angle"]) + fl.angle - float(fl.home["angle"])
+		elif fl != null and fl.turn_rate != 0.0:
+			item["radius"] = 1.0
+		if item.has("belt"):
+			_place_on_belt(item, player)
 		var r: float = float(item["radius"])
 		var dx: float = sin((player.angle_around - float(item["angle"])) * 0.5) * 2.0 * r
 		var dy: float = player.center_radius - r

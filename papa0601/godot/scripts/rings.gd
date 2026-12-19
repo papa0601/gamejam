@@ -199,7 +199,7 @@ func _place(entry: Dictionary) -> void:
 			"angle": end_a + float(x) / radius,
 			"radius": radius,
 			"heavy": false,
-			"floor": null,
+			"floor": platform if platform.turn_rate != 0.0 else null,
 		})
 	for c in entry.get("cell", []):
 		cell_spots.append({

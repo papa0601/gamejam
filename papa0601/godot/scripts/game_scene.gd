@@ -13,6 +13,14 @@ const LOOK_DOWN_TOP: float = 165.0
 const CLOSE_ZOOM: float = 0.74
 const CLOSE_FOLLOW: float = 2.5
 const TOP_MARGIN: float = 70.0
+## 비행 구간 카메라: 떨어지면 아래를 먼저 보여 주고(LEAD), 솟을 때는 위를 비운다
+const SKY_LEAD: float = 330.0
+const SKY_LEAD_FOLLOW: float = 3.0
+const SKY_FOLLOW: float = 8.0
+const SKY_UP_FOLLOW: float = 6.0
+const SKY_UP_MOST: float = 1250.0
+const SKY_TOP: float = 60.0
+const SKY_LOW: float = 400.0
 
 const LOUD_FALL: float = 700.0
 
@@ -64,6 +72,7 @@ var fork: GamePlatform
 var exits: Exits
 var radar: Radar
 var rests: Rests
+var sky_orbits: SkyOrbits
 var quake: Quake
 var logs: Logs
 var wake_alarm: WakeAlarm
@@ -184,6 +193,9 @@ func _ready() -> void:
 		"zoom": 1.0,
 		"look_down": 0.0,
 		"close": 0.0,
+		"sky": 0.0,
+		"lead": 0.0,
+		"up": 0.0,
 	}
 	hole = Chase.new(self, rings)
 
@@ -200,6 +212,7 @@ func _ready() -> void:
 	add_child(world)
 	lab = Lab.new(self, world, rings)
 	orbits = Orbits.new(world, rings.orbits)
+	sky_orbits = SkyOrbits.new(self, world, rings.platforms)
 
 	var weight_counts: Dictionary = {}
 	var junk_platforms: Array[GamePlatform] = []
@@ -405,6 +418,7 @@ func _process(delta: float) -> void:
 	lab.draw_lab(clock, float(view["zoom"]))
 	logs.draw_logs(delta, clock)
 	rests.draw_rests(clock)
+	sky_orbits.draw_orbits(Flight.belt)
 	wake_alarm.draw_alarm(delta, opening.waking != null and not title.shown)
 	quake.draw_quake(delta, player, project_cb)
 	wave.draw_wave(player, view, hole.size, project_cb)
@@ -470,14 +484,33 @@ func simulate() -> void:
 	view["look_down"] = float(view["look_down"]) + (float(int(hole.swelling)) - float(view["look_down"])) * (1.0 - exp(-LOOK_DOWN_FOLLOW * PolarPhysics.STEP))
 	var running: bool = not player.launched and not player.flung and booster.held == null and not hole.active and not opening.checkpoint.wide
 	view["close"] = float(view["close"]) + (float(int(running)) - float(view["close"])) * (1.0 - exp(-CLOSE_FOLLOW * PolarPhysics.STEP))
+	_follow_sky(maxf(flight_apex, preview_apex))
 	if player.alive:
-		view["radius"] = float(view["radius"]) + (player.radius - float(view["radius"])) * (1.0 - exp(-ZOOM_FOLLOW * PolarPhysics.STEP))
+		var wanted: float = player.radius - float(view["lead"])
+		var hurry: float = clampf(absf(wanted - float(view["radius"])) / 500.0, 0.0, 1.0) * float(view["sky"])
+		view["radius"] = float(view["radius"]) + (wanted - float(view["radius"])) * (1.0 - exp(-lerpf(ZOOM_FOLLOW, SKY_FOLLOW, hurry) * PolarPhysics.STEP))
+
+
+func _follow_sky(apex: float) -> void:
+	var dt: float = PolarPhysics.STEP
+	view["sky"] = move_toward(float(view["sky"]), float(int(opening.checkpoint == fork)), dt * 1.5)
+	if not player.alive:
+		return
+	var lead: float = 0.0
+	if not player.grounded and gun.target == null:
+		lead = SKY_LEAD * smoothstep(200.0, Flight.MAX_FALL, player.fall_speed) * float(view["sky"])
+	view["lead"] = float(view["lead"]) + (lead - float(view["lead"])) * (1.0 - exp(-SKY_LEAD_FOLLOW * dt))
+	var up: float = clampf(apex - player.center_radius, 0.0, SKY_UP_MOST)
+	view["up"] = float(view["up"]) + (up - float(view["up"])) * (1.0 - exp(-SKY_UP_FOLLOW * dt))
 
 
 ## 추격 → 비행: 마지막 펜로즈로 궤도 밖에 나가는 순간 넘어간다. 발판을 밟을 필요는 없다
 func _step_flight() -> void:
 	var at: String = opening.checkpoint.name
 	Flight.open = at in [Flight.FORK, Flight.PORT]
+	Flight.belt = at == Flight.PORT
+	if Flight.belt and player.grounded:
+		Flight.top = maxf(Flight.top, player.radius)
 	if at == Flight.FORK:
 		Flight.entering = true
 		if player.alive and not player.grounded and player.radius > Flight.FLOOR:
@@ -512,6 +545,7 @@ func _step_platforms(dt: float) -> void:
 		p.step(dt, p == landing)
 		if p.radius < hole.size - 40.0:
 			p.vanish()
+	sky_orbits.step(player)
 	chips.step(dt, player, gun)
 
 
@@ -527,6 +561,8 @@ func _place_world(dt: float) -> void:
 	view["x"] = VIEW_W * 0.5
 	var vy: float = float(view["y"])
 	view["zoom"] = minf(zoom, minf((vy - TOP_MARGIN) / player.center_radius, (vy - TOP_MARGIN * 0.5) / maxf(1.0, float(view["reach"]))))
+	if float(view["sky"]) > 0.0:
+		_aim_sky(vr, far)
 	title.frame(dt, view)
 
 	var pos: Vector2 = Vector2(float(view["x"]), float(view["y"]))
@@ -539,7 +575,7 @@ func _place_world(dt: float) -> void:
 
 	var items: Array[Dictionary] = []
 	for sp in rings.debris_spots:
-		if sees(float(sp["angle"]), float(sp["radius"])):
+		if float(sp["radius"]) <= Flight.FLOOR:
 			items.append(project(float(sp["angle"]), float(sp["radius"])))
 	items.append(project(float(rings.gun_spot["angle"]), float(rings.gun_spot["radius"])))
 	background_debris.draw_debris(clock, view, items)
@@ -565,6 +601,20 @@ func _place_world(dt: float) -> void:
 	player_glow.modulate = Easing.hex_color(DANGER_LIGHT if danger > 0.0 else COOL_LIGHT, 0.45 * player.modulate.a)
 	assets.set_glow_size(player_glow, glow_size, glow_size)
 	booster.draw_visuals(assets, player, vz, Callable(self, "project"))
+
+
+## 하늘은 높이가 커서 블랙홀이 아니라 주인공을 기준으로 화면을 잡는다
+func _aim_sky(vr: float, far: Dictionary) -> void:
+	var zoom: float = float(far["zoom"])
+	var up: float = float(view["up"])
+	if up > 1.0:
+		up += maxf(0.0, player.center_radius - vr)
+	var base: float = float(far["hole_y"]) - vr * zoom
+	var at: float = clampf(SKY_TOP + up * zoom, base, SKY_LOW)
+	zoom = minf(zoom, (at - SKY_TOP) / maxf(1.0, up))
+	var sky: float = smoothstep(0.0, 1.0, float(view["sky"]))
+	view["y"] = lerpf(float(view["y"]), at + vr * zoom, sky)
+	view["zoom"] = lerpf(float(view["zoom"]), zoom, sky)
 
 
 func _update_shaders() -> void:
@@ -636,7 +686,7 @@ func swallow() -> void:
 	_swallow_tween = create_tween()
 	_swallow_tween.set_parallel(true)
 	_swallow_tween.tween_property(player, "stretch", Vector2(0.1, 2.2), 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	_swallow_tween.tween_property(player, "radius", hole.size * 0.5, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_swallow_tween.tween_property(player, "radius", maxf(hole.size * 0.5, hole.size - 400.0), 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	_swallow_tween.tween_property(player, "modulate:a", 0.0, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	_swallow_tween.chain().tween_callback(func() -> void: restart(Color.BLACK))
 
@@ -664,6 +714,7 @@ func back_to_fork() -> void:
 
 func restart(fade_color: Variant = null) -> void:
 	Flight.entering = false
+	Flight.top = 0.0
 	var st: Dictionary = opening.get_start()
 	hole.restart(opening.checkpoint)
 	landed_on = null
@@ -688,6 +739,9 @@ func restart(fade_color: Variant = null) -> void:
 	view["angle"] = float(st["angle"])
 	view["look_down"] = 0.0
 	view["close"] = float(int(not hole.active))
+	view["sky"] = float(int(opening.checkpoint == fork))
+	view["lead"] = 0.0
+	view["up"] = 0.0
 	view["radius"] = player.radius
 	view["reach"] = player.radius
 	flight_apex = 0.0
