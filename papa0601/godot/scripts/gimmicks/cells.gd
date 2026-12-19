@@ -13,6 +13,7 @@ var owned: bool = false
 func _init(game_scene: Node, world: Node2D, spots: Array[Dictionary]) -> void:
 	scene = game_scene
 	art = Graphics2D.new()
+	art.only_seen = true
 	for spot in spots:
 		var glow: Sprite2D = scene.assets.make_sprite("glow", 0, Vector2(0.5, 0.5), true)
 		glow.modulate = Easing.hex_color(COLOR)

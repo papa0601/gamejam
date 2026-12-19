@@ -10,6 +10,8 @@ const SEEN: float = 1.7
 var art: Graphics2D
 var orbits: Array[Dictionary]
 var time_elapsed: float = 0.0
+# 고리를 받아 전원이 끊겼는지 돌려준다. 끊긴 고리는 멈추고 파편이 모두 뒤쪽에 머문다.
+var halted_cb: Callable = Callable()
 
 
 static func speed_at(radius: float) -> float:
@@ -19,6 +21,7 @@ static func speed_at(radius: float) -> float:
 func _init(world: Node2D, orbit_list: Array[Dictionary]) -> void:
 	orbits = orbit_list
 	art = Graphics2D.new()
+	art.only_seen = true
 	world.add_child(art)
 	for orbit in orbits:
 		orbit["spin"] = (PI * speed_at(float(orbit["radius"])) * float(orbit["rush"])) / float(orbit["span"])
@@ -28,9 +31,12 @@ func _init(world: Node2D, orbit_list: Array[Dictionary]) -> void:
 			var orb_ref: Dictionary = orbit
 			var idx: int = i
 			car.path = func(ahead: float) -> float:
-				return angle_at(orb_ref, turn(orb_ref, idx, time_elapsed + ahead))
+				var later: float = 0.0 if is_halted(orb_ref) else ahead
+				return angle_at(orb_ref, turn(orb_ref, idx, float(orb_ref["clock"]) + later))
 			car.behind_in = func(ahead: float) -> bool:
-				return cos(turn(orb_ref, idx, time_elapsed + ahead)) < 0.0
+				if is_halted(orb_ref):
+					return true
+				return cos(turn(orb_ref, idx, float(orb_ref["clock"]) + ahead)) < 0.0
 		var dust_arr: Array[Dictionary] = []
 		for _d in range(DUST):
 			var r_v: float = randf()
@@ -47,7 +53,12 @@ func _init(world: Node2D, orbit_list: Array[Dictionary]) -> void:
 func reset() -> void:
 	time_elapsed = 0.0
 	for orbit in orbits:
+		orbit["clock"] = 0.0
 		_place(orbit)
+
+
+func is_halted(orbit: Dictionary) -> bool:
+	return halted_cb.is_valid() and bool(halted_cb.call(orbit))
 
 
 func turn(orbit: Dictionary, i: int, t: float) -> float:
@@ -64,12 +75,13 @@ func _place(orbit: Dictionary) -> void:
 	var spin: float = float(orbit["spin"])
 	var span: float = float(orbit["span"])
 	var leaving_map: Dictionary = orbit["leaving_map"]
+	var halted: bool = is_halted(orbit)
 	for i in range(cars.size()):
 		var car: GamePlatform = cars[i]
-		var tr: float = turn(orbit, i, time_elapsed)
+		var tr: float = turn(orbit, i, float(orbit["clock"]))
 		car.move_to(angle_at(orbit, tr))
-		car.behind = cos(tr) < 0.0
-		car.depth = maxf(0.0, -cos(tr))
+		car.behind = halted or cos(tr) < 0.0
+		car.depth = 1.0 if halted else maxf(0.0, -cos(tr))
 		car.drift = 0.0 if car.behind else (spin * span * cos(tr)) * 0.5
 		leaving_map[i] = (PI * 0.5 - tr) / spin
 
@@ -77,12 +89,19 @@ func _place(orbit: Dictionary) -> void:
 func step(dt: float) -> void:
 	time_elapsed += dt
 	for orbit in orbits:
+		if not is_halted(orbit):
+			orbit["clock"] = float(orbit["clock"]) + dt
 		_place(orbit)
 
 
 func draw_orbits(player: Player, zoom: float) -> void:
 	art.clear()
 	for orbit in orbits:
+		# 화면에 걸치지 않는 고리는 통째로 건너뛴다
+		var r: float = float(orbit["radius"])
+		var off: float = absf(Easing.wrap_angle(float(orbit["middle"]) - player.angle_around)) * r
+		if off > 1000.0 / zoom + float(orbit["span"]) or absf(r - player.radius) > 1000.0 / zoom:
+			continue
 		var cars: Array = orbit["cars"]
 		var active_indices: Array[int] = []
 		for i in range(cars.size()):
@@ -116,8 +135,13 @@ func _draw_ring(orbit: Dictionary, zoom: float) -> void:
 	art.line_style(1.5 / zoom, BACK, 0.35).stroke_points(back_pts)
 	art.line_style(2.0 / zoom, GLOW, 0.22).stroke_points(front_pts)
 	var spin: float = float(orbit["spin"])
+	var halted: bool = is_halted(orbit)
 	for d in orbit["dust"]:
-		var now_t: float = float(d["turn"]) + spin * time_elapsed
+		var now_t: float = float(d["turn"]) + spin * float(orbit["clock"])
+		if halted:
+			var still: Vector2 = _spot(orbit, now_t, float(d["off"]))
+			art.fill_style(BACK, 0.25).fill_circle(still.x, still.y, float(d["size"]) * 0.6)
+			continue
 		var near: float = (1.0 + cos(now_t)) * 0.5
 		var pos: Vector2 = _spot(orbit, now_t, float(d["off"]))
 		art.fill_style(GLOW if near > 0.5 else BACK, 0.2 + 0.5 * near).fill_circle(pos.x, pos.y, float(d["size"]) * (0.6 + 0.7 * near))

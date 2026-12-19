@@ -47,6 +47,7 @@ func _init(game_scene: Node, parent_node: Node, rings: Rings, fork_platform: Gam
 			"color": color,
 			"glows": glows,
 			"label": label,
+			"name": String(entry["name"]),
 		})
 
 
@@ -73,6 +74,11 @@ func draw_exits(time_v: float, zoom: float, checkpoint: GamePlatform, project: C
 			scene.assets.set_glow_size(g, widths[i] * zoom * pulse, heights[i] * zoom)
 			g.modulate.a = 0.7
 
+		var back: bool = scene.ending.goes_back(platform.name)
+		if platform.name == EndingsData.BACK:
+			label.text = EndingsData.BACK_NAME if back else String(sign_d["name"])
+		if shown and back:
+			_draw_pod(platform, color, time_v, zoom, project)
 		label.visible = shown and checkpoint == fork
 		if not label.visible:
 			continue
@@ -98,6 +104,25 @@ func draw_exits(time_v: float, zoom: float, checkpoint: GamePlatform, project: C
 		var p1: Vector2 = _tip(x, y, toward, 2.4, 8.0)
 		var p2: Vector2 = _tip(x, y, toward, -2.4, 8.0)
 		arrows.fill_style(color, 0.75 + 0.25 * sin(time_v * 6.0)).fill_triangle(p0.x, p0.y, p1.x, p1.y, p2.x, p2.y)
+
+
+func _draw_pod(platform: GamePlatform, color: int, time_v: float, zoom: float, project: Callable) -> void:
+	# 출구 발판 위의 수송 캡슐(열린 문, 깜빡이는 탑승등)
+	var a: float = platform.angle
+	var r: float = platform.radius
+	var w: float = 24.0 / r
+	var shell: Array = []
+	for c in [[-w, -2.0], [-w * 1.1, 40.0], [-w * 0.6, 66.0], [0.0, 76.0], [w * 0.6, 66.0], [w * 1.1, 40.0], [w, -2.0]]:
+		var pt: Dictionary = project.call(a + float(c[0]), r + float(c[1]))
+		shell.append(Vector2(float(pt["x"]), float(pt["y"])))
+	arrows.fill_style(0x0d1424, 0.55).fill_points(shell)
+	arrows.line_style(3.0 * zoom, color, 0.9).stroke_points(shell, true)
+	var lamp: Dictionary = project.call(a, r + 86.0)
+	arrows.fill_style(color, 0.5 + 0.5 * sin(time_v * 5.0)).fill_circle(float(lamp["x"]), float(lamp["y"]), 5.0 * zoom)
+	for side in [-1.0, 1.0]:
+		var d0: Dictionary = project.call(a + side * w * 1.6, r)
+		var d1: Dictionary = project.call(a + side * w * 1.7, r + 44.0)
+		arrows.line_style(5.0 * zoom, 0xb9a79a, 1.0).line_between(float(d0["x"]), float(d0["y"]), float(d1["x"]), float(d1["y"]))
 
 
 func _tip(x: float, y: float, toward: float, turn: float, dist: float) -> Vector2:

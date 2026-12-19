@@ -13,6 +13,8 @@ var base_radius: float = 1190.0
 var lines: Graphics2D
 var time_elapsed: float = 0.0
 var warned: bool = false
+# 발판을 받아 전원이 끊겼는지 돌려준다. 끊긴 발판은 제자리(spread 0)에 멈춘다.
+var halted_cb: Callable = Callable()
 
 
 func _init(game_scene: Node, parent_node: Node, wave_platforms: Array[GamePlatform]) -> void:
@@ -25,8 +27,12 @@ func _init(game_scene: Node, parent_node: Node, wave_platforms: Array[GamePlatfo
 	for platform in platforms:
 		var p: GamePlatform = platform
 		p.path = func(ahead: float) -> float:
-			return angle_at(p, spread(p, ahead))
+			return angle_at(p, 0.0 if is_halted(p) else spread(p, ahead))
 	reset()
+
+
+func is_halted(platform: GamePlatform) -> bool:
+	return halted_cb.is_valid() and bool(halted_cb.call(platform))
 
 
 func reset() -> void:
@@ -52,14 +58,14 @@ func angle_at(platform: GamePlatform, sp: float) -> float:
 func step(dt: float) -> void:
 	time_elapsed += dt
 	for platform in platforms:
-		platform.move_to(angle_at(platform, spread(platform)))
+		platform.move_to(angle_at(platform, 0.0 if is_halted(platform) else spread(platform)))
 
 
 func draw_wave(player: Player, view: Dictionary, hole_size: float, project: Callable) -> void:
 	lines.clear()
 	var near: Array[GamePlatform] = []
 	for platform in platforms:
-		if platform.radius != INF and platform.collapsing == 0.0 and absf(Easing.wrap_angle(float(platform.home["angle"]) - player.angle_around)) < SEEN:
+		if platform.radius != INF and platform.collapsing == 0.0 and not is_halted(platform) and absf(Easing.wrap_angle(float(platform.home["angle"]) - player.angle_around)) < SEEN:
 			near.append(platform)
 	if near.is_empty():
 		return

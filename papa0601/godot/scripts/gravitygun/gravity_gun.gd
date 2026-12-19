@@ -37,6 +37,9 @@ var jammed: bool = false
 var free_for: float = INF
 var armed: bool = false
 var since_hum: float = 0.0
+# 테스트용: 마우스 대신 누른 버튼("pull"/"push")과 겨눈 자리({angle, radius})
+var forced_trigger: Variant = null
+var forced_aim: Variant = null
 
 
 static func _between(from_p: Dictionary, to_p: Dictionary) -> Dictionary:
@@ -109,6 +112,8 @@ func grip_spot() -> Callable:
 
 var trigger: Variant:
 	get:
+		if forced_trigger != null:
+			return forced_trigger
 		if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 			return "pull"
 		if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):

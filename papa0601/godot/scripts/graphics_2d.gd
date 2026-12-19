@@ -2,6 +2,8 @@ class_name Graphics2D
 extends Node2D
 
 var _cmds: Array[Array] = []
+## 매 프레임 새로 그리는 그림에서만 켠다: 화면 밖의 선과 원은 그리지 않는다
+var only_seen: bool = false
 var _line_width: float = 1.0
 var _line_color: Color = Color.WHITE
 var _fill_color: Color = Color.WHITE
@@ -150,8 +152,37 @@ func fill_gradient_rect(x: float, y: float, w: float, h: float, hex: int, a_tl: 
 	return self
 
 
+## 이 그림의 좌표로 본 화면 가운데와 반지름
+func _screen_circle() -> Array:
+	var back: Transform2D = get_global_transform_with_canvas().affine_inverse()
+	var size: Vector2 = get_viewport_rect().size
+	var middle: Vector2 = back * (size * 0.5)
+	return [middle, middle.distance_to(back * Vector2.ZERO) * 1.1]
+
+
+func _is_seen(cmd: Array, middle: Vector2, reach: float) -> bool:
+	match int(cmd[0]):
+		0:
+			var half: Vector2 = (cmd[2] - cmd[1]) * 0.5
+			return (cmd[1] + half).distance_to(middle) < reach + half.length()
+		1, 2:
+			var pts: PackedVector2Array = cmd[1]
+			var centre: Vector2 = pts[pts.size() / 2]
+			return centre.distance_to(middle) < reach + 1.5 * maxf(centre.distance_to(pts[0]), centre.distance_to(pts[-1]))
+		3, 4:
+			return (cmd[1] as Vector2).distance_to(middle) < reach + float(cmd[2])
+		7:
+			var turn: float = (float(cmd[3]) + float(cmd[4])) * 0.5
+			var top: Vector2 = cmd[1] + Vector2(cos(turn), sin(turn)) * float(cmd[2])
+			return top.distance_to(middle) < reach + absf(float(cmd[4]) - float(cmd[3])) * 0.5 * float(cmd[2])
+	return true
+
+
 func _draw() -> void:
+	var screen: Array = _screen_circle() if only_seen else []
 	for cmd in _cmds:
+		if only_seen and not _is_seen(cmd, screen[0], screen[1]):
+			continue
 		match int(cmd[0]):
 			0:
 				draw_line(cmd[1], cmd[2], cmd[3], cmd[4], true)

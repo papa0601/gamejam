@@ -78,6 +78,7 @@ var logs: Logs
 var wake_alarm: WakeAlarm
 var ending: Ending
 var title: TitleScreen
+var act2: Act2
 
 var fade_layer: CanvasLayer
 var fade_rect: ColorRect
@@ -151,7 +152,7 @@ class PlatformArt extends RefCounted:
 		var near: float = 1.0 - 0.45 * depth
 		if built != platform.length:
 			_build()
-		holder.visible = scene.sees(angle, platform.radius)
+		holder.visible = r != INF and scene.sees(angle, platform.radius)
 		if not holder.visible:
 			return
 		var has_path: bool = platform.path.is_valid()
@@ -299,6 +300,9 @@ func _ready() -> void:
 	ending = Ending.new(self, self, rings)
 	title = TitleScreen.new(self, self)
 
+	# 20. 2막(에르고 링 붕괴)
+	act2 = Act2.new(self, world, self)
+
 	# 19. Camera fade overlay
 	fade_layer = CanvasLayer.new()
 	fade_layer.layer = 20
@@ -317,6 +321,10 @@ func _ready() -> void:
 	if "--flight" in OS.get_cmdline_user_args():
 		_skip_to_flight()
 	restart()
+	var user_args: PackedStringArray = OS.get_cmdline_user_args()
+	if user_args.has("--act2") or user_args.has("--act2-l3"):
+		title.start()
+		act2.skip_to(user_args.has("--act2-l3"))
 
 
 ## 확인용: 비행 구간부터 시작 (godot --path . -- --flight)
@@ -372,12 +380,22 @@ func _input(event: InputEvent) -> void:
 		opening.on_any_key_down()
 		var kc: Key = event.keycode
 		if kc == KEY_SPACE:
-			player.on_jump_pressed()
-			booster.on_space_pressed()
+			act2.on_space()
+			if not act2.busy:
+				player.on_jump_pressed()
+				booster.on_space_pressed()
 			if ending.ready:
-				back_to_fork()
+				if act2.active:
+					act2.restart_act()
+				else:
+					back_to_fork()
+		elif kc == KEY_E:
+			act2.on_interact()
 		elif kc == KEY_R:
-			begin_again()
+			if act2.active and not ending.done:
+				act2.restart_act()
+			else:
+				begin_again()
 		elif kc == KEY_T:
 			reaction_toggle.toggle()
 	elif event is InputEventMouseButton and event.pressed:
@@ -400,7 +418,7 @@ func _process(delta: float) -> void:
 		leftover -= PolarPhysics.STEP
 		simulate()
 
-	var ts: float = opening.time_scale
+	var ts: float = opening.time_scale * act2.time_scale
 	clock += delta * ts
 	for emitter in [dust, jet, booster.sparks, booster.streaks]:
 		emitter.time_scale = ts
@@ -409,7 +427,7 @@ func _process(delta: float) -> void:
 	_place_world(delta)
 	player.update_pose(impact.freeze > 0.0)
 	boost_fx.draw_fx(delta * ts, booster, player, player.shape(hole.size))
-	ambience.draw_audio(delta, player.center_radius - hole.size, hole.active, ending.done)
+	ambience.draw_audio(delta, player.center_radius - hole.size, hole.threatening, ending.done)
 
 	var project_cb: Callable = Callable(self, "project")
 	orbits.draw_orbits(player, float(view["zoom"]))
@@ -431,6 +449,7 @@ func _process(delta: float) -> void:
 	gun.draw_gun(delta, player, float(view["zoom"]), project_cb, get_mouse_world(), gain)
 	exits.draw_exits(clock, float(view["zoom"]), null if ending.done else opening.checkpoint, project_cb)
 	radar.draw_radar(delta, player, hole.size, exits.signs, opening.checkpoint == fork and not ending.done)
+	act2.draw_act2(delta, player, float(view["zoom"]), project_cb)
 	ending.draw_ending(delta)
 	_update_shaders()
 
@@ -438,7 +457,7 @@ func _process(delta: float) -> void:
 func simulate() -> void:
 	if ending.done or impact.holds(PolarPhysics.STEP):
 		return
-	var dt: float = PolarPhysics.STEP * booster.time_scale * opening.time_scale
+	var dt: float = PolarPhysics.STEP * booster.time_scale * opening.time_scale * act2.time_scale
 	_step_flight()
 	ending.step(PolarPhysics.STEP, player)
 	if player.alive:
@@ -453,8 +472,13 @@ func simulate() -> void:
 		if boosted["kind"] == "penrose":
 			gun.charge(float(boosted["strength"]))
 	var carried: bool = opening.step(dt, player)
+	if act2.step(dt, player):
+		carried = true
+	if ending.done:
+		return
 	var m: Vector2 = get_mouse_world()
-	gun.step(dt, player, unproject(m.x, m.y), opening.pickup.state == "done" and player.alive)
+	var aim: Dictionary = gun.forced_aim if gun.forced_aim != null else unproject(m.x, m.y)
+	gun.step(dt, player, aim, opening.pickup.state == "done" and player.alive)
 	_step_platforms(dt)
 	if player.alive and not carried:
 		shelters.before(player)
@@ -479,7 +503,7 @@ func simulate() -> void:
 		flight_apex = 0.0
 	var dive_top: float = player.peak if (booster.held != null and not player.grounded) else 0.0
 	var preview_apex: float = float(booster.preview["apex"]) if booster.preview != null else 0.0
-	var reach: float = maxf(player.center_radius, maxf(flight_apex, maxf(dive_top, maxf(preview_apex, opening.pickup.view_reach))))
+	var reach: float = maxf(player.center_radius, maxf(flight_apex, maxf(dive_top, maxf(preview_apex, maxf(opening.pickup.view_reach, act2.view_reach)))))
 	view["reach"] = float(view["reach"]) + (reach - float(view["reach"])) * (1.0 - exp(-REACH_FOLLOW * PolarPhysics.STEP))
 	view["look_down"] = float(view["look_down"]) + (float(int(hole.swelling)) - float(view["look_down"])) * (1.0 - exp(-LOOK_DOWN_FOLLOW * PolarPhysics.STEP))
 	var running: bool = not player.launched and not player.flung and booster.held == null and not hole.active and not opening.checkpoint.wide
@@ -543,6 +567,8 @@ func _step_platforms(dt: float) -> void:
 	shelters.sink(dt, player)
 	for p in rings.platforms:
 		p.step(dt, p == landing)
+		if act2.active:
+			act2.swallow_check(p)
 		if p.radius < hole.size - 40.0:
 			p.vanish()
 	sky_orbits.step(player)
@@ -590,7 +616,7 @@ func _place_world(dt: float) -> void:
 	player.rotation = float(feet["lean"]) + player.tilt
 	var sh: Vector2 = player.shape(hole.size)
 	player.scale = Vector2(size * sh.x, size * sh.y)
-	var danger: float = booster.danger(player)
+	var danger: float = maxf(booster.danger(player), act2.danger)
 	var blink: bool = danger > 0.0 and sin(wall_time * 38.0) > -0.2
 	var p_col: Color = Easing.hex_color(DANGER_TINT) if blink else Color.WHITE
 	p_col.a = player.modulate.a
@@ -639,7 +665,7 @@ func _update_shaders() -> void:
 	blackhole_mat.set_shader_parameter("uRotation", rot)
 	blackhole_mat.set_shader_parameter("uFlare", boost_fx.flare)
 	blackhole_mat.set_shader_parameter("uCharge", 0.4 + 1.6 * booster.heat(player) if booster.held != null else 0.0)
-	blackhole_mat.set_shader_parameter("uDanger", booster.danger(player))
+	blackhole_mat.set_shader_parameter("uDanger", maxf(booster.danger(player), act2.danger))
 
 
 ## 넓은 하늘에서는 멀리 있는 것을 그리지 않는다(초반 길은 늘 그대로 그린다)
@@ -696,6 +722,7 @@ func begin_again() -> void:
 	if _swallow_tween != null and _swallow_tween.is_valid():
 		_swallow_tween.kill()
 		_swallow_tween = null
+	act2.leave()
 	opening.begin()
 	hole.calm()
 	ending.begin()
@@ -736,6 +763,7 @@ func restart(fade_color: Variant = null) -> void:
 	chips.reset()
 	shelters.reset()
 	opening.restart(player)
+	act2.on_restart()
 	view["angle"] = float(st["angle"])
 	view["look_down"] = 0.0
 	view["close"] = float(int(not hole.active))

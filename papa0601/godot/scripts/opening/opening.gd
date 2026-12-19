@@ -59,9 +59,15 @@ func get_passed() -> Array[GamePlatform]:
 
 
 func reveal() -> void:
+	if scene.act2.active:
+		scene.act2.reveal()
+		return
 	var reached: int = rings.platforms.find(checkpoint)
 	for i in range(reached + 1, rings.platforms.size()):
 		var platform: GamePlatform = rings.platforms[i]
+		if platform.act != 1:
+			platform.vanish()
+			continue
 		var open: bool = platform.fork == checkpoint.name and (not platform.secret or scene.lab.found)
 		var close: bool = float(platform.home["angle"]) - float(checkpoint.home["angle"]) < AHEAD and (not platform.veiled or scene.lab.opened)
 		var near: bool = open if platform.fork != null else close
@@ -85,6 +91,15 @@ func get_start() -> Dictionary:
 func restart(player: Player) -> void:
 	for platform in rings.platforms:
 		platform.reset()
+	if scene.act2.active:
+		wreck.vanish()
+		reveal()
+		var st2: Dictionary = get_start()
+		player.radius = float(st2["radius"])
+		player.peak = float(st2["radius"])
+		any_key = false
+		waking = null
+		return
 	for passed_p in get_passed():
 		passed_p.vanish()
 	reveal()
@@ -118,6 +133,10 @@ func step(dt: float, player: Player) -> bool:
 	player.locked = waking != null or pickup.busy
 
 	var platform: GamePlatform = player.standing_on if player.grounded else null
+	if scene.act2.active:
+		if platform != null and platform.hub and platform != checkpoint and platform.collapsing == 0.0:
+			checkpoint = platform
+		return carried
 	if platform != null:
 		var p_idx: int = rings.platforms.find(platform)
 		var b_idx: int = rings.platforms.find(before_ledge)

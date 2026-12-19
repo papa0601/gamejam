@@ -27,6 +27,7 @@ var streaks: ParticleSystem
 var hud: Graphics2D
 
 var held: Variant = null
+var act: int = 1
 var time_elapsed: float = 0.0
 var pressed: bool = false
 var trailing: bool = false
@@ -55,6 +56,7 @@ func _init(assets: AssetsData, world: Node2D, hud_node: Graphics2D, options: Dic
 		world.add_child(chunk)
 		debris.append({
 			"kind": kind,
+			"act": int(spot.get("act", 1)),
 			"floor": spot.get("floor", null),
 			"home_angle": float(spot["angle"]),
 			"home_radius": float(spot["radius"]) + PenroseTuning.HOVER,
@@ -89,7 +91,7 @@ func _add_belt_piece(assets: AssetsData, world: Node2D, i: int) -> void:
 	world.add_child(glow)
 	world.add_child(chunk)
 	debris.append({
-		"kind": LIGHT, "floor": null, "belt": i, "home_angle": float(i), "home_radius": 1.0,
+		"kind": LIGHT, "floor": null, "act": 1, "belt": i, "home_angle": float(i), "home_radius": 1.0,
 		"glow": glow, "chunk": chunk, "state": "floating",
 		"angle": 0.0, "radius": 0.0, "speed": 0.0, "turn": 0.0, "return_in": 0.0,
 	})
@@ -237,6 +239,11 @@ func _push(player: Player) -> Dictionary:
 
 
 func _step_debris(item: Dictionary, dt: float, player: Player) -> void:
+	if int(item["act"]) != act:
+		return
+	var fl_now: GamePlatform = item["floor"]
+	if item["state"] == "floating" and fl_now != null and (fl_now.radius == INF or fl_now.collapsing > 0.0) and int(item["act"]) == 2:
+		return
 	var st: String = item["state"]
 	var turn_rate: float = 0.6 if st == "floating" else (9.0 if st == "falling" else 0.0)
 	item["turn"] = float(item["turn"]) + turn_rate * dt
@@ -298,6 +305,9 @@ func draw_visuals(assets: AssetsData, player: Player, zoom: float, project: Call
 		var x: float = sin(float(item["angle"])) * r
 		var y: float = -cos(float(item["angle"])) * r
 		var alpha: float = 0.0 if st == "gone" else clampf((r - hole_size + 60.0) / 60.0, 0.0, 1.0)
+		var fl: GamePlatform = item["floor"]
+		if int(item["act"]) != act or (int(item["act"]) == 2 and st == "floating" and fl != null and (fl.radius == INF or fl.collapsing > 0.0)):
+			alpha = 0.0
 		var h: float = player_heat if st == "held" else 0.0
 		var size: float = float(item["kind"]["glow"]) * (1.0 + 2.0 * h)
 		var chunk: Sprite2D = item["chunk"]

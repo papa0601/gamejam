@@ -22,6 +22,11 @@ var secret: bool = false
 var veiled: bool = false
 var wide: bool = false
 var junk: float = 0.0
+var act: int = 1
+var hub: bool = false
+var unlock: String = ""
+var power: String = ""
+var shield: bool = false
 var loose: bool = false
 var drift: float = 0.0
 var behind: bool = false
@@ -63,6 +68,11 @@ func _init(cfg: Dictionary) -> void:
 	junk = float(cfg.get("junk", 0.0))
 	turn_rate = float(cfg.get("turn_rate", 0.0))
 	lane = int(cfg.get("lane", -1))
+	act = int(cfg.get("act", 1))
+	hub = bool(cfg.get("hub", false))
+	unlock = String(cfg.get("unlock", ""))
+	power = String(cfg.get("power", ""))
+	shield = bool(cfg.get("shield", false))
 	var arc: Array = cfg["arc"]
 	var r: float = float(cfg["radius"])
 	home = {
@@ -126,7 +136,7 @@ var end: float:
 
 var grabbable: bool:
 	get:
-		return collapsing == 0.0 and not behind and not loose
+		return collapsing == 0.0 and not behind and not loose and not shield
 
 var movable: bool:
 	get:

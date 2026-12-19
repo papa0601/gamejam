@@ -104,6 +104,8 @@ const GUN_RADIUS: float = 725.0
 const SHELTER_DEBRIS_X: float = -38.0
 const SHELTER_DEBRIS_UP: float = 60.0
 
+var _by_name: Dictionary = {}
+var _named: int = 0
 var platforms: Array[GamePlatform] = []
 var debris_spots: Array[Dictionary] = []
 var cell_spots: Array[Dictionary] = []
@@ -125,12 +127,23 @@ func build() -> void:
 	debris_spots.clear()
 	cell_spots.clear()
 	orbits.clear()
+	_by_name.clear()
+	_named = 0
 
 	_edge = -13.0 * RAD
 	for entry in ROUTE:
 		_place(entry)
 	for entry in Flight.scatter(find_platform(Flight.PORT).angle):
 		_place(entry)
+
+	# 2막: 블랙홀을 한 바퀴 두르는 발전 링. 각도는 절대값(도), 0이 위, 시계 방향이 +.
+	for entry in Act2Map.ROUTE:
+		var radius: float = float(entry["radius"])
+		var long_len: float = float(entry["long"])
+		var orbit_cfg: Variant = entry.get("orbit", null)
+		var length: float = float(orbit_cfg["span"]) + long_len if orbit_cfg != null else long_len
+		var middle: float = float(entry["deg"]) * RAD
+		_add_entry(entry, middle - length * 0.5 / radius, middle + length * 0.5 / radius, middle, 2)
 
 	var third: GamePlatform = find_platform("third")
 	gun_spot = {
@@ -163,7 +176,14 @@ func _place(entry: Dictionary) -> void:
 
 	if not bool(entry.get("aside", false)):
 		_edge = end_a
+	_add_entry(entry, start_a, end_a, end_a, 1)
 
+
+# anchor: 셀과 부품 위치의 기준 각도. 1막은 발판 끝, 2막은 발판 가운데.
+func _add_entry(entry: Dictionary, start_a: float, end_a: float, anchor: float, act: int) -> void:
+	var radius: float = float(entry["radius"])
+	var long_len: float = float(entry.get("long", 0.0))
+	var orbit_cfg: Variant = entry.get("orbit", null)
 	if orbit_cfg != null:
 		var span: float = float(orbit_cfg["span"])
 		var count: int = _shards_for(span, long_len)
@@ -174,6 +194,7 @@ func _place(entry: Dictionary) -> void:
 			cfg["radius"] = radius
 			cfg["arc"] = [start_a, start_a + long_len / radius]
 			cfg["step"] = true
+			cfg["act"] = act
 			var car: GamePlatform = GamePlatform.new(cfg)
 			cars.append(car)
 			platforms.append(car)
@@ -185,25 +206,29 @@ func _place(entry: Dictionary) -> void:
 			"long": long_len,
 			"rush": float(orbit_cfg.get("rush", 1.0)),
 			"cars": cars,
+			"power": String(entry.get("power", "")),
+			"act": act,
 		})
 		return
 
 	var p_cfg: Dictionary = entry.duplicate()
 	p_cfg["radius"] = radius
 	p_cfg["arc"] = [start_a, end_a]
+	p_cfg["act"] = act
 	var platform: GamePlatform = GamePlatform.new(p_cfg)
 	platforms.append(platform)
 
 	for x in entry.get("part", []):
 		debris_spots.append({
-			"angle": end_a + float(x) / radius,
+			"angle": anchor + float(x) / radius,
 			"radius": radius,
 			"heavy": false,
-			"floor": platform if platform.turn_rate != 0.0 else null,
+			"floor": platform if act == 2 or platform.turn_rate != 0.0 else null,
+			"act": act,
 		})
 	for c in entry.get("cell", []):
 		cell_spots.append({
-			"angle": end_a + float(c[0]) / radius,
+			"angle": anchor + float(c[0]) / radius,
 			"radius": radius + float(c[1]),
 			"floor": platform,
 		})
@@ -216,6 +241,7 @@ func _place(entry: Dictionary) -> void:
 			"radius": radius + SHELTER_DEBRIS_UP,
 			"heavy": false,
 			"floor": platform,
+			"act": act,
 		})
 	var roof_arc: Array = [
 		end_a + GimmickTuning.SHELTER_TUBE[0] / radius,
@@ -226,14 +252,17 @@ func _place(entry: Dictionary) -> void:
 		"radius": radius + GimmickTuning.SHELTER_ROOF,
 		"arc": roof_arc,
 		"step": true,
+		"act": act,
 	}))
 
 
 func find_platform(platform_name: String) -> GamePlatform:
-	for p in platforms:
-		if p.name == platform_name:
-			return p
-	return null
+	# 발판이 수백 개라 이름으로 바로 찾는다. 만드는 도중에는 새로 생긴 것만 더한다
+	while _named < platforms.size():
+		if not _by_name.has(platforms[_named].name):
+			_by_name[platforms[_named].name] = platforms[_named]
+		_named += 1
+	return _by_name.get(platform_name, null)
 
 
 static func is_over(platform: GamePlatform, angle: float, half_width: float, ahead: float = 0.0) -> bool:

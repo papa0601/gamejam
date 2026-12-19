@@ -90,12 +90,34 @@ func step(dt: float, player: Player) -> bool:
 	if done:
 		return true
 	time_elapsed += dt
+	if scene.act2.active or scene.act2.entering:
+		return done
 	if player.grounded and player.standing_on != null:
 		for ending in EndingsData.ENDINGS:
 			if rings.find_platform(String(ending["exit"])) == player.standing_on:
-				finish(ending)
+				# 관측 기록을 찾고 L3로 나가면 끝이 아니라, 폭주를 멈추러 되돌아간다(2막)
+				if goes_back(String(ending["exit"])):
+					scene.act2.begin_from_exit(ending)
+				else:
+					finish(ending)
 				break
 	return done
+
+
+func goes_back(exit_name: String) -> bool:
+	return exit_name == EndingsData.BACK and scene.lab.found
+
+
+func finish_custom(title: String, name_text: String, color: int, lines: String, record: String, keys: String) -> void:
+	done = true
+	since = 0.0
+	scene.sound.play_escape()
+	title_label.text = title
+	name_label.text = name_text
+	name_label.add_theme_color_override("font_color", Easing.hex_color(color))
+	story_label.text = lines
+	record_label.text = record
+	keys_label.text = keys
 
 
 func finish(ending: Dictionary) -> void:
@@ -106,9 +128,9 @@ func finish(ending: Dictionary) -> void:
 	name_label.text = String(ending["name"])
 	name_label.add_theme_color_override("font_color", Easing.hex_color(int(ending["color"])))
 	# 관측실의 기록을 찾았으면 결말에 한 줄이 더 붙는다
-	story_label.text = String(ending["lines"]) + ("\n" + String(ending["record"]) if scene.lab.found else "")
+	story_label.text = String(ending["lines"]) + ("\n" + String(ending["record"]) if scene.lab.found and ending.has("record") else "")
 	record_label.text = "%s   ·   빨려 들어간 횟수 %d   ·   통신 기록 %d/%d   ·   결말 %d/%d" % [
-		clock_text(time_elapsed), deaths, scene.logs.found, scene.logs.logs.size(), seen.size(), EndingsData.ENDINGS.size()
+		clock_text(time_elapsed), deaths, scene.logs.found, scene.logs.logs.size(), seen.size(), EndingsData.ENDINGS.size() + int(seen.has(Act2.ANCHORED))
 	]
 	keys_label.text = "Space  하늘로 돌아가기      R  처음부터 다시"
 

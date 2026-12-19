@@ -1,6 +1,10 @@
 class_name EndingsData
 extends RefCounted
 
+## 관측 기록을 찾았을 때 되돌아가는 길이 되는 출구와 그 이름
+const BACK: String = "exitFar"
+const BACK_NAME: String = "L3 관리자 전용선"
+
 const ENDINGS: Array[Dictionary] = [
 	{
 		"exit": "exitHome",
@@ -28,6 +32,5 @@ const ENDINGS: Array[Dictionary] = [
 		"name": "L3 완전 이탈",
 		"color": 0xffc46b,
 		"lines": "더 멀리.\n아무도 이 블랙홀을 다시 찾지 못하게.",
-		"record": "가져온 기록도 태운다. 방법을 아는 사람이 남지 않도록.",
 	},
 ]

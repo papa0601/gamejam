@@ -13,6 +13,9 @@ var time_elapsed: float = 0.0
 var stage: Dictionary = {}
 var swell_from: float = ChaseTuning.CALM_SIZE
 var swell_to: float = 0.0
+# 2막: 쫓아오지 않고 정해진 때에 정해진 크기로 단계적으로 부푼다(surge).
+var scripted: bool = false
+var swell_time: float = ChaseTuning.SWELL_TIME
 
 
 func _init(game_scene: Node, rings_ref: Rings) -> void:
@@ -27,6 +30,8 @@ func _init(game_scene: Node, rings_ref: Rings) -> void:
 
 
 func calm() -> void:
+	scripted = false
+	swell_time = ChaseTuning.SWELL_TIME
 	size = ChaseTuning.CALM_SIZE
 	active = false
 	warning = 0.0
@@ -36,12 +41,38 @@ func calm() -> void:
 	swell_to = 0.0
 
 
+func enter_scripted(start_size: float) -> void:
+	scripted = true
+	active = true
+	size = start_size
+	warning = 0.0
+	swell_time = ChaseTuning.SWELL_TIME
+	time_elapsed = swell_time
+	swell_from = size
+	swell_to = size
+
+
+func surge(target: float, warn_time: float, swell_length: float) -> void:
+	swell_from = size
+	swell_to = maxf(size, target)
+	swell_time = swell_length
+	time_elapsed = 0.0
+	warning = warn_time
+	scene.shake_camera(minf(warn_time, 3.0), 0.0015)
+	scene.sound.play_alarm(minf(warn_time, 3.0))
+
+
+var threatening: bool:
+	get:
+		return active and (not scripted or warning > 0.0 or swelling)
+
+
 func restart(checkpoint: GamePlatform) -> void:
 	if checkpoint.name == Flight.PORT:
 		_give_up()
 		size = Flight.hole_size()
 		return
-	if not active:
+	if not active or scripted:
 		return
 	stage = stage_at(checkpoint)
 	size = maxf(ChaseTuning.CALM_SIZE, float(checkpoint.home["radius"]) - float(stage["head_start"]))
@@ -53,7 +84,7 @@ func restart(checkpoint: GamePlatform) -> void:
 
 var swelling: bool:
 	get:
-		return active and time_elapsed < ChaseTuning.SWELL_TIME and swell_to > size + 4.0
+		return active and time_elapsed < swell_time and swell_to > size + 4.0
 
 
 func stage_at(checkpoint: GamePlatform) -> Dictionary:
@@ -75,6 +106,16 @@ func step(dt: float, player: Player, checkpoint: GamePlatform) -> void:
 	if checkpoint.name == Flight.PORT:
 		_give_up()
 		size = move_toward(size, Flight.hole_size(), Flight.HOLE_SPEED * dt)
+		return
+	if scripted:
+		if warning > 0.0:
+			warning -= dt
+			if warning <= 0.0:
+				_swell()
+			return
+		if time_elapsed < swell_time:
+			time_elapsed += dt
+			size = lerpf(swell_from, swell_to, Easing.cubic_in_out(clampf(time_elapsed / swell_time, 0.0, 1.0)))
 		return
 	if not active:
 		if player.grounded and player.standing_on == platform:
@@ -106,5 +147,5 @@ func _begin() -> void:
 
 
 func _swell() -> void:
-	scene.shake_camera(ChaseTuning.SWELL_TIME, 0.005)
-	scene.sound.play_tone("sawtooth", ChaseTuning.SWELL_TIME, 38.0, 90.0, 0.16)
+	scene.shake_camera(swell_time, 0.005)
+	scene.sound.play_tone("sawtooth", swell_time, 38.0, 90.0, 0.16)

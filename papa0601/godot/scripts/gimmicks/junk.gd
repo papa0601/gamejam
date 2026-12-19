@@ -39,6 +39,7 @@ func _init(game_scene: Node, world: Node2D, platforms: Array[GamePlatform]) -> v
 	for i in range(platforms.size()):
 		clumps.append(_build(platforms[i], i, world))
 	edge = Graphics2D.new()
+	edge.only_seen = true
 	world.add_child(edge)
 	reset()
 
