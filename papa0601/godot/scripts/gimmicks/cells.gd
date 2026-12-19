@@ -66,7 +66,7 @@ func draw_cells(time_v: float, zoom: float) -> void:
 	art.clear()
 	for i in range(cells.size()):
 		var cell: Dictionary = cells[i]
-		var shown: bool = here(cell)
+		var shown: bool = here(cell) and scene.sees(float(cell["angle"]), float(cell["radius"]))
 		var glow: Sprite2D = cell["glow"]
 		var image: Sprite2D = cell["image"]
 		glow.visible = shown

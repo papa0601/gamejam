@@ -39,7 +39,7 @@ func calm() -> void:
 func restart(checkpoint: GamePlatform) -> void:
 	if checkpoint.name == Flight.PORT:
 		_give_up()
-		size = Flight.HOLE
+		size = Flight.hole_size()
 		return
 	if not active:
 		return
@@ -74,7 +74,7 @@ func _give_up() -> void:
 func step(dt: float, player: Player, checkpoint: GamePlatform) -> void:
 	if checkpoint.name == Flight.PORT:
 		_give_up()
-		size = move_toward(size, Flight.HOLE, 260.0 * dt)
+		size = move_toward(size, Flight.hole_size(), Flight.HOLE_SPEED * dt)
 		return
 	if not active:
 		if player.grounded and player.standing_on == platform:

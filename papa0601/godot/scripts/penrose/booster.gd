@@ -19,6 +19,7 @@ var speed_to_reach_cb: Callable
 var blocked_cb: Callable
 var in_shaft_cb: Callable
 var predict_cb: Callable
+var scene_sees: Callable
 var dive_time: PenroseRules.DiveTime
 var debris: Array[Dictionary] = []
 var sparks: ParticleSystem
@@ -38,6 +39,7 @@ func _init(assets: AssetsData, world: Node2D, hud_node: Graphics2D, options: Dic
 	blocked_cb = options["blocked"]
 	in_shaft_cb = options["in_shaft"]
 	predict_cb = options["predict"]
+	scene_sees = options["sees"]
 	dive_time = PenroseRules.DiveTime.new()
 	hud = hud_node
 
@@ -244,6 +246,11 @@ func _emit_at(emitter: ParticleSystem, angle: float, r: float, count: int) -> vo
 func draw_visuals(assets: AssetsData, player: Player, zoom: float, project: Callable) -> void:
 	var player_heat: float = heat(player)
 	for item in debris:
+		var seen: bool = scene_sees.call(float(item["angle"]), float(item["radius"]))
+		(item["chunk"] as Sprite2D).visible = seen
+		(item["glow"] as Sprite2D).visible = seen
+		if not seen:
+			continue
 		var st: String = item["state"]
 		var bob: float = sin(time_elapsed * 2.4 + float(item["home_angle"]) * 5.0) * 4.0 if st == "floating" else 0.0
 		var r: float = float(item["radius"]) + bob

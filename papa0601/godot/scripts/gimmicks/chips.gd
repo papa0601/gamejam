@@ -48,8 +48,10 @@ func step(dt: float, player: Player, gun: GravityGun) -> void:
 
 	var afloat: Array[GamePlatform] = get_afloat()
 	for a in afloat:
+		if not a.touched:
+			continue
 		for b in afloat:
-			if a == b or a.radius == INF or b.radius == INF or not a.touched:
+			if a == b or a.radius == INF or b.radius == INF:
 				continue
 			var g: Dictionary = gap(a, b)
 			if float(g["along"]) < GimmickTuning.MERGE_GAP and float(g["up"]) < GimmickTuning.MERGE_RISE:
@@ -85,7 +87,7 @@ func draw_chips(player: Player, zoom: float, project: Callable, gun: GravityGun)
 	lines.clear()
 	var near: Array[GamePlatform] = []
 	for chip in get_afloat():
-		if absf(Easing.wrap_angle(chip.angle - player.angle_around)) < SEEN:
+		if absf(Easing.wrap_angle(chip.angle - player.angle_around)) < SEEN and scene.sees(chip.angle, chip.radius):
 			near.append(chip)
 	if not gun.owned:
 		return

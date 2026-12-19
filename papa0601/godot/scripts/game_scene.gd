@@ -63,6 +63,7 @@ var reaction_toggle: ReactionToggle
 var fork: GamePlatform
 var exits: Exits
 var radar: Radar
+var rests: Rests
 var quake: Quake
 var logs: Logs
 var wake_alarm: WakeAlarm
@@ -141,6 +142,9 @@ class PlatformArt extends RefCounted:
 		var near: float = 1.0 - 0.45 * depth
 		if built != platform.length:
 			_build()
+		holder.visible = scene.sees(angle, platform.radius)
+		if not holder.visible:
+			return
 		var has_path: bool = platform.path.is_valid()
 		for item in placed:
 			var img: Sprite2D = item["image"]
@@ -209,6 +213,7 @@ func _ready() -> void:
 	junk = Junk.new(self, world, junk_platforms)
 	cells = Cells.new(self, world, rings.cell_spots)
 	logs = Logs.new(self, world, rings)
+	rests = Rests.new(self, world, rings.platforms)
 
 	var booster_hud: Graphics2D = Graphics2D.new()
 	booster = _create_booster(booster_hud)
@@ -326,6 +331,7 @@ func _create_booster(hud_node: Graphics2D) -> Booster:
 	return Booster.new(assets, world, hud_node, {
 		"hole": hole,
 		"spots": rings.debris_spots,
+		"sees": func(a: float, r: float) -> bool: return sees(a, r),
 		"speed_to_reach": func(from_r: float, to_r: float) -> float:
 			return Gravity.speed_to_reach(hole.size, from_r, to_r),
 		"in_shaft": func(pl: Player) -> bool:
@@ -339,7 +345,7 @@ func _create_booster(hud_node: Graphics2D) -> Booster:
 				hole.size,
 				opening.pickup.foresee(),
 				steps,
-				rings.platforms
+				rings.platforms.filter(func(p: GamePlatform) -> bool: return p.radius != INF and sees(p.angle, p.radius, 3600.0))
 			),
 	})
 
@@ -398,6 +404,7 @@ func _process(delta: float) -> void:
 	cells.draw_cells(clock, float(view["zoom"]))
 	lab.draw_lab(clock, float(view["zoom"]))
 	logs.draw_logs(delta, clock)
+	rests.draw_rests(clock)
 	wake_alarm.draw_alarm(delta, opening.waking != null and not title.shown)
 	quake.draw_quake(delta, player, project_cb)
 	wave.draw_wave(player, view, hole.size, project_cb)
@@ -449,6 +456,7 @@ func simulate() -> void:
 		cells.step(dt, player, gun)
 		lab.step(player)
 		logs.step(player)
+		rests.step(player)
 		if player.center_radius <= hole.size:
 			swallow()
 	view["angle"] = float(view["angle"]) + (player.angle_around - float(view["angle"])) * (1.0 - exp(-TURN_FOLLOW * PolarPhysics.STEP))
@@ -531,7 +539,8 @@ func _place_world(dt: float) -> void:
 
 	var items: Array[Dictionary] = []
 	for sp in rings.debris_spots:
-		items.append(project(float(sp["angle"]), float(sp["radius"])))
+		if sees(float(sp["angle"]), float(sp["radius"])):
+			items.append(project(float(sp["angle"]), float(sp["radius"])))
 	items.append(project(float(rings.gun_spot["angle"]), float(rings.gun_spot["radius"])))
 	background_debris.draw_debris(clock, view, items)
 	for pa in platform_art:
@@ -581,6 +590,16 @@ func _update_shaders() -> void:
 	blackhole_mat.set_shader_parameter("uFlare", boost_fx.flare)
 	blackhole_mat.set_shader_parameter("uCharge", 0.4 + 1.6 * booster.heat(player) if booster.held != null else 0.0)
 	blackhole_mat.set_shader_parameter("uDanger", booster.danger(player))
+
+
+## 넓은 하늘에서는 멀리 있는 것을 그리지 않는다(초반 길은 늘 그대로 그린다)
+func sees(angle: float, r: float, reach: float = 2000.0) -> bool:
+	if r <= Flight.FLOOR or r == INF:
+		return true
+	var mine: float = float(view["radius"])
+	if absf(r - mine) > reach:
+		return false
+	return absf(sin((angle - float(view["angle"])) * 0.5)) * 2.0 * minf(r, mine) < reach
 
 
 func project(angle: float, r: float) -> Dictionary:
@@ -639,6 +658,7 @@ func begin_again() -> void:
 func back_to_fork() -> void:
 	ending.resume()
 	opening.checkpoint = fork
+	Flight.rest = null
 	restart(Color.BLACK)
 
 

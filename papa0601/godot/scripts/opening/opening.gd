@@ -43,6 +43,7 @@ func on_any_key_down() -> void:
 
 func begin() -> void:
 	checkpoint = wreck
+	Flight.rest = null
 	waking = 0.0
 	climbed = false
 	learned = false
@@ -71,6 +72,8 @@ func reveal() -> void:
 
 
 func get_start() -> Dictionary:
+	if checkpoint.name == Flight.PORT and Flight.rest != null:
+		return {"angle": float(Flight.rest.home["angle"]), "radius": float(Flight.rest.home["radius"])}
 	var home: Dictionary = checkpoint.home
 	var along: float = 0.0 if checkpoint == wreck else (-0.42 if checkpoint.shelter != null else -0.2)
 	return {

@@ -133,7 +133,9 @@ func draw_junk(clock: float, zoom: float) -> void:
 		var platform: GamePlatform = clump["platform"]
 		var angle: float = platform.angle
 		var radius: float = platform.radius
-		var shown: bool = radius != INF
+		var shown: bool = radius != INF and scene.sees(angle, radius)
+		if not shown and not (clump["pieces"][0]["image"] as Sprite2D).visible:
+			continue
 		var sp: Dictionary = _spread(clump)
 		var gap_v: float = float(sp["gap"])
 		var turned: float = float(sp["turned"])

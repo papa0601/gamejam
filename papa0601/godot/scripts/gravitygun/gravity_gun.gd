@@ -194,7 +194,7 @@ func _look(dt: float, player: Player, aim: Dictionary) -> void:
 		return
 	var others: Array[GamePlatform] = []
 	for p in platforms:
-		if p.grabbable and p.radius != INF and not (player.grounded and p == player.standing_on):
+		if p.grabbable and p.radius != INF and scene.sees(p.angle, p.radius) and not (player.grounded and p == player.standing_on):
 			others.append(p)
 
 	var pointed: GamePlatform = _closest(others, func(p: GamePlatform) -> float:
