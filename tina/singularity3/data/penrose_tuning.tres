@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="TinaPenroseTuning" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/penrose_tuning.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+source_units = "papa_px"
+ergo_radius = 450.0
+ergo_width = 140.0
+full_drop = 520.0
+closeness_curve = 1.5
+weak_reach = 150.0
+full_reach = 770.0
+max_lift = 2.0
+push_speed = 250.0
+light_weight = 1.0
+heavy_weight = 1.6
+slow_gap = 70.0
+slowest_gap = 4.0
+crawl_speed = 35.0
+release_steps = 10
+dive_min_scale = 0.042
+skim_gap = 5.2
+skim_floor = 0.65
+skim_time = 0.46
+skim_fall_keep = 0.02
+skim_power_min = 0.86
+skim_power_max = 1.0
+skim_speed_mult = 1.08
+preview_steps = 280
+dot_gap = 17.0
+danger_gap = 45.0
+hit_stop_weak = 0.08
+hit_stop_strong = 0.12
+hit_stop_power = 0.35
+effect_scale = 1.0
+hover = 28.0
+pickup_distance = 32.0
+return_time = 4.0
+character_scale = 0.7575757575757576

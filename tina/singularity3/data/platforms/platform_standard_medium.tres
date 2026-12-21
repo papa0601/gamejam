@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="PlatformTypeDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/platform_type_def.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+type_id = &"standard_medium"
+display_name = "일반 중량"
+mass_class = &"medium"
+mass = 2.6
+default_width = 94.0
+height = 20.0
+infall_drift = 7.6
+gimmick = 0
+theme_note = "대형 발전소 격벽 모듈, 중형 소천체"
+art_sheet_id = &"platforms"
+art_anim_id = &"platform_corridor"

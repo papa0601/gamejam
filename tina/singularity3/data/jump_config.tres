@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="JumpConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/jump_config.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+min_jump_efficiency = 0.68
+elastic_window = 0.25
+elastic_efficiency_min = 0.9
+elastic_efficiency_max = 1.0
+fusion_min_relative_speed = 30.0
+stretch_start_r = 2372.8
