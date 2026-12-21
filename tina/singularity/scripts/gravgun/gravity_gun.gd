@@ -28,6 +28,7 @@ var settings: BeamSettings
 var gravity: GravityConfig ## px 중력(궤도 브레이크의 케플러 속도)
 var auto_input := true ## false면 Input·마우스를 읽지 않는다(테스트)
 var show_reticle := true
+var equipped := true
 
 var energy := 100.0
 var overheated := false
@@ -47,11 +48,11 @@ var last_end_reason := &""
 var beam_visual: Node2D
 var audio: GravgunAudio ## 밀기·당기기 합성 효과음(단일 루프 신스, 버스 Gravgun)
 var refill_flash := 0.0 ## 착지 즉시 회복 표시 남은 시간(raw 초, GravgunGaugeSpec.REFILL_SECONDS부터)
-var gauge_clock := 0.0 ## 게이지 깜빡임용 raw 시간(초)
 var reticle: Node2D
 var overlay: Node2D
 var _reticle_layer: CanvasLayer
 var _world_display: WorldDisplay
+var _mount: Node2D
 var _last_energy_sent := Vector3(-1, -1, -1)
 var _beam_end_point := Vector2.ZERO
 var _mouse_hidden := false
@@ -117,6 +118,8 @@ func _resolve_links() -> void:
 	var scene := get_tree().current_scene if is_inside_tree() else null
 	if player == null and scene != null:
 		player = scene.get_node_or_null("%Player") as Node2D
+	if is_instance_valid(player):
+		_mount = player.get_node_or_null("AstronautVisual")
 	if field == null and is_inside_tree():
 		field = get_tree().get_first_node_in_group(&"hl_platform_field") as PlatformField
 	if _world_display == null and scene != null:
@@ -146,10 +149,9 @@ func _physics_process(delta: float) -> void:
 	}
 	_repel_pressed = false
 	_attract_pressed = false
-	simulate(dt, input)
+	simulate(dt, input, SimClock.raw_delta)
 
 func _process(delta: float) -> void:
-	gauge_clock += delta
 	refill_flash = maxf(0.0, refill_flash - delta)
 	if auto_input and player != null:
 		aim_world = mouse_world()
@@ -171,7 +173,7 @@ func world_to_buffer(world: Vector2) -> Vector2:
 	return get_viewport().get_canvas_transform() * world if is_inside_tree() else world
 
 ## 한 스텝. input = {repel: bool, attract: bool, aim: Vector2(월드 px)}. dt = SimClock 시뮬레이션 시간(히트스톱 중 0).
-func simulate(dt: float, input: Dictionary) -> void:
+func simulate(dt: float, input: Dictionary, raw_dt := -1.0) -> void:
 	aim_world = input.get("aim", aim_world)
 	if dt <= 0.0 or player == null or field == null:
 		return
@@ -181,10 +183,10 @@ func simulate(dt: float, input: Dictionary) -> void:
 	tether_grounded = grounded
 	last_beam_accel = Vector2.ZERO
 	last_player_accel = Vector2.ZERO
-	_update_lock(dt)
+	_update_lock(dt if raw_dt < 0.0 else raw_dt)
 
 	# 테더 획득(HTML: 누르고 있는 동안 매 스텝 시도 → 쓸어서 잡을 수 있다). LMB 우선.
-	if tether == null and not overheated and energy > settings.energy_min_to_fire:
+	if tether == null and can_start_beam():
 		if repel:
 			_try_acquire(Mode.REPEL, grounded)
 		elif attract:
@@ -249,7 +251,8 @@ func _update_lock(dt: float) -> void:
 		hovered = tether
 		out_of_range_hint = false
 	else:
-		var pick := BeamTargeting.pick_target(field.get_platforms(), player_position(), aim_world, grounded_platform(), settings)
+		var screen_px := 1.0 / float(_world_display.output_scale) if is_instance_valid(_world_display) else 0.0
+		var pick := BeamTargeting.pick_target(field.get_platforms(), player_position(), aim_world, grounded_platform(), settings, screen_px)
 		var best: OrbitPlatform = pick.target
 		out_of_range_hint = pick.out_of_range
 		if best != null:
@@ -257,7 +260,9 @@ func _update_lock(dt: float) -> void:
 			sticky_timer = settings.sticky_lock_time
 		elif is_instance_valid(hovered) and hovered != grounded_platform() and not hovered.removed and sticky_timer > 0.0 \
 				and hovered.world_position().distance_to(player_position()) <= BeamTargeting.range_for(hovered, settings) * BeamTargeting.STICKY_RANGE_SLACK:
-			sticky_timer -= dt
+			sticky_timer = maxf(0.0, sticky_timer - dt)
+			if sticky_timer == 0.0:
+				hovered = null
 		else:
 			hovered = null
 			sticky_timer = 0.0
@@ -324,19 +329,20 @@ func _apply_ground_beam(dt: float) -> void:
 		a += (fusion_guide.world_position() - tpos).normalized() * settings.ground_fusion_pull
 	t.apply_ground_beam_velocity(a * dt)
 	if mode == Mode.ATTRACT:
-		var dv := _orbit_brake_delta(t, dt, a.dot(PolarMath.tangent_unit(tpos)) * dt)
+		var dv := _orbit_brake_delta(t, dt)
 		t.apply_velocity_change(PolarMath.tangent_unit(tpos) * dv) # 속도 보정(지속 가속 아님 → 고스트 호 가속에 넣지 않는다)
 	last_beam_accel = a
 
 ## 인력 궤도 브레이크: 대상 접선 속도를 플레이어 각속도 × 대상 r 쪽으로 감쇠(HTML: 플레이어 ω는 서 있는 발판 r의 케플러 ω)
-## already_dvt = 이번 스텝에 이미 건 접선 속도 변화(get_polar_velocity는 지난 스텝 값이라 더해 준다)
-func _orbit_brake_delta(t: OrbitPlatform, dt: float, already_dvt := 0.0) -> float:
+func _orbit_brake_delta(t: OrbitPlatform, dt: float) -> float:
 	var player_omega := 0.0
 	var gp := grounded_platform()
 	if gravity != null:
-		var pr := gp.orbit_r if gp != null else player_position().length()
-		player_omega = OrbitalPhysics.kepler_omega(gravity, pr)
-	var target_vt := t.get_polar_velocity().y + already_dvt
+		if is_instance_valid(gp):
+			player_omega = gp.tangent_speed() / maxf(gp.orbit_r, gravity.r_event_horizon)
+		else:
+			player_omega = OrbitalPhysics.kepler_omega(gravity, player_position().length())
+	var target_vt := t.tangent_speed()
 	return (player_omega * t.orbit_r - target_vt) * minf(1.0, dt * settings.orbit_brake_rate)
 
 ## 공중: 총 가속을 질량 편향 비율로 나눈다(발판 몫, 플레이어 몫). 처음 catch_brake_time 동안 반동 반대 방향 속도를 감쇠(Catch Brake).
@@ -376,11 +382,18 @@ func grounded_platform() -> OrbitPlatform:
 func player_position() -> Vector2:
 	return player.position if player != null else Vector2.ZERO
 
-## 총구: 발 기준점에서 몸 가운데쯤(+r 방향)
+## 표시용 발사 원점. 락온·반동의 기준점은 player_position()이다.
 func muzzle_position() -> Vector2:
+	if is_instance_valid(_mount) and _mount.has_method(&"aim_gun"):
+		var firing := is_instance_valid(tether)
+		var target := tether.world_position() if firing else aim_world
+		return _mount.aim_gun(target, equipped, firing)
 	var pos := player_position()
 	var h: float = player.get("body_height") if player != null and player.get("body_height") != null else 25.0
 	return pos + PolarMath.radial_unit(pos) * roundf(h * 0.5)
+
+func can_start_beam() -> bool:
+	return not overheated and energy > settings.energy_min_to_fire
 
 func is_beaming() -> bool:
 	return tether != null
@@ -403,18 +416,15 @@ func ghost_points() -> PackedVector2Array:
 	return pts
 
 ## 커서 원형 게이지 상태(GDD §9-4). 셰이더·그리기는 이 값만 읽는다. 사양: GravgunGaugeSpec.
-## ratio = energy / energy_max(보간 없음), palette = GravgunGaugeSpec.Palette, warn_on = 지금 깜빡임 위상,
-## flash = 착지 회복 표시 남은 비율(1 → 0), flash_hold = 링 전체 섬광 구간인지.
+## ratio = energy / energy_max(보간 없음), palette = GravgunGaugeSpec.Palette, flash = 착지 회복 표시 남은 비율(1 → 0), flash_hold = 링 전체 섬광 구간인지.
 func gauge_state() -> Dictionary:
 	var ratio := clampf(energy / maxf(settings.energy_max, 0.001), 0.0, 1.0)
 	var grounded := is_player_grounded()
 	var palette := GravgunGaugeSpec.Palette.GROUND_IDLE
-	if overheated:
-		palette = GravgunGaugeSpec.Palette.OVERHEAT
+	if overheated or (not is_beaming() and not can_start_beam()):
+		palette = GravgunGaugeSpec.Palette.UNAVAILABLE
 	elif grounded:
 		palette = GravgunGaugeSpec.Palette.GROUND_BEAM if is_beaming() else GravgunGaugeSpec.Palette.GROUND_IDLE
-	elif ratio < GravgunGaugeSpec.WARN_RATIO:
-		palette = GravgunGaugeSpec.Palette.WARN
 	else:
 		palette = GravgunGaugeSpec.Palette.AIR_BEAM if is_beaming() else GravgunGaugeSpec.Palette.AIR_IDLE
 	var flash := refill_flash / GravgunGaugeSpec.REFILL_SECONDS
@@ -422,7 +432,6 @@ func gauge_state() -> Dictionary:
 		"ratio": ratio,
 		"palette": palette,
 		"color": GravgunGaugeSpec.color_for(palette),
-		"warn_on": palette == GravgunGaugeSpec.Palette.WARN and GravgunGaugeSpec.warn_blink_on(gauge_clock),
 		"flash": flash,
 		"flash_hold": refill_flash > GravgunGaugeSpec.REFILL_SECONDS - GravgunGaugeSpec.FLASH_HOLD,
 	}
@@ -430,10 +439,11 @@ func gauge_state() -> Dictionary:
 func _update_beam_visual() -> void:
 	if beam_visual == null or player == null:
 		return
+	var muzzle := muzzle_position()
 	if tether != null and is_instance_valid(tether):
 		_beam_end_point = tether.world_position()
 	if beam_visual.visible:
-		beam_visual.set_endpoints(muzzle_position(), _beam_end_point)
+		beam_visual.set_endpoints(muzzle, _beam_end_point)
 
 func _emit_energy() -> void:
 	var key := Vector3(roundf(energy * 10.0), float(overheated), 0)

@@ -28,7 +28,7 @@ extends PlayerPlaceholder
 signal dimensions_changed(body_width: float, body_height: float, stretch: float, compressed: bool)
 signal dive_state_changed(dive_charge: float, skim_active: bool, skim_left: float)
 
-const CARRY_GAP := 6.0 ## 든 잔해와 몸 옆면 사이(월드 단위)
+const PENROSE_LANDING_LOOKAHEAD := 0.1 ## papa JUMP_BUFFER_TIME, 시뮬레이션 초
 const BEND_MAX := 6.0 ## 머리 수평 휨 최대(px), 잠정
 
 var data: GameDataSet
@@ -223,6 +223,7 @@ func simulate(dt: float, input: Dictionary, raw_dt := -1.0) -> void:
 			charging = false
 
 	if input.get("jump_pressed", false):
+		_update_pickup()
 		if is_grounded():
 			charging = true
 			charge_time = 0.0
@@ -422,22 +423,24 @@ func _update_pickup() -> void:
 			held_debris = null
 			return
 		var cr := center_radius()
-		held_debris.carry_at(cr, theta - facing * (body_width * 0.5 + CARRY_GAP) / maxf(cr, 1.0))
+		held_debris.carry_at(cr, theta - penrose.carry_side / maxf(cr, 1.0))
 		return
 	if field == null:
 		return
 	var center := position + PolarMath.radial_unit(position) * body_height * 0.5
 	for d in field.get_available_debris():
-		if center.distance_to(d.position) <= penrose.pickup_distance:
+		if center.distance_to(PolarMath.to_world(d.orbit_r, d.orbit_theta)) <= penrose.pickup_distance:
 			held_debris = d
 			d.pick_up()
+			var cr := center_radius()
+			d.carry_at(cr, theta - penrose.carry_side / maxf(cr, 1.0))
 			EventBus.penrose_debris_picked.emit(d, d.weight)
 			break
 
 ## 공중 Space: 에르고스피어 안이면 펜로즈(세기 = 낙하 높이 × 가까움), 밖이면 밀기 반동
 func try_penrose(move: float) -> bool:
 	var mode := penrose_mode()
-	if mode == &"" or not penrose_usable():
+	if mode == &"" or not penrose_usable() or (not skim_active and _landing_imminent()):
 		return false
 	var er := PolarMath.radial_unit(position)
 	var et := Vector2(-er.y, er.x)
@@ -448,15 +451,10 @@ func try_penrose(move: float) -> bool:
 	var reach := 0.0
 	var skimmed := skim_active
 	if mode == &"penrose":
-		var near := penrose.closeness(position.length())
-		raw = penrose.boost_power(current_drop(), near)
-		reach = penrose.boost_reach(current_drop(), near, cr)
-		if skimmed: # 임계 접촉 유예 중 발동: 세기 0.86~1.0, 발사 속도 1.08x
-			raw = maxf(raw, penrose.skim_power(1.0 - skim_left / penrose.skim_time))
-			reach = maxf(reach, penrose.boost_reach(penrose.full_drop * raw, 1.0, cr))
-		speed = OrbitalPhysics.speed_to_reach(data.gravity, cr, reach)
-		if skimmed:
-			speed *= penrose.skim_speed_mult
+		var profile := _penrose_launch_profile(cr)
+		raw = profile.power
+		reach = profile.reach
+		speed = profile.speed
 		shown = sqrt(raw) # papa: 약한 부스트도 손맛은 나게
 	else:
 		speed = penrose.push_launch_speed(velocity.dot(er), held_debris.weight)
@@ -480,6 +478,35 @@ func try_penrose(move: float) -> bool:
 	set_visual_state(&"airborne", true, facing)
 	return true
 
+## 발사와 예측 모두 같은 유예 보정과 중력 적분을 사용한다.
+func _penrose_launch_profile(radius: float) -> Dictionary:
+	var near := penrose.closeness(radius)
+	var drop := current_drop()
+	var power := penrose.boost_power(drop, near)
+	var reach := penrose.boost_reach(drop, near, radius)
+	if skim_active:
+		power = maxf(power, penrose.skim_power(1.0 - skim_left / penrose.skim_time))
+		reach = maxf(reach, penrose.boost_reach(penrose.full_drop * power, 1.0, radius))
+	var speed := OrbitalPhysics.speed_to_reach(data.gravity, radius, reach)
+	return {"power": power, "reach": reach, "speed": speed * penrose.skim_speed_mult if skim_active else speed}
+
+## 착지 직전 Space는 부스터를 소비하지 않는다(papa jump_comes_first).
+func _landing_imminent() -> bool:
+	if field == null:
+		return false
+	var rr := position.length()
+	var t := PENROSE_LANDING_LOOKAHEAD
+	var soon := rr - fall_speed() * t - 0.5 * OrbitalPhysics.gravity_accel(data.gravity, rr) * t * t
+	var angle := PolarMath.to_polar(position).y
+	for p in field.platforms:
+		if p.removed or p.orbit_r > rr or p.orbit_r < soon:
+			continue
+		if p.is_shelter() and visible_height() > p.shelter_clearance:
+			continue
+		if absf(p.arc_offset_of(angle)) <= p.surface_width * 0.5 + PhysicsDefaults.LANDING_EDGE_SLACK:
+			return true
+	return false
+
 ## 블랙홀까지 막는 발판 없이 떨어지는 중인지(papa inShaft)
 func in_shaft() -> bool:
 	if field == null:
@@ -499,7 +526,7 @@ func _update_penrose_state() -> void:
 	penrose_power = 0.0
 	penrose_heat = 0.0
 	if mode == &"penrose":
-		var near := penrose.closeness(position.length())
+		var near := penrose.closeness(center_radius())
 		penrose_power = penrose.boost_power(current_drop(), near)
 		penrose_heat = penrose.boost_heat(current_drop(), near)
 		EventBus.penrose_leap_charged.emit(penrose_power, penrose_heat)
@@ -526,7 +553,7 @@ func predict_penrose_path() -> PackedVector2Array:
 	var er := PolarMath.radial_unit(position)
 	var et := Vector2(-er.y, er.x)
 	var cr := center_radius()
-	var speed := OrbitalPhysics.speed_to_reach(data.gravity, cr, penrose.boost_reach(current_drop(), penrose.closeness(position.length()), cr))
+	var speed: float = _penrose_launch_profile(cr).speed
 	var pos := position
 	var vel := er * speed + et * velocity.dot(et)
 	var base_dt := 1.0 / float(Engine.physics_ticks_per_second)

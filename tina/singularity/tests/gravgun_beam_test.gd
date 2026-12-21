@@ -134,12 +134,12 @@ func run() -> void:
 		player.simulate(DT, {"move": 0.0})
 		gun.simulate(DT, _in(false, true, braked.world_position()))
 	check(gun.tether == braked, "궤도 브레이크 대상 래치")
-	var omega_p := OrbitalPhysics.kepler_omega(gun.gravity, anchor.orbit_r)
+	var omega_p := anchor.tangent_speed() / anchor.orbit_r
 	var rel_b := absf(braked.get_polar_velocity().y - omega_p * braked.orbit_r)
 	var rel_f := absf(free.get_polar_velocity().y - omega_p * free.orbit_r)
 	check(rel_b < rel_f * 0.25, "궤도 브레이크: 상대 접선 속도 %.1f(빔) < %.1f(자유)의 1/4" % [rel_b, rel_f])
 	var dv := gun._orbit_brake_delta(braked, DT)
-	check_eq(dv, (omega_p * braked.orbit_r - braked.get_polar_velocity().y) * minf(1.0, DT * s.orbit_brake_rate), "브레이크 식 = (ωp·r − vt)·min(1, 6.5dt)")
+	check_eq(dv, (omega_p * braked.orbit_r - braked.tangent_speed()) * minf(1.0, DT * s.orbit_brake_rate), "브레이크 식 = (ωp·r − vt)·min(1, 6.5dt)")
 	gun.simulate(DT, _in())
 	gun.hovered = null
 	gun.simulate(DT, _in(false, false, tgt.world_position()))

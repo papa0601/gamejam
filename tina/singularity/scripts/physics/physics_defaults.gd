@@ -37,7 +37,6 @@ const SHELTER_PROBE_RANGE_GDD := 400.0 ## 외곽선 색 판정용 가장 가까�
 # ── 발판 궤도 (HTML step) ──
 const PLATFORM_VR_DAMP := 0.24 ## 초당 남는 비율
 const PLATFORM_VT_DAMP := 0.28
-const PLATFORM_MIN_THETA_R_GDD := 200.0
 const FUSED_MAX_WIDTH_PX := 75.0 ## 합성 발판 폭 상한. 발판 윗면 폭은 그림 px(캐릭터 척도)라 k와 무관(옛 120 GDD × 0.625). k 0.3125에서 37.5로 줄면 합성이 발판을 오히려 좁힌다.
 ## §9-1 발판 간 충돌 제거: 발판 layer는 2, mask는 0(서로·아무것도 감지하지 않음). 플레이어 접지는 극좌표 착지 판정,
 ## 경량 강착 합성은 거리 겹침 판정이라 물리 충돌 응답을 쓰지 않는다. (layer & mask) == 0 을 테스트가 확인한다.
@@ -63,7 +62,6 @@ static var AIR_CONTROL := AIR_CONTROL_GDD * WorldScale.DEFAULT_PX_PER_UNIT
 static var LANDING_TOLERANCE := LANDING_TOLERANCE_GDD * WorldScale.DEFAULT_PX_PER_UNIT
 static var LANDING_RADIAL_BAND := LANDING_RADIAL_BAND_GDD * WorldScale.DEFAULT_PX_PER_UNIT
 static var SHELTER_PROBE_RANGE := SHELTER_PROBE_RANGE_GDD * WorldScale.DEFAULT_PX_PER_UNIT
-static var PLATFORM_MIN_THETA_R := PLATFORM_MIN_THETA_R_GDD * WorldScale.DEFAULT_PX_PER_UNIT
 static var FUSED_MAX_WIDTH := FUSED_MAX_WIDTH_PX
 static var SPEED_ZOOM_REFERENCE := SPEED_ZOOM_REFERENCE_GDD * WorldScale.DEFAULT_PX_PER_UNIT
 static var SPEED_THRESHOLD_SHIFT := SPEED_THRESHOLD_SHIFT_GDD * WorldScale.DEFAULT_PX_PER_UNIT
@@ -75,7 +73,6 @@ static func rescale(k: float) -> void:
 	LANDING_TOLERANCE = LANDING_TOLERANCE_GDD * k
 	LANDING_RADIAL_BAND = LANDING_RADIAL_BAND_GDD * k
 	SHELTER_PROBE_RANGE = SHELTER_PROBE_RANGE_GDD * k
-	PLATFORM_MIN_THETA_R = PLATFORM_MIN_THETA_R_GDD * k
 	SPEED_ZOOM_REFERENCE = SPEED_ZOOM_REFERENCE_GDD * k
 	SPEED_THRESHOLD_SHIFT = SPEED_THRESHOLD_SHIFT_GDD * k
 	BEND_SPEED_REFERENCE = BEND_SPEED_REFERENCE_GDD * k

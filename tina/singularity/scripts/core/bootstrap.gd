@@ -11,6 +11,7 @@ extends Node
 ## 다음 봇이 붙일 곳은 각 노드의 unique name(%)으로 찾는다. 자세한 것은 scripts/<영역>/README.md.
 
 const PLAYER_SCENE_HOOK := "Player"
+const ENDING_MARKER := preload("res://scripts/render/ending_marker.gd")
 
 @onready var world_viewport: SubViewport = %WorldViewport
 @onready var world_root: Node2D = %WorldRoot
@@ -25,6 +26,7 @@ const PLAYER_SCENE_HOOK := "Player"
 @onready var world_display: WorldDisplay = %World
 @onready var space_background: CanvasLayer = %SpaceBackground
 @onready var astronaut: Node2D = player.get_node_or_null("AstronautVisual")
+@onready var dive_fx: CanvasLayer = background_root.get_node("BlackHole/DiveFx")
 
 const SHELTER_GATE_GROUP := &"shelter_gate_visual"
 
@@ -35,7 +37,6 @@ var tutorial: TutorialFlow ## 선형 튜토리얼(GDD §9-2). 끝나면 null이 
 var ending_active := false
 var _links: Array = [] ## [Signal, Callable] 오토로드 신호 연결 목록
 var can_enter_shelter := true ## 마지막 권위 판정(physics → EventBus.shelter_clearance_changed)
-var _placeholder_tactical := false
 var _last_player_position := Vector2.ZERO
 var _has_last_player_position := false
 
@@ -60,9 +61,8 @@ func _ready() -> void:
 	_link(EventBus.log_buoy_read, hud.on_log_read)
 	_link(EventBus.l3_revealed, hud.on_l3_revealed)
 	hud.setup(data)
-	# 월드 표시(버퍼 크기·정수 배율): 고도(카메라 속도 앞당김 반영) → 요청 크기, Z → 한 단계 넓게, 실제 높이 → view_height_changed
+	# 월드 표시(버퍼 크기·정수 배율): 고도(카메라 속도 앞당김 반영) → 요청 크기, 실제 높이 → view_height_changed
 	_link(EventBus.altitude_changed, _on_altitude_for_view)
-	_link(EventBus.tactical_zoom_changed, world_display.set_tactical)
 	world_display.world_view_changed.connect(_on_world_view_changed)
 	# 쉘터 판정 → 우주인 외곽선 + 쉘터 게이트 표시 (렌더는 판정하지 않는다)
 	_link(EventBus.shelter_clearance_changed, _on_shelter_clearance_changed)
@@ -75,6 +75,8 @@ func _ready() -> void:
 	_register_gates(world_root)
 
 	_spawn_buoy_markers(data)
+	_spawn_ending_markers(data)
+	dive_fx.setup(player, camera, world_display)
 	# 발판 생태계(physics). 시작 발판이 플레이어 배치보다 먼저 있어야 한다(populate_on_ready → _ready에서 r_start에 채움).
 	# 튜토리얼이 켜지면 생태계는 튜토리얼이 끝날 때 채운다(TutorialFlow.finish → 자유 시점).
 	var run_tutorial := TutorialFlow.should_run(self)
@@ -91,12 +93,12 @@ func _ready() -> void:
 	gravity_gun.name = "GravityGun"
 	gravity_gun.setup(player, platform_field, world_display)
 	effects_root.add_child(gravity_gun)
-	AudioManager.bind_player(player)
 	if run_tutorial:
 		tutorial = TutorialFlow.new()
 		tutorial.setup(data, platform_field, player, gravity_gun, pickups_root, hud, world_display)
 		add_child(tutorial)
 		tutorial.start()
+	AudioManager.bind_player(player)
 	_emit_view_height()
 
 func _exit_tree() -> void:
@@ -119,12 +121,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"restart"):
 		get_viewport().set_input_as_handled()
 		restart_run()
-	elif event.is_action_pressed(&"tactical_zoom") and camera.get_script() == null:
-		# 임시: 카메라 스크립트가 없을 때만 Z를 여기서 처리한다(붙으면 PolarCamera가 처리).
-		_placeholder_tactical = not _placeholder_tactical
-		EventBus.tactical_zoom_changed.emit(_placeholder_tactical)
-		get_viewport().set_input_as_handled()
-
 func _process(delta: float) -> void:
 	_placeholder_camera_follow()
 	_feed_flight_state(delta)
@@ -166,12 +162,13 @@ func _on_horizon_crossed() -> void:
 		return
 	ending_active = true
 	world_root.process_mode = Node.PROCESS_MODE_DISABLED
+	dive_fx.fail()
 	hud.show_game_over()
 
 # ── 렌더 연결 ─────────────────────────────────────────────────────────────
 ## 버퍼 단계 판정 반경: PolarCamera가 있으면 속도 앞당김을 반영한 effective_zoom_radius(), 없으면 r.
 ## 카메라가 altitude_changed를 먼저 구독(카메라 _ready가 bootstrap _ready보다 먼저)하므로 같은 스텝의 r을 쓴다.
-## WorldDisplay가 이 반경으로 ZoomSteps.requested_step(camera_config, r, 0, tactical, physical_output_size())를 계산한다
+## WorldDisplay가 이 반경으로 ZoomSteps.requested_step(camera_config, r, 0, physical_output_size())를 계산한다
 ## (정수 배율 사다리, DEV_RULES §2). 창 크기 변경은 WorldDisplay가 size_changed에서 다시 계산한다.
 func _on_altitude_for_view(r: float, theta: float) -> void:
 	var radius := r
@@ -250,3 +247,12 @@ func _spawn_buoy_markers(data: GameDataSet) -> void:
 		marker.position = PolarMath.to_world(WorldScale.to_px(row.r), deg_to_rad(row.theta_deg)).round()
 		marker.rotation = deg_to_rad(row.theta_deg)
 		buoys_root.add_child(marker)
+
+func _spawn_ending_markers(data: GameDataSet) -> void:
+	var goals := Node2D.new()
+	goals.name = "EndingGoals"
+	world_root.add_child(goals)
+	for row in data.endings:
+		var marker := ENDING_MARKER.new()
+		marker.setup(row)
+		goals.add_child(marker)

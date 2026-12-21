@@ -20,13 +20,13 @@
 - 13px 이하에서는 차징 `idle_charge/2` 또는 착지 `idle_land/0`을 사용한다. 두 포즈의 바이저는 높이 13px에서 10×6을 유지한다. 차징 중 14–17px는 01, 그 위는 00을 쓴다. 공간이 생긴 착지는 `Body` 재생 순서로 복원하고, 일반 상태는 그 순간의 `Body` 프레임을 표시한다.
 - 펜로즈 예측은 `PlayerBody.preview_points`, `penrose_heat`, `penrose.dot_gap`을 받아 어두운 1px 테두리와 2×2 중심점으로 그린다. `AstronautVisual`이 이 표시를 제공하는 동안 기존 physics `PenrosePreview`를 숨긴다.
 - `laser_beam_visual.tscn`은 `set_endpoints(muzzle_world, target_world)`, `begin(Mode.PULL/PUSH)`, `release()`를 제공한다. `show_frame(mode, phase, slot)`은 정지 검증용이다. 빔 PNG 3개와 `laser_beam.palette.json`을 Git에서 제외한 `res://assets/vfx/pixel_beam/`에서 읽는다. PNG는 Godot의 Texture2D 리맵으로, 팔레트는 JSON으로 읽는다. 필요한 파일이 없으면 빔 표시를 생략한다. 승인된 게임 내보내기에는 세 Texture2D 리맵과 JSON을 포함하고 에셋 파일은 별도로 배포하지 않는다.
-- 빔 동작은 몸통과 총구가 모두 있는 Loop 00으로 시작한다. 같은 입력 틱에 해제되면 첫 GPU 프레임만 유지한 뒤 End 잔광으로 넘어간다. 로컬 시트가 없으면 중력총 오버레이가 래치 동안 모드 색상의 1px 빔을 그린다.
-- `gravgun_pixel_draw.gd`의 `draw_reticle(node)`와 `draw_overlay(node)`는 기존 중력총 표시 노드의 `_draw()`에서 호출한다. 커서, 에너지 아크, 고스트 호, 락온·합성 고리는 월드 버퍼의 정수 화면 좌표에서 1px 사각형으로 그린다.
+- 빔 동작은 몸통과 총구가 모두 있는 Loop 00으로 시작한다. 같은 입력 틱에 해제되면 첫 GPU 프레임만 유지한 뒤 End 잔광으로 넘어간다.
+- `gravgun_pixel_draw.gd`의 `draw_reticle(node)`와 `draw_overlay(node)`는 기존 중력총 표시 노드의 `_draw()`에서 호출한다. 커서, 고스트 호, 락온·합성 고리는 월드 버퍼의 정수 화면 좌표에서 1px 사각형으로 그린다. 에너지 아크는 `gravgun_gauge.gd`의 셰이더가 HUD 논리 픽셀에 그린다.
 - `space_background.tscn`은 월드 SubViewport 안에 인스턴스한다. 자체 CanvasLayer −1에서 그린다. `set_flight_state(theta_rad, screen_velocity)`에 화면 상대 속도를 전달하면 별 항적과 L3 조도가 반영된다.
 
 ## 줌과 GPU 확인
 
-`pixel_world_view.gd`의 `requested_size(radius, tactical)`는 240×135, 480×270, 960×540 중 하나를 반환한다. `altitude_changed`의 반경과 기본 임계값 1350±60은 모두 GDD 고도 단위다. 논리 px 반경을 전달하는 호출부는 물리에서 환산한 경계와 히스테리시스 반폭을 `configure_zoom_thresholds(lower_boundary_px, hysteresis_px)`로 넘긴다. Z는 한 단계 넓힌다. Camera2D의 zoom은 (1,1)이고 회전은 월드 SubViewport에 래스터화한다. 물리 출력 픽셀 크기를 `layout()`에 주면 월드 버퍼 크기와 Nearest 정수 표시 사각형이 나온다. 960×540 미만 출력에서는 화면에 들어가는 논리 픽셀만 표시한다.
+`ZoomSteps`가 고도(GDD 단위)와 속도 및 창 크기를 받아 자동으로 정수 배율 단계를 선택한다. `pixel_world_view.gd`의 `layout()`이 월드 버퍼 크기, 정수 배율과 가운데 정렬 사각형을 결정한다. Camera2D는 1배로 회전한다. 1080p에서 가장 넓은 일반 버퍼는 960×540을 2배로 표시한다.
 
 본 게임의 `WorldDisplay`가 월드 버퍼 크기와 입력 역변환을 관리한다. HUD는 별도 CanvasLayer의 배율을 쓴다. 월드 입력은 표시 사각형 원점과 정수 배율을 역변환한 다음 카메라 좌표로 변환한다.
 

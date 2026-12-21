@@ -7,7 +7,7 @@ extends RefCounted
 ## 전체 사양 문서: scripts/gravgun/README.md "커서 원형 게이지".
 
 ## 링: 커서 픽셀 중심에서 거리 d(픽셀 중심 간)가 INNER_RADIUS ≤ d < INNER_RADIUS + THICKNESS 인 픽셀.
-const INNER_RADIUS := 10
+const INNER_RADIUS := 8
 const THICKNESS := 2
 ## 링 안·밖 경계에 1 논리 px 외곽선(원칙 3).
 const OUTLINE_PX := 1
@@ -16,31 +16,26 @@ const OUTLINE_PX := 1
 
 ## 색
 const GROUND := Color("#22d3ee") ## 접지: 시안
-const AIR := Color("#fb7185") ## 공중(빔 없음): 산호
-const AIR_BEAM := Color("#fbbf24") ## 공중 빔 소모 중: 호박
-const WARN := Color("#f43f5e") ## 공중 잔량 경고
-const OVERHEAT := Color("#fb7185") ## 과열(회복 대기)
+const AIR := Color("#38bdf8") ## 공중 대기
+const AIR_BEAM := Color("#60a5fa") ## 공중 작동
+const UNAVAILABLE := Color("#fb7185") ## 과열 또는 새 빔 발사에 필요한 최소 에너지 이하
 const TRACK := Color(0.58, 0.64, 0.72, 0.35) ## 빈 구간
 const OUTLINE := Color(0.03, 0.04, 0.09, 0.85)
 const FLASH := Color("#f8fafc") ## 착지 즉시 회복 섬광
 
-## 공중 잔량 경고: ratio < WARN_RATIO 이고 공중일 때. 켜진 구간을 WARN ↔ TRACK으로 깜빡인다(raw 시간).
-const WARN_RATIO := 0.25
-const WARN_BLINK_HZ := 6.0
-## 과열: 빈 구간을 2×2 체커보드 디더(TRACK / OVERHEAT 35%)로, 켜진 구간은 OVERHEAT.
+## 발사 불가: 빈 구간에 산호색 체커보드를 표시한다.
 ## 착지 즉시 회복: 에너지는 그 스텝에 가득(1.0). 표시로는 링 전체를 FLASH로 FLASH_HOLD초 칠한 뒤
 ## REFILL_SECONDS까지 외곽선을 1 px 바깥으로 넓힌 고리(FLASH, 알파 = 남은 비율)를 그린다.
 const FLASH_HOLD := 0.06
 const REFILL_SECONDS := 0.18
 
-enum Palette { GROUND_IDLE, GROUND_BEAM, AIR_IDLE, AIR_BEAM, WARN, OVERHEAT }
+enum Palette { GROUND_IDLE, GROUND_BEAM, AIR_IDLE, AIR_BEAM, UNAVAILABLE }
 
 static func color_for(palette: Palette) -> Color:
 	match palette:
 		Palette.AIR_IDLE: return AIR
 		Palette.AIR_BEAM: return AIR_BEAM
-		Palette.WARN: return WARN
-		Palette.OVERHEAT: return OVERHEAT
+		Palette.UNAVAILABLE: return UNAVAILABLE
 		_: return GROUND
 
 ## 픽셀 오프셋(커서 중심 기준, 화면 y 아래)이 링에 속하는지
@@ -54,7 +49,3 @@ static func is_lit(offset: Vector2i, ratio: float) -> bool:
 		return true
 	var angle := fposmod(atan2(float(offset.x), float(-offset.y)), TAU)
 	return angle < clampf(ratio, 0.0, 1.0) * TAU
-
-## 경고 깜빡임 위상(켜짐 = true). raw_time은 Engine.time_scale·다이빙 슬로우와 무관한 실시간 초.
-static func warn_blink_on(raw_time: float) -> bool:
-	return fposmod(raw_time * WARN_BLINK_HZ, 1.0) < 0.5

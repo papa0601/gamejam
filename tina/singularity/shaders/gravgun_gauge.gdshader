@@ -7,14 +7,12 @@ uniform float u_ratio = 1.0;
 uniform vec4 u_color : source_color = vec4(0.133, 0.827, 0.933, 1.0);
 uniform vec4 u_track : source_color = vec4(0.58, 0.64, 0.72, 0.35);
 uniform vec4 u_outline : source_color = vec4(0.03, 0.04, 0.09, 0.85);
-uniform vec4 u_overheat_color : source_color = vec4(0.984, 0.443, 0.522, 1.0);
+uniform vec4 u_unavailable_color : source_color = vec4(0.984, 0.443, 0.522, 1.0);
 uniform vec4 u_flash_color : source_color = vec4(0.973, 0.98, 0.988, 1.0);
-uniform bool u_warn = false;
-uniform bool u_warn_on = false;
-uniform bool u_overheat = false;
+uniform bool u_unavailable = false;
 uniform float u_flash = 0.0;
 uniform bool u_flash_hold = false;
-uniform float u_inner_radius = 10.0;
+uniform float u_inner_radius = 8.0;
 uniform float u_thickness = 2.0;
 uniform float gauge_size = 31.0;
 
@@ -38,9 +36,9 @@ void fragment() {
 		if (u_flash_hold) {
 			c = u_flash_color;
 		} else if (lit) {
-			c = (u_warn && !u_warn_on) ? u_track : u_color;
-		} else if (u_overheat && mod(floor(cell.x * 0.5) + floor(cell.y * 0.5), 2.0) > 0.5) {
-			c = vec4(u_overheat_color.rgb, 0.35);
+			c = u_color;
+		} else if (u_unavailable && mod(floor(cell.x * 0.5) + floor(cell.y * 0.5), 2.0) > 0.5) {
+			c = vec4(u_unavailable_color.rgb, 0.85);
 		} else {
 			c = u_track;
 		}

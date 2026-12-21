@@ -9,17 +9,18 @@ signal save_completed(path: String)
 signal save_failed(reason: String)
 signal progress_changed
 
-const SCHEMA_VERSION := 1
+const SCHEMA_VERSION := 2
 const DEFAULT_SAVE_PATH := "user://save/progress.json"
 const ALLOWED_TOP_KEYS := ["schema_version", "endings", "logs", "options"]
 const DEFAULT_OPTIONS := {
 	"master_volume": 1.0,
-	"sfx_volume": 1.0,
-	"music_volume": 0.8,
+	"sfx_volume": 0.8,
+	"music_volume": 0.3,
 	"screen_shake": true,
 	"show_trajectory": true,
 	"fullscreen": false,
 }
+const LEGACY_AUDIO_DEFAULTS := {"sfx_volume": 1.0, "music_volume": 0.8}
 
 var save_path := DEFAULT_SAVE_PATH
 var unlocked_endings: Dictionary = {} ## ending_id(String) → {"count": int, "first_unix": int}
@@ -34,8 +35,8 @@ func _ready() -> void:
 func use_path(path: String, load_now := true) -> void:
 	save_path = path
 	reset_progress()
-	if load_now:
-		load_from_disk()
+	if not load_now or not load_from_disk():
+		progress_changed.emit()
 
 func reset_progress() -> void:
 	unlocked_endings.clear()
@@ -101,8 +102,12 @@ func import_state(payload: Dictionary) -> bool:
 	for log_id in payload.logs:
 		read_logs[String(log_id)] = true
 	for key in payload.options:
-		if DEFAULT_OPTIONS.has(key):
-			options[key] = payload.options[key]
+		if not DEFAULT_OPTIONS.has(key):
+			continue
+		var value: Variant = payload.options[key]
+		if version == 1 and LEGACY_AUDIO_DEFAULTS.has(key) and value == LEGACY_AUDIO_DEFAULTS[key]:
+			continue # 기존 기본 볼륨은 새 기본값으로 이관한다.
+		options[key] = value
 	return true
 
 func load_from_disk() -> bool:

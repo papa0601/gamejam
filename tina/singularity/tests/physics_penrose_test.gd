@@ -8,7 +8,7 @@ func run() -> void:
 	var k := WorldScale.px_per_unit
 	var gdd_rules := PenroseRules.from_data(GameData.data.penrose, GameData.data.gravity)
 	var s_gdd := 540.0 / 140.0
-	check_eq(gdd_rules.scale, s_gdd, "GDD 데이터 기준 배율 = (1080-540)/140")
+	check_eq(gdd_rules.scale, s_gdd, "GDD 데이터 기준 배율 = (1552.8-1012.8)/140")
 	var rules := PenroseRules.from_data(data.penrose, data.gravity)
 	var sp := s_gdd * k
 	check_eq(rules.scale, sp, "px 배율 = 3.857k")
@@ -21,18 +21,18 @@ func run() -> void:
 	check_eq(rules.push_speed, 250.0 * sp, "PUSH_SPEED 250 x s")
 	check_eq(rules.slow_gap, 70.0 * sp, "SLOW_GAP 70 x s (≈270 GDD)")
 	check_eq(rules.preview_steps, 280, "PREVIEW_STEPS 280")
-	check_eq(rules.hover, 21.0, "HOVER 21px (papa 28 x 25/33 반올림, 경량 잔해 그림 기준)")
-	check_eq(rules.pickup_distance, 24.0, "PICKUP 24px (papa 32 x 25/33 반올림)")
+	check_eq(rules.hover, 28.0 * data.penrose.character_scale, "HOVER 28 × 캐릭터 환산")
+	check_eq(rules.pickup_distance, 32.0 * data.penrose.character_scale, "PICKUP 32 × 캐릭터 환산")
 	check_eq(rules.debris_radius, 8.0, "경량 잔해 반경 8px (그림 17px 폭)")
 	check(rules.hover - rules.debris_radius > 0.0, "떠 있는 잔해 아래 끝이 발판 위")
 	check_eq(rules.closeness_curve, 1.5, "CLOSENESS_CURVE 그대로")
 	check(data.penrose.validate().is_empty(), "penrose_tuning 검사 통과")
 
 	# 가까움: 에르고 가장자리 0, 표면 1, 단조 (4.8판 1 - (d - hole)/ERGO_WIDTH 와 같은 식)
-	check_eq(rules.closeness(WorldScale.to_px(1080.0)), 0.0, "가까움 가장자리 0")
-	check_eq(rules.closeness(WorldScale.to_px(540.0)), 1.0, "가까움 표면 1")
-	check_eq(rules.closeness(WorldScale.to_px(1500.0)), 0.0, "에르고 밖 0")
-	check_eq(rules.closeness(WorldScale.to_px(540.0) + 70.0 * sp), 0.5, "4.8판 식과 동일: 표면 + ERGO_WIDTH/2 → 0.5")
+	check_eq(rules.closeness(rules.ergo_radius), 0.0, "가까움 가장자리 0")
+	check_eq(rules.closeness(rules.hole), 1.0, "가까움 표면 1")
+	check_eq(rules.closeness(rules.ergo_radius + 1.0), 0.0, "에르고 밖 0")
+	check_eq(rules.closeness(rules.hole + 70.0 * sp), 0.5, "4.8판 식과 동일: 표면 + ERGO_WIDTH/2 → 0.5")
 	# 세기 단조성: 낙하 높이 ↑, 가까움 ↑ 일수록 큼
 	var prev := -1.0
 	for drop in [0.0, 400.0, 1000.0, 1600.0, 2006.0]:
@@ -41,17 +41,17 @@ func run() -> void:
 		prev = p
 	prev = -1.0
 	for dist in [1080.0, 950.0, 800.0, 650.0, 560.0]:
-		var p := rules.boost_power(WorldScale.to_px(800.0), rules.closeness(WorldScale.to_px(dist)))
+		var p := rules.boost_power(WorldScale.to_px(800.0), rules.closeness(rules.hole + WorldScale.to_px(dist - 540.0)))
 		check(p >= prev, "세기 단조(거리 %s)" % dist)
 		prev = p
 	check_eq(rules.boost_power(WorldScale.to_px(50000.0), 1.0), 1.0, "세기 상한 1")
 	check_eq(rules.boost_power(rules.full_drop, 0.0), 0.0, "에르고 가장자리에서는 0")
 	# 정점 목표: 표면 + lerp(WEAK, FULL, lift), lift = clamp(drop/FULL, 0, 2) × near^1.5, 최소 distance + 40s
-	var r600 := WorldScale.to_px(600.0)
+	var r600 := rules.hole + WorldScale.to_px(60.0)
 	check(rules.boost_reach(rules.full_drop, 1.0, r600) > rules.boost_reach(rules.full_drop * 0.3, 1.0, r600), "정점 목표 단조")
 	check_eq(rules.boost_reach(rules.full_drop, 1.0, r600), rules.hole + rules.full_reach, "lift 1 = 표면 + FULL_REACH")
 	check_eq(rules.boost_reach(rules.full_drop * 5.0, 1.0, r600), rules.hole + lerpf(rules.weak_reach, rules.full_reach, 2.0), "lift 상한 MAX_LIFT 2(외삽)")
-	check_eq(rules.boost_reach(0.0, 0.0, WorldScale.to_px(1100.0)), WorldScale.to_px(1100.0) + 40.0 * sp, "약할 때 최소 여유 40 x s")
+	check_eq(rules.boost_reach(0.0, 0.0, rules.ergo_radius + WorldScale.to_px(20.0)), rules.ergo_radius + WorldScale.to_px(20.0) + 40.0 * sp, "약할 때 최소 여유 40 x s")
 	# 펜로즈 속도는 세기에 단조
 	var v_weak := OrbitalPhysics.speed_to_reach(data.gravity, r600, rules.boost_reach(rules.full_drop * 0.1, 0.9, r600))
 	var v_strong := OrbitalPhysics.speed_to_reach(data.gravity, r600, rules.boost_reach(rules.full_drop * 0.9, 0.9, r600))

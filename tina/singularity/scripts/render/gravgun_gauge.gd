@@ -20,7 +20,7 @@ func _ready() -> void:
 	gauge_material.set_shader_parameter("u_thickness", float(GravgunGaugeSpec.THICKNESS))
 	gauge_material.set_shader_parameter("u_track", GravgunGaugeSpec.TRACK)
 	gauge_material.set_shader_parameter("u_outline", GravgunGaugeSpec.OUTLINE)
-	gauge_material.set_shader_parameter("u_overheat_color", GravgunGaugeSpec.OVERHEAT)
+	gauge_material.set_shader_parameter("u_unavailable_color", GravgunGaugeSpec.UNAVAILABLE)
 	gauge_material.set_shader_parameter("u_flash_color", GravgunGaugeSpec.FLASH)
 	rect.name = "GaugeRect"
 	rect.material = gauge_material
@@ -46,9 +46,7 @@ func sync() -> void:
 	var palette: int = state.palette
 	gauge_material.set_shader_parameter("u_ratio", state.ratio)
 	gauge_material.set_shader_parameter("u_color", state.color)
-	gauge_material.set_shader_parameter("u_warn", palette == GravgunGaugeSpec.Palette.WARN)
-	gauge_material.set_shader_parameter("u_warn_on", state.warn_on)
-	gauge_material.set_shader_parameter("u_overheat", palette == GravgunGaugeSpec.Palette.OVERHEAT)
+	gauge_material.set_shader_parameter("u_unavailable", palette == GravgunGaugeSpec.Palette.UNAVAILABLE)
 	gauge_material.set_shader_parameter("u_flash", state.flash)
 	gauge_material.set_shader_parameter("u_flash_hold", state.flash_hold)
 

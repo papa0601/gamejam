@@ -26,7 +26,7 @@ func set_flight_state(theta: float, screen_velocity: Vector2) -> void:
 	_brightness = lerpf(1.0, 0.28, smoothstep(deg_to_rad(100.0), deg_to_rad(130.0), angle))
 	_streak = -screen_velocity * 0.028
 
-## 버퍼 크기는 줌 단계(135~540 높이 사다리)·전술 Z·비정수 창마다 바뀐다. 앵커 대신 매 프레임 보이는 사각형에 맞춘다.
+## 버퍼 크기는 자동 줌 단계와 창 크기마다 바뀐다. 앵커 대신 매 프레임 보이는 사각형에 맞춘다.
 func _fit() -> Vector2:
 	var visible_rect := get_viewport().get_visible_rect()
 	_rect.position = visible_rect.position

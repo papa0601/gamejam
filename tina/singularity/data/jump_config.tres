@@ -9,3 +9,4 @@ elastic_window = 0.25
 elastic_efficiency_min = 0.9
 elastic_efficiency_max = 1.0
 fusion_min_relative_speed = 30.0
+stretch_start_r = 2372.8

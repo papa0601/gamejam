@@ -19,22 +19,26 @@ func run() -> void:
 	var player := main.get_node("%Player")
 	check(hole != null and hole.get_viewport() == viewport, "BlackHole은 월드 버퍼 안 원점")
 	check_eq(hole.core.texture_filter, CanvasItem.TEXTURE_FILTER_NEAREST, "코어 Nearest")
-	check(absf(hole.core.scale.x * hole.CORE_PX * 0.5 - hole.horizon_px) < 0.5, "코어 반경 = 지평선 반경 %.1f" % hole.horizon_px)
+	check_eq(hole.core.scale, Vector2.ONE, "코어는 논리 픽셀 크기로 표시")
+	for i in hole.FRAME_COUNT:
+		var frame: Texture2D = hole.core.sprite_frames.get_frame_texture(&"default", i)
+		var diameter := roundi(hole.horizon_px * 2.0)
+		check_eq(frame.get_image().get_used_rect().size, Vector2i(diameter, diameter), "실제 알파 코어 지름 = 지평선 지름 (프레임 %d)" % i)
+	check_eq(hole.horizon_px, WorldScale.px_data(GameData.data).gravity.r_event_horizon, "렌더/물리 동일 반경")
 	check(not hole.tint.color.is_equal_approx(hole.tint_for(PI)), "L2 틴트 ≠ L3 암전")
-	player.place_at_polar(hole.horizon_px * 1.8, 0.0)
-	for tactical in [false, true]:
-		display.set_tactical(tactical)
-		display.on_altitude_changed(hole.horizon_px * 1.8, 0.0)
-		for i in 4:
+	player.set_physics_process(false)
+	for r in [GameData.data.gravity.r_start, 2600.0]:
+		player.place_at_polar(r, 0.0)
+		display.on_altitude_changed(r, 0.0)
+		for i in 3:
 			await RenderingServer.frame_post_draw
 		var buffer := viewport.get_texture().get_image()
 		buffer.convert(Image.FORMAT_RGBA8)
 		var size := buffer.get_size()
 		for corner in [Vector2i.ZERO, Vector2i(size.x - 1, 0), Vector2i(0, size.y - 1), size - Vector2i.ONE]:
-			var c := buffer.get_pixelv(corner)
-			var neutral := absf(c.r - c.g) < 0.01 and absf(c.g - c.b) < 0.01 # 기본 클리어 회색이면 실패
-			check(c.a > 0.99 and not neutral, "nebula가 가장자리 %s까지 채움 (버퍼 %s, tactical=%s, %s)" % [corner, size, tactical, c])
-		buffer.save_png(output_path("render_blackhole_tactical_%s.png" % tactical))
+			var color := buffer.get_pixelv(corner)
+			var neutral := absf(color.r - color.g) < 0.01 and absf(color.g - color.b) < 0.01
+			check(color.a > 0.99 and not neutral, "nebula 가장자리 %s, 버퍼 %s" % [corner, size])
 	main.queue_free()
 	await tree.process_frame
 	save.delete_save()

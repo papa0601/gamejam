@@ -11,6 +11,8 @@ func run() -> void:
 		var warp := astronaut._output.material as ShaderMaterial
 		check_eq(warp.get_shader_parameter("body_buffer"), astronaut._buffer.get_texture(), "warp uses the offscreen viewport texture")
 		check(warp.get_shader_parameter("visor") is Texture2D, "warp has a visor sampler")
+		if DisplayServer.get_name() == "headless":
+			check(not tree.root.get_node("EventBus").penrose_leap_fired.is_connected(astronaut._on_penrose_leap), "headless skips afterimage readback")
 	var complete_pack := FileAccess.file_exists(Beam.ASSET_ROOT.path_join("laser_beam.palette.json"))
 	for phase in Beam.SHEETS:
 		var path := Beam.ASSET_ROOT.path_join("laser_beam_%s_96x96.png" % phase)

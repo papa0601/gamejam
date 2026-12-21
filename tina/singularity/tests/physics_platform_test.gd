@@ -1,7 +1,7 @@
 extends "res://tests/support/test_case.gd"
 
 ## 발판(RigidBody2D) 궤도·추락, 경량 강착 합성, 파괴 미행성체, 중력총 API, 생태계(외곽 유입·희박대·장시간 발판 수).
-## GDD §9-1: R_TARGET 10000, 밀도 45~50%, 다이빙 샤프트, 발판 간 비충돌(합성만 겹침 판정), §9-2 튜토리얼 삼키기.
+## GDD §9-1: R_TARGET 10000, 발판 밀도, 다이빙 샤프트, 발판 간 비충돌(합성만 겹침 판정), §9-2 튜토리얼 삼키기.
 
 func _field(seed_value: int) -> PlatformField:
 	var f := PlatformField.new()
@@ -15,8 +15,8 @@ func run() -> void:
 	var f := _field(11)
 
 	# 원칙 1: 발판은 RigidBody2D
-	var inner := f.spawn_platform(&"standard_medium", WorldScale.to_px(800.0), 0.0)
-	var outer := f.spawn_platform(&"standard_medium", WorldScale.to_px(2500.0), 0.0)
+	var inner := f.spawn_platform(&"standard_medium", WorldScale.to_px(1272.8), 0.0)
+	var outer := f.spawn_platform(&"standard_medium", WorldScale.to_px(3200.0), 0.0)
 	check(inner is RigidBody2D, "발판은 RigidBody2D")
 	check_eq(inner.mass, data.platform_types[&"standard_medium"].mass, "강체 질량 = 데이터 mass")
 	var r0_in := inner.orbit_r
@@ -109,10 +109,10 @@ func run() -> void:
 	var f5 := _field(15)
 	var blocked := 0
 	for i in 200:
-		if f5.choose_type(WorldScale.to_px(2600.0), deg_to_rad(120.0)) == &"":
+		if f5.choose_type(WorldScale.to_px(3072.8), deg_to_rad(120.0)) == &"":
 			blocked += 1
-	check_eq(blocked, 200, "외곽 희박대(|θ| 85~155°, r>2250) 스폰 0")
-	check(f5.choose_type(WorldScale.to_px(2600.0), deg_to_rad(20.0)) != &"", "희박대 밖은 스폰")
+	check_eq(blocked, 200, "외곽 희박대(|θ| 85~155°, r>2722.8) 스폰 0")
+	check(f5.choose_type(WorldScale.to_px(3072.8), deg_to_rad(20.0)) != &"", "희박대 밖은 스폰")
 	await _check_upper_influx()
 
 	# 쉘터 진입 높이: 그림 검증 범위 13~25px, 정수, 폭 96~168, 게이트 표시 자식
@@ -166,26 +166,25 @@ func run() -> void:
 	for f_any in [f, f2, f3, f4, f5, f6, f7]:
 		_free_field(f_any)
 
-## 원칙 4: 외곽 유입 시작 반경이 가장 넓은 시야(1080p Z 전술 1920×1080, 플레이어 화면 위 66%) 밖.
-## 플레이어 반경 R(px)에서 화면 위쪽 모서리 반경 sqrt((R + 0.66·1080)² + 960²)보다 바깥이어야 한다.
+## 외곽 유입은 가장 넓은 기본 시야(1080p 960×540, 플레이어 화면 위 66%) 밖에서 시작한다.
 func _check_outer_spawn_off_screen(data: GameDataSet) -> void:
 	var cam := data.camera
 	var t := PhysicsTuning.current()
-	check_eq(ZoomSteps.max_view_height(cam), 1080.0, "가장 넓은 시야 높이 1080(base 540 / 0.5)")
+	check_eq(ZoomSteps.max_view_height(cam), 540.0, "가장 넓은 시야 높이 540")
 	for r_gdd in [700.0, 1150.0, 3000.0, 9000.0]:
 		var rp := WorldScale.to_px(r_gdd)
-		var corner := Vector2(rp + 0.66 * 1080.0, 960.0).length()
-		var top := rp + 0.66 * 1080.0
+		var corner := Vector2(rp + 0.66 * 540.0, 480.0).length()
+		var top := rp + 0.66 * 540.0
 		var spawn_r := rp + PlatformField.outer_spawn_offset_px(cam, t, rp)
 		check(spawn_r > corner and spawn_r > top, "외곽 유입 R %.0f GDD: 시작 %.0fpx > 최대 시야 모서리 %.0fpx" % [r_gdd, spawn_r, corner])
 
 func _check_upper_influx() -> void:
 	const DT := 1.0 / 60.0
-	var r := WorldScale.to_px(2600.0)
+	var r := WorldScale.to_px(3072.8)
 	for degrees in [20.0, 84.9, -84.9, 155.1, -155.1, 179.9]:
 		var f := _field(47)
 		var theta := deg_to_rad(degrees)
-		f._on_altitude_changed(2600.0, theta)
+		f._on_altitude_changed(3072.8, theta)
 		var interval := f.influx_interval()
 		for i in ceili(interval / DT):
 			f.step(DT)
@@ -201,7 +200,7 @@ func _check_upper_influx() -> void:
 		_free_field(f)
 
 	var barren := _field(47)
-	barren._on_altitude_changed(2600.0, deg_to_rad(120.0))
+	barren._on_altitude_changed(3072.8, deg_to_rad(120.0))
 	var rejected := false
 	for i in 6:
 		var before := barren.platforms.size()
@@ -211,7 +210,7 @@ func _check_upper_influx() -> void:
 			check_eq(barren.spawn_timer, barren.influx_interval(), "희박대 후보 실패 시 유입 시한 보존")
 	check(rejected, "고정 시드에서 희박대 후보 실패 재현")
 	for p in barren.platforms:
-		check(not barren._is_barren(p.orbit_r, p.orbit_theta), "r2600 θ120 주변 수직 사다리 차단")
+		check(not barren._is_barren(p.orbit_r, p.orbit_theta), "r3072.8 θ120 주변 수직 사다리 차단")
 	check(barren.choose_type(barren.data.gravity.r_middle_band_end, deg_to_rad(120.0)) != &"", "희박대 아래 중층 측면 횡단 유지")
 	_free_field(barren)
 
@@ -219,27 +218,27 @@ func _check_upper_influx() -> void:
 	var cap := full.data.ecology.platform_cap
 	for i in cap:
 		full.spawn_platform(&"anchor", r, -1.0)
-	full._on_altitude_changed(2600.0, 0.0)
+	full._on_altitude_changed(3072.8, 0.0)
 	full.step(full.influx_interval())
 	check_eq(full.platforms.size(), cap, "유입 상한 유지")
 	check_eq(cap, 340, "발판 수 상한 340 유지")
 	check_eq(full.spawn_timer, full.influx_interval(), "상한에서 유입 시한을 소비하지 않음")
-	full._on_altitude_changed(2750.0, 0.6)
+	full._on_altitude_changed(3222.8, 0.6)
 	full.platforms[0].removed = true
 	full.step(DT)
 	check_eq(full.platforms.size(), cap, "기존 발판 제거 직후 한 틱 안에 빈 자리 공급")
 	var arrived := full.platforms[-1]
-	check(arrived.type_id == &"standard_medium" and arrived.orbit_r > WorldScale.to_px(2750.0)
+	check(arrived.type_id == &"standard_medium" and arrived.orbit_r > WorldScale.to_px(3222.8)
 		and absf(arrived.orbit_theta - 0.6) <= 0.2,
 		"상한 해제 시 이동 후 플레이어 위치로 공급")
 	_free_field(full)
 
 	# 고정 시드 실제 조작 경로(이전 시드 47 착지 실패 재확인): 상층 앵커 위에서 유입을 기다린 뒤 일반 완충 점프로 착지한다.
-	# 새 밀도·1.5배 공전·R_TARGET 10000에서 상층 전 구간 표본 고도로 확인한다.
-	for alt in [2600.0, 4000.0, 6000.0, 8000.0, 9800.0]:
+	# 기본 밀도·공전 설정과 R_TARGET 10000에서 상층 전 구간 표본 고도로 확인한다.
+	for alt in [3072.8, 4000.0, 6000.0, 8000.0, 9800.0]:
 		for deg in [0.0, 40.0, -60.0]:
 			await _check_route(47, alt, deg_to_rad(deg))
-	await _check_route(20261219, 2600.0, 0.0)
+	await _check_route(20261219, 3072.8, 0.0)
 
 func _check_route(seed_value: int, alt: float, theta: float) -> void:
 	const DT := 1.0 / 60.0
@@ -277,13 +276,12 @@ func _check_route(seed_value: int, alt: float, theta: float) -> void:
 	await tree.process_frame
 	_free_field(route)
 
-## §9-1 밀도 45~50%: 같은 시드의 초기 채우기를 이전 설정(밀도 1.0, 이전 채우기 상한 3120)과 같은 구역(680~3120)에서 비교
+## §9-1 밀도: 같은 구역(680~3120)에서 직전 밀도 0.49의 고정 시드 채움과 비교한다.
 func _check_ecology_density() -> void:
 	var base_tuning := PhysicsTuning.current()
 	var old_tuning: PhysicsTuning = base_tuning.duplicate()
-	old_tuning.density_scale = 1.0
-	old_tuning.dive_shaft_count = 0
-	old_tuning.fill_cap_share = 10.0 # 이전에는 초기 채우기 상한이 없었다
+	old_tuning.density_scale = 0.49
+	check(is_equal_approx(base_tuning.density_scale / old_tuning.density_scale, 0.75), "기본 밀도 배율은 직전의 75%")
 	var ratios := []
 	for seed_value in [16, 47, 20261219]:
 		PhysicsTuning.set_current(old_tuning)
@@ -296,12 +294,12 @@ func _check_ecology_density() -> void:
 		var new_count := _count_in(new_f, 680.0, 3120.0)
 		var ratio := float(new_count) / float(old_count)
 		ratios.append(ratio)
-		check(ratio >= 0.40 and ratio <= 0.55, "초기 밀도 비율 45~50%% 근처(시드 %d): %d/%d = %.3f" % [seed_value, new_count, old_count, ratio])
+		check(ratio >= 0.65 and ratio <= 0.85, "초기 밀도 비율 75%% 근처(시드 %d): %d/%d = %.3f" % [seed_value, new_count, old_count, ratio])
 		check(new_f.platforms.size() <= new_f.data.ecology.platform_cap, "초기 채우기도 340 상한 안: %d" % new_f.platforms.size())
 		_free_field(old_f)
 		_free_field(new_f)
 	var mean: float = (ratios[0] + ratios[1] + ratios[2]) / 3.0
-	check(mean >= 0.45 and mean <= 0.50, "초기 밀도 평균 비율 45~50%%: %.3f" % mean)
+	check(mean >= 0.70 and mean <= 0.80, "초기 밀도 평균 비율 75%% 근처: %.3f" % mean)
 	check(is_equal_approx(_field_interval(), PhysicsTuning.current().density_scale), "유입 주기 = spawn_interval / density_scale")
 	PhysicsTuning.set_current(base_tuning)
 

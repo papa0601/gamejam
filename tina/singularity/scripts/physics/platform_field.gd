@@ -7,7 +7,7 @@ extends Node
 ## 연결(hl-godot-architect 요청): bootstrap이 만들고 setup(data, %Platforms, %Pickups) 호출.
 ## process_physics_priority가 플레이어보다 낮아(-10) 매 물리 프레임 발판을 먼저 움직인다.
 
-## GDD §9-1(2026-12-19): 밀도 45~50%(PhysicsTuning.density_scale), 다이빙 샤프트, R_TARGET 10000 상층 공급, 발판 간 충돌 없음
+## GDD §9-1(2026-12-19): 발판 밀도(PhysicsTuning.density_scale), 다이빙 샤프트, R_TARGET 10000 상층 공급, 발판 간 충돌 없음
 ## (경량 강착 합성만 거리 겹침 판정). §9-2: swallow_tutorial_platforms()로 튜토리얼 발판을 블랙홀로 삼킨다.
 
 signal platform_removed(platform: OrbitPlatform)
@@ -29,7 +29,7 @@ var spawn_timer := 0.0
 var influx_enabled := true ## false면 외곽 유입을 멈추고 유입 시한을 0에 둔다(튜토리얼 동안, set_influx_enabled)
 var fusion_count := 0
 var _next_id := 1
-var _player_polar := Vector2(1150.0 * WorldScale.DEFAULT_PX_PER_UNIT, 0.0) ## (r px, θ) altitude_changed(GDD r)를 px로 바꿔 갱신
+var _player_polar := Vector2.ZERO ## (r px, θ) altitude_changed(GDD r)를 px로 바꿔 갱신
 
 func _init() -> void:
 	process_physics_priority = -10
@@ -117,7 +117,7 @@ func choose_type(r: float, theta: float) -> StringName:
 		return &"standard_light"
 	if roll < 0.76:
 		return &"standard_medium"
-	var shelter_ok := r > WorldScale.to_px(1050.0) and r < WorldScale.to_px(2600.0) and rng.randf() < 0.45
+	var shelter_ok := r > g.r_ergo - WorldScale.to_px(30.0) and r < g.r_middle_band_end + WorldScale.to_px(350.0) and rng.randf() < 0.45
 	return &"shelter" if shelter_ok else &"anchor"
 
 func _is_barren(r: float, theta: float) -> bool:
@@ -156,7 +156,7 @@ func _populate(start_r: float, start_theta: float) -> OrbitPlatform:
 			var abs_deg := absf(rad_to_deg(theta))
 			if abs_deg > g.eclipse_theta_deg and abs_deg < 165.0 and rng.randf() < 0.52:
 				continue
-			var pr := r + (rng.randf() - 0.5) * WorldScale.to_px(45.0)
+			var pr := maxf(data.ecology.fill_r_min, r + (rng.randf() - 0.5) * WorldScale.to_px(45.0))
 			if in_dive_shaft(pr, theta, start_theta):
 				continue
 			var type_id := choose_type(pr, theta)
@@ -166,7 +166,7 @@ func _populate(start_r: float, start_theta: float) -> OrbitPlatform:
 			if p != null and _blocks_dive_shaft(p, start_theta):
 				_discard_last(p)
 				continue
-			if p != null and pr < WorldScale.to_px(1800.0) and rng.randf() < data.ecology.debris_chance_fill_low:
+			if p != null and pr < g.r_ergo + WorldScale.to_px(720.0) and rng.randf() < data.ecology.debris_chance_fill_low:
 				attach_debris(p, rng.randf() < data.ecology.debris_heavy_chance)
 		r += data.ecology.fill_r_step
 	# 시작 지점 근처 잔해 하나(펜로즈 도약을 바로 시험할 수 있게). 시작 발판 바로 위 경량 발판에 싣는다.
@@ -235,7 +235,7 @@ func spawn_influx() -> OrbitPlatform:
 		theta = PolarMath.wrap_angle(_player_polar.y + (rng.randf() - 0.5) * data.ecology.upstream_spawn_theta)
 	else:
 		# 외곽 유입: 플레이어보다 바깥 띠(R_TARGET 10000에서 월드 끝에만 쌓여 340 상한을 막지 않게, PhysicsTuning)
-		# 시작 반경은 가장 넓은 시야(Z 전술) 밖 — 원칙 4: 파편은 화면 밖에서 들어온다.
+		# 시작 반경은 가장 넓은 자동 시야 밖 — 원칙 4: 파편은 화면 밖에서 들어온다.
 		r = minf(_player_polar.x + outer_spawn_offset_px(data.camera, tuning, _player_polar.x) + WorldScale.to_px(rng.randf() * tuning.outer_spawn_span), g.r_max)
 		theta = PolarMath.wrap_angle(rng.randf() * TAU)
 	var type_id := choose_type(r, theta)
@@ -243,7 +243,7 @@ func spawn_influx() -> OrbitPlatform:
 		return null
 	return _spawn_influx_platform(type_id, r, theta)
 
-## 외곽 유입 최소 오프셋(px, 플레이어 반경 기준). 가장 넓은 시야(ZoomSteps.max_view_size, 1080p 1920×1080)에서
+## 외곽 유입 최소 오프셋(px, 플레이어 반경 기준). 가장 넓은 시야(ZoomSteps.max_view_size, 1080p 1440×810)에서
 ## 플레이어가 화면 위에서 player_anchor_y(0.66)에 있을 때, 화면에서 행성 중심으로부터 가장 먼 점(위쪽 모서리)의
 ## 반경 sqrt((R + anchor·H)² + (W/2)²)보다 여유(outer_spawn_view_margin GDD)만큼 바깥. 각도가 무작위라 모서리까지 본다.
 ## PhysicsTuning.outer_spawn_above_player(GDD)는 하한으로 남는다. player_r_px = 플레이어 반경(px).
@@ -300,7 +300,7 @@ func predict_climb_lead(r: float, theta: float, target_r: float) -> float:
 	var tangent := support.tangent_speed() if support != null else OrbitalPhysics.orbit_speed(g, r)
 	var eff := OrbitalPhysics.jump_efficiency(support.mass, j.player_mass, j.min_jump_efficiency) if support != null else j.min_jump_efficiency
 	var t := j.charge_full_time
-	var p_theta := tangent / maxf(r, PhysicsDefaults.PLATFORM_MIN_THETA_R) * t
+	var p_theta := tangent / maxf(r, g.r_event_horizon) * t
 	var pos := PolarMath.to_world(r, p_theta)
 	var er := PolarMath.radial_unit(pos)
 	var vel := er * (j.base_jump_speed * eff) + Vector2(-er.y, er.x) * tangent * PhysicsDefaults.INHERITED_TANGENT_SHARE
@@ -312,7 +312,7 @@ func predict_climb_lead(r: float, theta: float, target_r: float) -> float:
 		t += dt
 		if vel.dot(PolarMath.radial_unit(pos)) < 0.0 and pos.length() <= target_r:
 			var land_theta := atan2(pos.x, -pos.y)
-			var platform_turn := OrbitalPhysics.orbit_speed(g, target_r) / maxf(target_r, PhysicsDefaults.PLATFORM_MIN_THETA_R) * t
+			var platform_turn := OrbitalPhysics.orbit_speed(g, target_r) / maxf(target_r, g.r_event_horizon) * t
 			return PolarMath.wrap_angle(land_theta - platform_turn)
 	return NAN
 
@@ -424,6 +424,7 @@ func fuse(a: OrbitPlatform, b: OrbitPlatform, medium: PlatformTypeDef) -> void:
 ## 부서진 발판은 다음 step()의 루프가 removed 표시를 보고 치운다(루프 도중 배열 변경 방지).
 ## 위에 서 있던 플레이어는 즉시 공중으로.
 func _on_platform_shattered(p: OrbitPlatform) -> void:
+	EventBus.platform_shattered.emit(p)
 	if p.rider != null and p.rider.has_method("on_ground_lost"):
 		p.rider.on_ground_lost(p)
 	p.visible = false

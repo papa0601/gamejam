@@ -30,7 +30,15 @@ func run() -> void:
 	check_eq(loaded.read_logs.size(), 1, "로그 중복 없음")
 	check_eq(loaded.options.screen_shake, false, "옵션 유지")
 	var text := FileAccess.get_file_as_string(PATH)
-	check(text.contains("\"schema_version\": 1"), "JSON에 schema_version")
+	check(text.contains("\"schema_version\": %d" % SAVE_SCRIPT.SCHEMA_VERSION), "JSON에 schema_version")
+
+	var legacy := state.duplicate(true)
+	legacy.schema_version = 1
+	legacy.options.music_volume = 0.8
+	legacy.options.sfx_volume = 0.6
+	check(loaded.import_state(legacy), "이전 저장 불러오기")
+	check_eq(loaded.options.music_volume, 0.3, "이전 BGM 기본값 이관")
+	check_eq(loaded.options.sfx_volume, 0.6, "사용자 지정 SFX 게인 유지")
 
 	check(not loaded.import_state({"schema_version": 99, "endings": {}, "logs": [], "options": {}}), "미래 버전 거부")
 	check(not loaded.import_state({"schema_version": 1, "endings": {}, "logs": [], "options": {}, "checkpoint": {"r": 1000}}), "체크포인트 항목 거부")

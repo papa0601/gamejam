@@ -9,7 +9,7 @@
 - 고정 타임스텝: `_physics_process` 60Hz(project.godot). 고정 시드 스모크는 `tests/physics_*_test.gd`(러너가 자동 실행, `tests/support/test_case.gd` extends).
 
 ## 데이터 (수치 소유)
-- `data/gravity_config.tres` (GravityConfig), `data/jump_config.tres` (JumpConfig), `data/penrose_tuning.tres` (PenroseTuning — papa `tuning.js` 값 그대로, **단위가 papa px**: ERGO_RADIUS 450 ≠ R_ERGO 1080. 환산 정해서 값 갱신), `data/mass_balance.csv`(중력총과 공유).
+- `data/gravity_config.tres` (GravityConfig), `data/jump_config.tres` (JumpConfig), `data/penrose_tuning.tres` (PenroseTuning — papa `tuning.js` 값 그대로, **단위가 papa px**: ERGO_WIDTH 140을 tina의 에르고 폭에 대응), `data/mass_balance.csv`(중력총과 공유).
 - 좌표 규약: `scripts/core/polar_math.gd` (x = r·sinθ, y = −r·cosθ, θ=0 위).
 
 ## 보낼 신호 (`scripts/core/event_bus.gd`)
@@ -25,7 +25,7 @@
 | `player_body.gd` (PlayerBody, extends PlayerPlaceholder) | 플레이어 물리. 시각(우주인 SpriteFrames, set_visual_state)은 상속으로 재사용. 치수 API·중력총용 질의 |
 | `orbit_platform.gd` (OrbitPlatform, RigidBody2D) | 발판 강체. 극좌표 궤도 적분, 중력총 힘 API, 그림 잠정 대응표 |
 | `platform_field.gd` (PlatformField) | 생태계: 초기 채우기, 외곽 유입, 추락·제거, 강착 합성, 잔해 공급 |
-| `penrose_rules.gd` / `penrose_debris.gd` / `penrose_preview.gd` | 펜로즈(papa 방식) 규칙·잔해·궤적 점선. papa→GDD 환산 s = r_ergo / ergo_radius |
+| `penrose_rules.gd` / `penrose_debris.gd` / `penrose_preview.gd` | 펜로즈(papa 방식) 규칙·잔해·궤적 점선. papa→GDD 환산 s = (R_ERGO − R_EH) / ERGO_WIDTH |
 | `orbital_physics.gd` | 순수 계산(중력·케플러·효율·탄성·speed_to_reach) |
 | `sim_clock.gd` | 다이빙 슬로우·히트스톱 시뮬레이션 시간 |
 | `physics_defaults.gd` | 아직 데이터 스키마에 없는 HTML 상수(architect에게 이전 요청) |

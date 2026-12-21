@@ -1,23 +1,44 @@
 extends Node
 
-## 오토로드 AudioManager (GDD §9-6). 사운드는 BGM 1곡 + 중력총 합성음 2가지(scripts/gravgun/gravgun_audio.gd)뿐이다.
-## 이 노드는 소리를 새로 만들지 않는다. 버스를 만들고, BGM을 심리스 루프로 틀고, BGM DSP·덕킹·펜로즈 암전만 처리한다.
+## 오토로드 AudioManager (GDD §9-6). 사운드는 BGM 1곡 + 중력총 합성음 2가지(scripts/gravgun/gravgun_audio.gd) + 효과음 WAV(SFX_FILES).
+## 이 노드는 소리를 합성하지 않는다. 버스를 만들고, BGM을 심리스 루프로 틀고, BGM DSP·덕킹·펜로즈 암전과 EventBus 효과음 재생을 처리한다.
 ##
 ## 버스 (시작 시 AudioServer에 만든다. 이미 있으면 그대로 쓴다):
 ##   Master (HardLimiter, ceiling audio.master_ceiling_db)
 ##   ├ WorldMix (암전 제어 서브버스) ← BGM (HPF 24dB → LPF 24dB → Amplify(덕킹) → Reverb)
-##   └ Gravgun (HUD 대역: HPF 500 Hz → LPF 3000 Hz). 중력총 효과음 AudioStreamPlayer.bus = "Gravgun"
+##   ├ Gravgun (HUD 대역: HPF 500 Hz → LPF 3000 Hz). 중력총 효과음 AudioStreamPlayer.bus = "Gravgun"
+##   └ Sfx (효과음 WAV. WorldMix 밖이라 펜로즈 암전 중에도 들린다. 게인 = sfx_volume)
 ## 구역·상태별 필터 값: data/audio_dsp_states.csv (참고 자료 docs/reference/audio_blackhole_direction.md 표).
 ## 주파수는 로그 보간 k = 1 - exp(-speed · raw_delta), cur = exp(lerp(log(cur), log(target), k)).
 ## 시간 분리(§9-3): 모든 오디오 타이머·보간은 _process의 실시간 delta(raw_delta)를 쓴다. Engine.time_scale은 건드리지 않는다.
 ## 디버그 토글: dsp_enabled(false = BGM 원음 바이패스), dsp_extreme(false = 강함 / true = 극한).
 ## 입력: EventBus(altitude_changed, beam_started/ended, player_landed, platforms_fused, penrose_leap_charged, hitstop_requested)
+##       player_jumped, penrose_debris_picked, item_picked, penrose_leap_fired, log_buoy_read, ending_triggered, platform_shattered (효과음)
 ##       dive_state_changed(dive_charge, skim_active, skim_left: 다이빙 응축 덕킹·필터, 유예 중 최대)
 ##       + bind_player(player)로 받은 플레이어의 질의(charging, grounded_platform().is_shelter(), fall_speed()).
 
 const BUS_WORLD_MIX := &"WorldMix"
 const BUS_BGM := &"BGM"
 const BUS_GRAVGUN := &"Gravgun"
+const BUS_SFX := &"Sfx"
+## 효과음 키 → 파일(config.sfx_dir 기준). 여러 개면 번갈아 튼다.
+## jump ← player_jumped, land ← player_landed, fusion ← platforms_fused, pickup ← penrose_debris_picked·item_picked,
+## overheat ← beam_ended(reason overheat), radio ← log_buoy_read, ending ← ending_triggered, shatter ← platform_shattered,
+## penrose_blackout ← penrose_leap_fired(penrose) 후 히트스톱이 풀릴 때, penrose_push ← penrose_leap_fired(push),
+## dive_riser ← dive_state_changed (응축 시작부터 재생, 유예 중 반복, 유예가 끝나면 정지)
+const SFX_FILES := {
+	&"jump": ["sfx_jump_1.wav", "sfx_jump_2.wav"],
+	&"land": ["sfx_land_1.wav", "sfx_land_2.wav"],
+	&"fusion": ["sfx_fusion.wav"],
+	&"pickup": ["sfx_pickup.wav"],
+	&"overheat": ["sfx_overheat.wav"],
+	&"radio": ["sfx_radio.wav"],
+	&"ending": ["sfx_ending_chord.wav"],
+	&"shatter": ["sfx_shatter.wav"],
+	&"penrose_blackout": ["sfx_penrose_blackout_1.wav", "sfx_penrose_blackout_2.wav"],
+	&"penrose_push": ["sfx_penrose_push_1.wav", "sfx_penrose_push_2.wav"],
+	&"dive_riser": ["sfx_dive_riser.wav"],
+}
 ## BGM 버스 효과 순서
 enum Fx { HPF, LPF, AMP, REVERB }
 
@@ -58,6 +79,17 @@ var _blackout_hold := 0.0
 var _blackout_recover := 0.0
 var world_mix_db := 0.0
 
+## 효과음
+var sfx_streams: Dictionary = {} ## key → Array[AudioStream]
+var sfx_players: Dictionary = {} ## key → AudioStreamPlayer
+var _sfx_turn: Dictionary = {} ## key → 다음 변형 번호(번갈아)
+var last_sfx: StringName = &"" ## 테스트·디버그: 마지막으로 튼 효과음 키
+var last_sfx_stream: AudioStream
+var _last_hitstop := 0.0
+var _blackout_sfx_left := -1.0 ## 펜로즈 충격음 대기(실시간 초). <0 이면 없음
+var riser_active := false
+var _riser_armed := true ## 유예가 끝나 끊은 뒤에는 응축이 0으로 돌아올 때까지 다시 틀지 않는다
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var data: GameDataSet = GameData.data if has_node("/root/GameData") else null
@@ -65,8 +97,10 @@ func _ready() -> void:
 	states = data.audio_states if data != null else {}
 	gravity = data.gravity if data != null and data.gravity != null else GravityConfig.new()
 	ensure_buses()
+	SaveService.progress_changed.connect(_apply_saved_bus_gains)
 	_connect_events()
 	_load_bgm()
+	_load_sfx()
 	_recompute_target(0.0)
 	current = target.duplicate()
 	_apply_dsp()
@@ -78,6 +112,10 @@ func _exit_tree() -> void:
 	for p in bgm_players:
 		p.stream = null
 	bgm_stream = null
+	for p in sfx_players.values():
+		p.stop()
+		p.stream = null
+	sfx_streams.clear()
 	for pair in _event_links():
 		var sig: Signal = pair[0]
 		if sig.is_connected(pair[1]):
@@ -91,7 +129,6 @@ func ensure_buses() -> void:
 		AudioServer.add_bus_effect(master, _make_limiter())
 	var world := _ensure_bus(BUS_WORLD_MIX, &"Master")
 	var bgm := _ensure_bus(BUS_BGM, BUS_WORLD_MIX)
-	AudioServer.set_bus_volume_db(bgm, config.bgm_headroom_db)
 	if AudioServer.get_bus_effect_count(bgm) != Fx.size():
 		while AudioServer.get_bus_effect_count(bgm) > 0:
 			AudioServer.remove_bus_effect(bgm, 0)
@@ -107,7 +144,6 @@ func ensure_buses() -> void:
 		AudioServer.add_bus_effect(bgm, AudioEffectAmplify.new())
 		AudioServer.add_bus_effect(bgm, reverb)
 	var gun := _ensure_bus(BUS_GRAVGUN, &"Master")
-	AudioServer.set_bus_volume_db(gun, config.gravgun_bus_db)
 	if AudioServer.get_bus_effect_count(gun) == 0:
 		var g_hpf := AudioEffectHighPassFilter.new()
 		g_hpf.cutoff_hz = config.gravgun_hpf_hz
@@ -115,8 +151,25 @@ func ensure_buses() -> void:
 		g_lpf.cutoff_hz = config.gravgun_lpf_hz
 		AudioServer.add_bus_effect(gun, g_hpf)
 		AudioServer.add_bus_effect(gun, g_lpf)
+	_ensure_bus(BUS_SFX, &"Master")
 	AudioServer.set_bus_volume_db(world, world_mix_db)
+	_apply_saved_bus_gains()
 	_apply_bypass()
+
+func _apply_saved_bus_gains() -> void:
+	_set_bus_gain(&"Master", "master_volume")
+	_set_bus_gain(BUS_BGM, "music_volume")
+	_set_bus_gain(BUS_GRAVGUN, "sfx_volume")
+	if AudioServer.get_bus_index(BUS_SFX) >= 0:
+		_set_bus_gain(BUS_SFX, "sfx_volume")
+
+func _set_bus_gain(bus_name: StringName, option: String) -> void:
+	var index := AudioServer.get_bus_index(bus_name)
+	var value: Variant = SaveService.options.get(option)
+	var gain := float(value) if value is float or value is int else float(SaveService.DEFAULT_OPTIONS[option])
+	gain = clampf(gain, 0.0, 1.0)
+	AudioServer.set_bus_mute(index, gain == 0.0)
+	AudioServer.set_bus_volume_db(index, linear_to_db(gain) if gain > 0.0 else -80.0)
 
 func _ensure_bus(bus_name: StringName, send: StringName) -> int:
 	var index := AudioServer.get_bus_index(bus_name)
@@ -212,6 +265,114 @@ func _step_bgm_loop(raw_delta: float) -> void:
 		_active = 1 - _active
 		_fade = -1.0
 
+# ── 효과음 ───────────────────────────────────────────────────────────────
+func _load_sfx() -> void:
+	for key in SFX_FILES:
+		var list: Array[AudioStream] = []
+		for file in SFX_FILES[key]:
+			var path: String = config.sfx_dir.path_join(file)
+			var stream: AudioStream = ResourceLoader.load(path) as AudioStream if ResourceLoader.exists(path) else null
+			if stream == null:
+				push_warning("AudioManager: 효과음이 없습니다(%s). 그 소리만 무음으로 계속합니다." % path)
+				continue
+			list.append(stream)
+		if list.is_empty():
+			continue
+		sfx_streams[key] = list
+		var player := AudioStreamPlayer.new()
+		player.name = "Sfx_%s" % key
+		player.bus = BUS_SFX
+		player.volume_db = config.dive_riser_volume_db if key == &"dive_riser" else config.sfx_volume_db
+		player.max_polyphony = 1 if key == &"dive_riser" else 4
+		add_child(player)
+		sfx_players[key] = player
+		_sfx_turn[key] = 0
+	if sfx_players.has(&"dive_riser"):
+		sfx_players[&"dive_riser"].finished.connect(_on_riser_finished)
+
+## 효과음 하나를 튼다(변형이 여럿이면 번갈아). 파일이 없으면 기록만 하고 무음.
+func play_sfx(key: StringName) -> void:
+	last_sfx = key
+	last_sfx_stream = null
+	var list: Array = sfx_streams.get(key, [])
+	if list.is_empty():
+		return
+	var i: int = _sfx_turn.get(key, 0) % list.size()
+	_sfx_turn[key] = i + 1
+	var player: AudioStreamPlayer = sfx_players[key]
+	if player.stream != list[i]:
+		player.stream = list[i]
+	last_sfx_stream = list[i]
+	player.play()
+
+func stop_sfx(key: StringName) -> void:
+	if sfx_players.has(key):
+		sfx_players[key].stop()
+
+func _step_sfx(raw_delta: float) -> void:
+	if _blackout_sfx_left < 0.0:
+		return
+	_blackout_sfx_left -= raw_delta
+	if _blackout_sfx_left <= 0.0:
+		_blackout_sfx_left = -1.0
+		play_sfx(&"penrose_blackout")
+
+## 광자고리 접근(dive_charge > 0)에서 시작, 임계 접촉 유예 중엔 끝나도 다시 튼다. 유예가 끝나면 끊는다.
+func _update_riser(charge: float, skim: bool) -> void:
+	var was_skim := skim_active
+	if was_skim and not skim:
+		_set_riser(false)
+		_riser_armed = false
+		return
+	if charge <= 0.0 and not skim:
+		_set_riser(false)
+		_riser_armed = true
+		return
+	if not riser_active and _riser_armed:
+		_set_riser(true)
+
+func _set_riser(on: bool) -> void:
+	if on == riser_active:
+		return
+	riser_active = on
+	if on:
+		play_sfx(&"dive_riser")
+	else:
+		stop_sfx(&"dive_riser")
+
+func _on_riser_finished() -> void:
+	if riser_active and skim_active:
+		play_sfx(&"dive_riser")
+
+func _on_player_jumped(_platform: Node, _efficiency: float, _elastic: bool, _snap: bool) -> void:
+	play_sfx(&"jump")
+
+func _on_debris_picked(_debris: Node, _weight: float) -> void:
+	play_sfx(&"pickup")
+
+func _on_item_picked(_item_id: StringName) -> void:
+	play_sfx(&"pickup")
+
+func _on_log_buoy_read(_log_id: StringName) -> void:
+	play_sfx(&"radio")
+
+func _on_ending_triggered(_ending_id: StringName, _lagrange_id: String) -> void:
+	play_sfx(&"ending")
+
+func _on_platform_shattered(_platform: Node) -> void:
+	play_sfx(&"shatter")
+
+## 펜로즈 도약: 충격음은 히트스톱이 풀리는 순간(hitstop_requested가 먼저 온다). 밖에서 밀기는 바로 가벼운 반동음.
+func _on_penrose_leap_fired(kind: StringName, _power: float, _origin: Vector2) -> void:
+	if kind == &"penrose":
+		if _last_hitstop > 0.0:
+			_blackout_sfx_left = _last_hitstop
+		else:
+			play_sfx(&"penrose_blackout")
+	else:
+		play_sfx(&"penrose_push")
+	_last_hitstop = 0.0
+
 # ── 입력 ─────────────────────────────────────────────────────────────────
 func _event_links() -> Array:
 	if not has_node("/root/EventBus"):
@@ -225,6 +386,13 @@ func _event_links() -> Array:
 		[EventBus.dive_state_changed, on_dive_state],
 		[EventBus.hitstop_requested, on_hitstop],
 		[EventBus.run_restarted, _on_run_restarted],
+		[EventBus.player_jumped, _on_player_jumped],
+		[EventBus.penrose_debris_picked, _on_debris_picked],
+		[EventBus.item_picked, _on_item_picked],
+		[EventBus.penrose_leap_fired, _on_penrose_leap_fired],
+		[EventBus.log_buoy_read, _on_log_buoy_read],
+		[EventBus.ending_triggered, _on_ending_triggered],
+		[EventBus.platform_shattered, _on_platform_shattered],
 	]
 
 func _connect_events() -> void:
@@ -233,9 +401,15 @@ func _connect_events() -> void:
 		if not sig.is_connected(pair[1]):
 			sig.connect(pair[1])
 
-## 조립자(bootstrap)가 부른다. 쉘터·차징·낙하 속도를 매 프레임 읽는다.
+## 조립자가 초기 배치 후 부른다. 반경은 altitude_changed와 같은 GDD 단위다.
 func bind_player(player: Node) -> void:
 	_player = player
+	if player != null:
+		player_r = player.r
+		player_theta = player.theta
+		_recompute_target(0.0)
+		current = target.duplicate()
+		_apply_dsp()
 
 func _on_altitude_changed(r: float, theta: float) -> void:
 	player_r = r
@@ -244,19 +418,24 @@ func _on_altitude_changed(r: float, theta: float) -> void:
 func _on_beam_started(_target: Node, _mode: StringName, _grounded: bool) -> void:
 	beam_active = true
 
-func _on_beam_ended(_target: Node, _reason: StringName) -> void:
+func _on_beam_ended(_target: Node, reason: StringName) -> void:
 	beam_active = false
+	if reason == &"overheat":
+		play_sfx(&"overheat")
 
 func _on_player_landed(_platform: Node, mass_class: StringName, _impact_speed: float) -> void:
+	play_sfx(&"land")
 	if mass_class == &"heavy":
 		_impact_left = config.impact_duck_seconds
 
 func _on_platforms_fused(_result: Node, _a: int, _b: int) -> void:
 	_impact_left = config.impact_duck_seconds
+	play_sfx(&"fusion")
 
 ## physics 다이빙 상태(EventBus 중계). 값이 바뀔 때만 오므로 마지막 값을 유지한다.
 ## skim_active(지평선 임계 접촉 유예) 동안은 응축 처리를 최대로 건다.
 func on_dive_state(charge: float, skim: bool, _skim_left: float) -> void:
+	_update_riser(charge, skim)
 	dive_charge = clampf(charge, 0.0, 1.0)
 	skim_active = skim
 
@@ -264,6 +443,10 @@ func _on_run_restarted() -> void:
 	beam_active = false
 	dive_charge = 0.0
 	skim_active = false
+	_set_riser(false)
+	_riser_armed = true
+	_blackout_sfx_left = -1.0
+	_last_hitstop = 0.0
 	_impact_left = 0.0
 	_player = null
 	blackout_phase = 0
@@ -275,6 +458,7 @@ func _on_run_restarted() -> void:
 func on_hitstop(duration: float) -> void:
 	if duration <= 0.0:
 		return
+	_last_hitstop = duration
 	blackout_phase = 1
 	blackout_time = 0.0
 	_blackout_hold = duration + config.blackout_extra_hold
@@ -313,6 +497,7 @@ func _process(delta: float) -> void:
 	_impact_left = maxf(0.0, _impact_left - raw_delta)
 	_step_bgm_loop(raw_delta)
 	_step_blackout(raw_delta)
+	_step_sfx(raw_delta)
 	var fast := _recompute_target(raw_delta)
 	step_dsp(raw_delta, fast)
 

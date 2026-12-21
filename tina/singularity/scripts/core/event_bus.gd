@@ -44,12 +44,14 @@ signal beam_ended(target: Node, reason: StringName) ## reason: &"released"/&"out
 signal beam_energy_changed(energy: float, max_energy: float, overheated: bool)
 signal beam_lock_changed(target: Node) ## 소프트 락온 대상 (null = 없음)
 signal platforms_fused(result: Node, a_id: int, b_id: int) ## 경량 2개 강착 합성
+## 파괴 가능 발판(미행성체)이 부서짐 (발신: PlatformField._on_platform_shattered)
+signal platform_shattered(platform: Node)
+## 아이템 획득(잔해 외). item_id = &"gravity_gun" (발신: TutorialFlow.catch_item)
+signal item_picked(item_id: StringName)
 
 # ── 카메라 (발신: hl-physics-engineer 카메라) ──────────────────────────
-## 전술 줌 토글 결과. tactical = 광각 여부
-signal tactical_zoom_changed(tactical: bool)
-## 실제 보이는 월드 높이(논리 px = 월드 버퍼 높이 135/270/540, 작은 창에서는 잘린 높이) 변경.
-## 발신: bootstrap(WorldDisplay 결과). 카메라 zoom은 1 고정. 연속 목표 시야는 PolarCamera.target_view_changed(참고용)
+## 실제 보이는 월드 높이(논리 px = 기본 월드 버퍼 270/360/540, 다이빙 중 더 좁아짐) 변경.
+## 발신: bootstrap(WorldDisplay 결과). 카메라 zoom은 1 고정.
 signal view_height_changed(world_height: float)
 
 # ── 진행·서사 (발신: bootstrap의 명령 메서드) ──────────────────────────

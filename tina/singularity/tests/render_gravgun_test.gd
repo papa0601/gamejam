@@ -22,7 +22,6 @@ class DrawState extends Node:
 	var aim_world := Vector2(-38, 0)
 	var grounded := true
 	var show_reticle := true
-	var beam_visual: Node2D
 
 	func _ready() -> void:
 		add_child(player)
@@ -39,13 +38,14 @@ class DrawState extends Node:
 	func is_player_grounded() -> bool:
 		return grounded
 
-	func muzzle_position() -> Vector2:
-		return Vector2(-22, 8)
-
 	func gauge_state() -> Dictionary:
-		var palette := GravgunGaugeSpec.Palette.OVERHEAT if overheated else GravgunGaugeSpec.Palette.GROUND_IDLE
+		var palette := GravgunGaugeSpec.Palette.GROUND_IDLE
+		if overheated:
+			palette = GravgunGaugeSpec.Palette.UNAVAILABLE
+		elif not grounded:
+			palette = GravgunGaugeSpec.Palette.AIR_BEAM if is_beaming() else GravgunGaugeSpec.Palette.AIR_IDLE
 		return {"ratio": energy / settings.energy_max, "palette": palette, "color": GravgunGaugeSpec.color_for(palette),
-			"warn_on": false, "flash": 0.0, "flash_hold": false}
+			"flash": 0.0, "flash_hold": false}
 
 func requires_gpu() -> bool:
 	return true
@@ -84,10 +84,10 @@ func run() -> void:
 	await _frame()
 	var image := world.get_texture().get_image()
 	check(_rgb(image.get_pixel(37, 58), PixelDraw.CYAN), "grounded crosshair is cyan")
-	check(_rgb(image.get_pixel(41, 47), GravgunGaugeSpec.GROUND), "gauge shader lights twelve o'clock clockwise")
-	check(_rgb(image.get_pixel(50, 58), GravgunGaugeSpec.GROUND), "gauge shader lights three o'clock at half energy")
-	check(not _rgb(image.get_pixel(38, 69), GravgunGaugeSpec.GROUND), "gauge shader leaves the second half dim")
-	check(not _rgb(image.get_pixel(29, 58), GravgunGaugeSpec.GROUND), "gauge shader leaves nine o'clock dim")
+	check(_rgb(image.get_pixel(41, 49), GravgunGaugeSpec.GROUND), "gauge shader lights twelve o'clock clockwise")
+	check(_rgb(image.get_pixel(49, 58), GravgunGaugeSpec.GROUND), "gauge shader lights three o'clock at half energy")
+	check(not _rgb(image.get_pixel(38, 67), GravgunGaugeSpec.GROUND), "gauge shader leaves the second half dim")
+	check(not _rgb(image.get_pixel(31, 58), GravgunGaugeSpec.GROUND), "gauge shader leaves nine o'clock dim")
 	check(_rgb(image.get_pixel(78, 44), PixelDraw.SKY), "hover lock ring is sky blue")
 	check(_rgb(image.get_pixel(108, 47), PixelDraw.YELLOW), "fusion guide ring is yellow")
 	check(not _rgb(image.get_pixel(106, 45), image.get_pixel(107, 45)), "hover ghost arc has a visible prediction dot")
@@ -95,19 +95,14 @@ func run() -> void:
 	reticle.refresh()
 	await _frame()
 	image = world.get_texture().get_image()
-	check(_rgb(image.get_pixel(36, 54), PixelDraw.CORAL), "airborne bracket is coral")
+	check(_rgb(image.get_pixel(37, 55), GravgunGaugeSpec.AIR), "airborne bracket is blue")
+	check(_rgb(image.get_pixel(41, 49), GravgunGaugeSpec.AIR), "airborne energy arc is blue")
 	state.tether = target
 	state.mode = DrawState.Mode.ATTRACT
 	overlay.queue_redraw()
 	await _frame()
 	image = world.get_texture().get_image()
-	check(_rgb(image.get_pixel(67, 62), PixelDraw.CYAN), "missing atlas uses a pixel beam")
-	state.beam_visual = Node2D.new()
-	state.add_child(state.beam_visual)
-	overlay.queue_redraw()
-	await _frame()
-	image = world.get_texture().get_image()
-	check(not _rgb(image.get_pixel(67, 62), PixelDraw.CYAN), "sprite beam suppresses the pixel fallback")
+	check(not _rgb(image.get_pixel(67, 62), PixelDraw.CYAN), "overlay omits the beam when no sprite is present")
 	for tier in SPANS.size():
 		world.size = SPANS[tier]
 		for mode in [DrawState.Mode.ATTRACT, DrawState.Mode.REPEL]:
@@ -117,13 +112,12 @@ func run() -> void:
 			await _frame()
 			image = world.get_texture().get_image()
 			var color := PixelDraw.CYAN if mode == DrawState.Mode.ATTRACT else PixelDraw.CORAL
-			check(_rgb(image.get_pixel(36, 54), PixelDraw.AMBER), "airborne recoil bracket is amber")
+			check(_rgb(image.get_pixel(37, 55), PixelDraw.BLUE), "airborne recoil bracket is blue")
 			check(_rgb(image.get_pixel(78, 44), color), "latched ring uses the mode color")
 			check(_rgb(image.get_pixel(106, 45), color), "latched prediction uses the mode color")
 			var presented := output.get_texture().get_image()
 			var factor := ViewPolicy.layout(SPANS[tier], output.size).scale as int
 			check(PixelGridCheck.find_off_grid(presented, factor).is_empty(), "integer cursor grid at tier %d" % tier)
-			presented.save_png(output_path("render_gravgun_tier_%d_mode_%d.png" % [tier, mode]))
 	target.free()
 	partner.free()
 	output.queue_free()

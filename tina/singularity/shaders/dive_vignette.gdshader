@@ -1,15 +1,23 @@
 shader_type canvas_item;
 render_mode unshaded, blend_mix;
 
-// 다이빙 비네팅. 논리 픽셀 격자(view_size)에서 4단 계단으로 어두워진다(Nearest, 믹셀 없음).
+// 월드 버퍼의 논리 px에서만 조리개·색을 그린다. HUD는 루트 뷰포트에서 합성된다.
 uniform vec2 view_size = vec2(480.0, 270.0);
-uniform float strength = 0.0; // 0~1
-uniform vec4 tint : source_color = vec4(0.02, 0.01, 0.06, 1.0);
+uniform float strength = 0.0;
+uniform float blackout = 0.0;
+uniform float recovery = 0.0;
+uniform float focus_y = 0.66;
 
 void fragment() {
 	vec2 cell = floor(UV * view_size) + 0.5;
-	vec2 d = (cell / view_size - 0.5) * vec2(view_size.x / view_size.y, 1.0);
-	float edge = length(d) * 1.6 - (1.0 - strength) * 0.9;
-	float level = clamp(floor(edge * 4.0) / 4.0, 0.0, 0.75);
-	COLOR = vec4(tint.rgb, level * strength);
+	vec2 d = (cell - vec2(0.5, focus_y - 0.04) * view_size) / view_size.y;
+	float radius = length(d * vec2(0.8, 1.0));
+	float aperture = mix(0.76, 0.06, max(strength * 0.71, blackout));
+	float edge = smoothstep(aperture, aperture + 0.30, radius);
+	float level = floor(edge * 6.0) / 6.0;
+	float shade = max(blackout * 0.92, level * strength * 0.95);
+	shade = mix(shade, 1.0, smoothstep(0.92, 1.0, blackout));
+	float flare = floor(recovery * recovery * 7.0) / 7.0 * (1.0 - smoothstep(0.04, 0.86, radius));
+	vec3 tint = mix(vec3(0.035, 0.013, 0.085), vec3(0.0), blackout);
+	COLOR = vec4(mix(tint, vec3(1.0, 0.61, 0.26), flare), clamp(shade + flare * 0.22, 0.0, 1.0));
 }

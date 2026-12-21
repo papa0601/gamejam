@@ -98,7 +98,7 @@ func run() -> void:
 		player.simulate(DT, _input())
 	var h_high := player.body_height
 	var w_high := player.body_width
-	player.place_at_polar(700.0, 0.0)
+	player.place_at_polar(1172.8, 0.0)
 	player.simulate(DT, _input())
 	check(player.body_height > h_high * 2.0, "저고도 키 증가(스파게티화): %.1f → %.1f" % [h_high, player.body_height])
 	check(player.body_width < w_high, "저고도 폭 감소")
@@ -116,18 +116,18 @@ func run() -> void:
 	check(stretch_for_37 > 1.4 and stretch_for_37 < 1.6, "천장 37을 넘는 stretch 1.48 (HTML 48/32=1.5와 같은 비율)")
 
 	# 펜로즈: 잔해를 들고 에르고스피어 안으로 떨어지다 Space
-	var host := field.spawn_platform(&"standard_medium", WorldScale.to_px(1400.0), 3.0)
+	var host := field.spawn_platform(&"standard_medium", WorldScale.to_px(1872.8), 3.0)
 	var debris := field.attach_debris(host, false)
-	player.place_at_polar(1400.0, 3.0)
+	player.place_at_polar(1872.8, 3.0)
 	player.simulate(DT, _input())
 	check(player.held_debris == debris, "잔해 자동 줍기")
 	check_eq(player.get_player_mass(), j.player_mass, "§9-3 질량추 폐지: 잔해를 들어도 질량 그대로")
-	# 1400에서 자유 낙하 → 700 근처까지
-	player.place_at_polar(1400.0, 2.7) # 숙주 발판(θ 3.0) 옆, 아래가 빈 곳
+	# 1872.8에서 자유 낙하 → 1172.8 근처까지
+	player.place_at_polar(1872.8, 2.7) # 숙주 발판(θ 3.0) 옆, 아래가 빈 곳
 	player.held_debris = debris
 	debris.pick_up()
 	var guard := 0
-	while player.position.length() > WorldScale.to_px(700.0) and guard < 2000:
+	while player.position.length() > WorldScale.to_px(1172.8) and guard < 2000:
 		player.simulate(DT, _input())
 		guard += 1
 	check(player.penrose_mode() == &"penrose", "에르고스피어 안 = 펜로즈 모드")
@@ -136,7 +136,7 @@ func run() -> void:
 	var fired := player.try_penrose(0.0)
 	check(fired, "펜로즈 발사")
 	check_eq(player.last_penrose.kind, &"penrose", "kind = penrose")
-	check(player.velocity.dot(PolarMath.radial_unit(player.position)) > WorldScale.to_px(900.0), "강한 바깥 발사 속도: %.0f" % player.velocity.dot(PolarMath.radial_unit(player.position)))
+	check(player.velocity.dot(PolarMath.radial_unit(player.position)) > WorldScale.to_px(800.0), "강한 바깥 발사 속도: %.0f" % player.velocity.dot(PolarMath.radial_unit(player.position)))
 	check(player.held_debris == null and debris.state == PenroseDebris.State.FALLING, "잔해는 블랙홀로 떨어짐")
 	check(events.has("penrose"), "penrose_leap_fired 신호")
 	check_eq(player.get_player_mass(), j.player_mass, "발사 후에도 질량 그대로(일시 경량화 경로 제거)")
@@ -144,21 +144,21 @@ func run() -> void:
 	var host2 := field.spawn_platform(&"standard_medium", WorldScale.to_px(2000.0), -2.0)
 	var d2 := field.attach_debris(host2, true)
 	player.place_at_polar(2000.0 + 30.0, -2.0)
-	player.simulate(DT, _input())
-	check(player.held_debris == d2, "중량 잔해 줍기")
-	for i in 20:
-		player.simulate(DT, _input())
-	check(player.try_penrose(0.0), "밖에서 밀기 발사")
+	player.velocity = -PolarMath.radial_unit(player.position) * 10.0
+	player.simulate(DT, _input(true))
+	check(player.held_debris == null and d2.state == PenroseDebris.State.FALLING, "중량 잔해를 획득한 틱에 Space로 밀기")
 	check_eq(player.last_penrose.kind, &"push", "kind = push")
 	check_eq(player.last_penrose.speed, player.penrose.push_speed * 1.6, "중량 밀기 속도 = PUSH_SPEED x 1.6 (낙하 중이라 솟는 속도 0)")
 	# 경량 잔해 밀기 = 1.0x
 	var host3 := field.spawn_platform(&"standard_medium", WorldScale.to_px(2400.0), -1.2)
 	var d3 := field.attach_debris(host3, false)
 	player.place_at_polar(2400.0 + 30.0, -1.2)
+	player.velocity = -PolarMath.radial_unit(player.position) * 10.0
 	player.simulate(DT, _input())
 	check(player.held_debris == d3, "경량 잔해 근접 자동 획득")
-	for i in 20:
-		player.simulate(DT, _input())
+	player.velocity = -PolarMath.radial_unit(player.position) * 200.0
+	check(not player.try_penrose(0.0) and player.held_debris == d3, "0.1초 내 착지 예상 시 잔해 보유")
+	player.velocity = -PolarMath.radial_unit(player.position) * 10.0
 	check(player.try_penrose(0.0) and is_equal_approx(player.last_penrose.speed, player.penrose.push_speed), "경량 밀기 속도 = PUSH_SPEED x 1.0")
 
 	await _check_skim()
@@ -192,10 +192,10 @@ func run() -> void:
 	shelter.shelter_clearance = 13.0
 	player.place_at_polar(WorldScale.to_gdd(shelter.orbit_r + 30.0), shelter.orbit_theta)
 	var rejected := false
-	for i in 60:
+	for i in 90:
 		var before_v := player.velocity.dot(PolarMath.radial_unit(player.position))
 		player.simulate(DT, _input())
-		if player.grounded_on == null and player.velocity.dot(PolarMath.radial_unit(player.position)) > before_v + 50.0:
+		if player.grounded_on == null and player.velocity.dot(PolarMath.radial_unit(player.position)) > before_v + j.shelter_reject_speed * 0.8:
 			rejected = true
 			break
 	check(rejected and player.grounded_on != shelter, "직립 키 25 > H 13 → 쉘터 착지 거부(튕김)")

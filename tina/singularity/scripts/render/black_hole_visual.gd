@@ -1,11 +1,12 @@
 extends Node2D
 
-## 원점 블랙홀(GDD §9-5). 오너 제공 코어 시트(assets/blackhole, 원본 그대로·배율 1·Nearest·Unshaded),
+## 원점 블랙홀(GDD §9-5). 오너 제공 코어 시트를 논리 픽셀 크기로 재표본화(배율 1·Nearest·Unshaded),
 ## 코드로 만든 부드러운 원형 광원(넓은 주변광 + 광자 고리, GradientTexture2D, 가산), 나선 흡입 GPUParticles2D 하나,
 ## θ에 따른 CanvasModulate. 오너 결정(2026-12-19): 계단형 대신 랜턴처럼 넓고 부드럽게 퍼지는 광원.
 ## 다이빙(dive_state_changed)이면 광원을 키운다. 모든 연출 시간은 raw_delta.
 
 const CORE_SHEET := preload("res://assets/blackhole/blackhole_core_sheet.png")
+const GRAVITY_DATA := preload("res://data/gravity_config.tres")
 const DiveFx := preload("res://scripts/render/dive_fx.gd")
 const FRAME := 1013
 const FRAME_COUNT := 4
@@ -39,7 +40,7 @@ const TINTS := [
 	[-PI / 3.0, Color(0.78, 1.0, 0.96)], ## L5 청록
 ]
 
-var horizon_px := 337.5
+var horizon_px := 0.0
 var core := AnimatedSprite2D.new()
 var glow := Sprite2D.new() ## 넓은 주변광
 var ring := Sprite2D.new() ## 광자 고리
@@ -54,9 +55,8 @@ var _clock := 0.0
 func _ready() -> void:
 	var game_data := get_node_or_null(^"/root/GameData") # --script 실행에서도 컴파일되게 오토로드 이름을 직접 쓰지 않는다
 	var source: GameDataSet = game_data.get(&"data") if game_data != null else null
-	var data: GameDataSet = WorldScale.px_data(source) if source != null else null
-	if data != null and data.gravity != null:
-		horizon_px = data.gravity.r_event_horizon
+	var runtime := WorldScale.px_data(source)
+	horizon_px = runtime.gravity.r_event_horizon if runtime != null else GRAVITY_DATA.r_event_horizon * GRAVITY_DATA.world_px_per_unit
 	texture_filter = TEXTURE_FILTER_NEAREST
 	var unshaded := CanvasItemMaterial.new()
 	unshaded.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
@@ -81,25 +81,24 @@ func _exit_tree() -> void:
 func _build_core(unshaded: Material) -> void:
 	var frames := SpriteFrames.new()
 	frames.set_animation_speed(&"default", 6.0)
+	var sheet := CORE_SHEET.get_image()
+	var frame_size := core_diameter_px()
 	for i in FRAME_COUNT:
-		var atlas := AtlasTexture.new()
-		atlas.atlas = CORE_SHEET
-		atlas.region = Rect2(i * FRAME, 0, FRAME, FRAME)
-		frames.add_frame(&"default", atlas)
+		var image := sheet.get_region(Rect2i(i * FRAME + 1, 1, CORE_PX, CORE_PX))
+		image.resize(frame_size, frame_size, Image.INTERPOLATE_NEAREST)
+		frames.add_frame(&"default", ImageTexture.create_from_image(image))
 	core.name = "Core"
 	core.sprite_frames = frames
 	core.material = unshaded
 	core.texture_filter = TEXTURE_FILTER_NEAREST
-	core.scale = Vector2.ONE * core_scale()
 	add_child(core)
 	core.play(&"default")
 
-## 오너 결정(2026-12-19): 코어 그림 지름 = 사건의 지평선 지름(R_EH, WorldScale 환산값). 그림은 그대로, 표시 배율만 줄인다(Nearest).
-func core_scale() -> float:
-	return horizon_px * 2.0 / CORE_PX
+func core_diameter_px() -> int:
+	return roundi(horizon_px * 2.0)
 
 func core_radius() -> float:
-	return CORE_PX * 0.5 * core_scale()
+	return horizon_px
 
 ## 부드러운 방사형 광원 텍스처(코드 생성, Nearest). radius_px = 텍스처 반경(텍스처 px).
 static func make_radial(radius_px: int, points: Array) -> GradientTexture2D:

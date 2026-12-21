@@ -6,7 +6,7 @@
 script = ExtResource("1_script")
 angular_damping = 7.5
 zoom_step_base_height = 540.0
-zoom_step_k_factors = PackedFloat32Array(2, 1.5, 1, 0.75, 0.5)
-zoom_contraction_r_near = 900.0
-zoom_contraction_r_far = 1800.0
+zoom_step_k_factors = PackedFloat32Array(2, 1.5, 1)
+zoom_contraction_r_near = 1372.8
+zoom_contraction_r_far = 2272.8
 zoom_step_hysteresis = 0.12

@@ -5,7 +5,7 @@ extends RefCounted
 ## 모든 거리 = 런타임 논리 px(월드). GDD 단위 값은 WorldScale.to_px()로만 바꾼다.
 ##
 ## HTML의 조준 원뿔 수치는 "화면 px"(HTML 카메라 기본 zoom 약 0.84)다. 같은 월드 크기를 유지하도록
-## 화면 px → GDD 단위(÷0.84) → 런타임 px(WorldScale.to_px) 순서로 바꾼다. 수치를 바꾸려면 보고서로 제안(GDD 소유 아님, HTML 기준값).
+## 월드 표시 배율로 화면 px를 버퍼 px로 바꾼다. 표시가 없는 호출에서는 HTML 기본 줌을 기준으로 환산한다.
 
 const HTML_SCREEN_ZOOM := 0.84 ## HTML 기본 카메라 zoom(0.84 - 고도 보정). 화면 px ↔ 월드 단위 환산 기준
 const CURSOR_RADIUS_HTML := 110.0 ## 커서 주변 원 안이면 후보
@@ -29,16 +29,17 @@ static func range_for(platform: OrbitPlatform, settings: BeamSettings) -> float:
 
 ## 소프트 락온 후보 선택. 반환 {target: OrbitPlatform 또는 null, out_of_range: bool}
 ## origin = 플레이어(월드 px), aim = 마우스 월드 px, exclude = 지금 서 있는 발판.
-static func pick_target(platforms: Array, origin: Vector2, aim: Vector2, exclude: OrbitPlatform, settings: BeamSettings) -> Dictionary:
+static func pick_target(platforms: Array, origin: Vector2, aim: Vector2, exclude: OrbitPlatform, settings: BeamSettings, px_per_screen_px := 0.0) -> Dictionary:
 	var ray := aim - origin
 	var ray_len := maxf(ray.length(), 0.001)
 	var ray_dir := ray / ray_len
 	var outward := PolarMath.radial_unit(origin)
-	var cursor_r := html_screen_to_px(CURSOR_RADIUS_HTML)
-	var hint_r := html_screen_to_px(OUT_OF_RANGE_HINT_HTML)
-	var min_proj := html_screen_to_px(CONE_MIN_PROJ_HTML)
-	var past := html_screen_to_px(CONE_PAST_CURSOR_HTML)
-	var half_w := html_screen_to_px(CONE_HALF_WIDTH_HTML)
+	var pixel := px_per_screen_px if px_per_screen_px > 0.0 else html_screen_to_px(1.0)
+	var cursor_r := CURSOR_RADIUS_HTML * pixel
+	var hint_r := OUT_OF_RANGE_HINT_HTML * pixel
+	var min_proj := CONE_MIN_PROJ_HTML * pixel
+	var past := CONE_PAST_CURSOR_HTML * pixel
+	var half_w := CONE_HALF_WIDTH_HTML * pixel
 	var best: OrbitPlatform = null
 	var best_score := INF
 	var out_of_range := false

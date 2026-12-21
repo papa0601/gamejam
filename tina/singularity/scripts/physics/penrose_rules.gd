@@ -4,7 +4,7 @@ extends RefCounted
 ## 펜로즈 부스터 순수 규칙(GDD §9-3). 원본: papa0601/godot/scripts/penrose/rules.gd, booster.gd, tuning.gd (Godot 4.8판).
 ## papa px → 런타임 px 환산. g는 WorldScale.px_data의 px 중력이어야 한다.
 ##   반경 척도 s = (R_ERGO - R_EH) / PenroseTuning.ergo_width   (4.8판은 블랙홀 표면 기준 ERGO_WIDTH 140)
-##     GDD 데이터면 540/140 ≈ 3.857, px 런타임(k=0.625)이면 337.5/140 ≈ 2.41 = 3.857k
+##     GDD 데이터면 540/140 ≈ 3.857, px 런타임(k=0.3125)이면 168.75/140 ≈ 1.205 = 3.857k
 ##   길이·반경·속도 값 x = x_papa * s. 블랙홀 표면(hole) = R_EH, 에르고 판정 반경 = R_ERGO(GDD 값 그대로).
 ##   정점 목표 weak/full_reach는 4.8판처럼 "표면에서의 높이"다: reach = hole + lerp(weak, full, lift).
 ##   캐릭터 척도(dot_gap, hover, pickup): x = x_papa * character_scale(25/33).
@@ -35,6 +35,7 @@ var hit_stop_strong := 0.12
 var hit_stop_power := 0.35
 var hover := 21.0
 var pickup_distance := 24.0
+var carry_side := 30.0 * 25.0 / 33.0
 var debris_radius := 8.0
 var debris_fall_accel := 19285.0
 var debris_fall_start := 1157.0
@@ -73,8 +74,9 @@ static func from_data(t: PenroseTuning, g: GravityConfig) -> PenroseRules:
 	rules.hit_stop_weak = t.hit_stop_weak
 	rules.hit_stop_strong = t.hit_stop_strong
 	rules.hit_stop_power = t.hit_stop_power
-	rules.hover = roundf(t.hover * c)
-	rules.pickup_distance = roundf(t.pickup_distance * c)
+	rules.hover = t.hover * c
+	rules.pickup_distance = t.pickup_distance * c
+	rules.carry_side = t.carry_side * c
 	rules.debris_radius = WorldScale.DEBRIS_RADIUS_PX
 	rules.debris_fall_accel = t.debris_fall_accel * s
 	rules.debris_fall_start = t.debris_fall_start * s

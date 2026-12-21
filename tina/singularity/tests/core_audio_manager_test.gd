@@ -21,11 +21,23 @@ func run() -> void:
 	check(AudioServer.get_bus_effect(bgm, 2) is AudioEffectAmplify and AudioServer.get_bus_effect(bgm, 3) is AudioEffectReverb, "덕킹 Amplify → Reverb")
 	check_eq((AudioServer.get_bus_effect(gun, 0) as AudioEffectFilter).cutoff_hz, 500.0, "Gravgun HPF 500")
 	check_eq((AudioServer.get_bus_effect(gun, 1) as AudioEffectFilter).cutoff_hz, 3000.0, "Gravgun LPF 3000")
-	check_eq(AudioServer.get_bus_volume_db(bgm), GameData.data.audio.bgm_headroom_db, "BGM 헤드룸")
+	var options := SaveService.options.duplicate()
+	var auto_save := SaveService.auto_save
+	SaveService.auto_save = false
+	SaveService.options = SaveService.DEFAULT_OPTIONS.duplicate()
+	am.ensure_buses()
+	check(is_equal_approx(db_to_linear(AudioServer.get_bus_volume_db(bgm)), 0.3), "기본 BGM 선형 게인 0.3")
+	check(is_equal_approx(db_to_linear(AudioServer.get_bus_volume_db(gun)), 0.8), "기본 SFX 선형 게인 0.8")
+	SaveService.set_option("music_volume", 0.42)
+	check(is_equal_approx(db_to_linear(AudioServer.get_bus_volume_db(bgm)), 0.42), "저장 옵션의 사용자 BGM 게인 적용")
+	SaveService.options = options
+	SaveService.auto_save = auto_save
+	am.ensure_buses()
 	var has_file := ResourceLoader.exists(GameData.data.audio.bgm_path)
 	check_eq(am.bgm_available, has_file, "BGM 파일 유무 반영")
 	if has_file:
 		check(am.is_bgm_playing(), "BGM 재생 중")
+		check_eq(am.bgm_players[0].bus, &"BGM", "재생 BGM은 필터 버스로 출력")
 		check(am.bgm_stream.get_length() > GameData.data.audio.bgm_crossfade_seconds * 2.0, "곡 길이 > 크로스페이드 2배(심리스 루프 조건)")
 
 	# BGM 파일이 없을 때: 경고만, 무음으로 계속
@@ -53,6 +65,19 @@ func run() -> void:
 	probe._recompute_target(0.0)
 	check(absf(probe.target.lpf - 6200.0) < 1.0, "극한 LPF 6200")
 	probe.dsp_extreme = false
+	# 실제 이벤트와 버스 효과를 통해 고도에 따른 보간 결과를 확인한다.
+	root.get_node("EventBus").altitude_changed.emit(g.r_ergo, 0.0)
+	probe._recompute_target(0.0)
+	probe.step_dsp(10.0)
+	var hpf := AudioServer.get_bus_effect(bgm, 0) as AudioEffectHighPassFilter
+	var lpf := AudioServer.get_bus_effect(bgm, 1) as AudioEffectLowPassFilter
+	check(AudioServer.is_bus_effect_enabled(bgm, 0) and AudioServer.is_bus_effect_enabled(bgm, 1), "실제 BGM 필터 활성")
+	check(absf(hpf.cutoff_hz - 20.0) < 1.0 and absf(lpf.cutoff_hz - 22000.0) < 1.0, "저고도 실제 BGM 필터")
+	root.get_node("EventBus").altitude_changed.emit(g.r_target, 0.0)
+	probe._recompute_target(0.0)
+	probe.step_dsp(10.0)
+	check(absf(hpf.cutoff_hz - 420.0) < 1.0 and absf(lpf.cutoff_hz - 9000.0) < 1.0, "목표 고도 실제 BGM 필터")
+	check(is_equal_approx(db_to_linear(AudioServer.get_bus_volume_db(gun)), float(SaveService.options.sfx_volume)), "고도 변경 후 SFX 게인 유지")
 	probe.player_theta = deg_to_rad(-60.0)
 	probe._recompute_target(0.0)
 	check(absf(probe.target.lpf - 3200.0) < 1.0 and probe.target.wet >= 0.34 - 0.001, "L5 min(LPF) 3200·max(wet)")

@@ -35,6 +35,7 @@ func run() -> void:
 	check_eq(String(flow.step_name()), "wake", "첫 단계 wake")
 	check(not player.auto_input, "기상 중 입력 잠금")
 	check(not gun.auto_input, "아이템 줍기 전 중력총 꺼짐")
+	check(not gun.equipped, "아이템 줍기 전 장착 스프라이트 숨김")
 	var hold: OrbitPlatform = flow.roles.get("hold_jump")
 	var theta0 := hold.orbit_theta
 	var r0 := hold.orbit_r
@@ -49,6 +50,7 @@ func run() -> void:
 	flow.catch_item()
 	check_eq(String(flow.step_name()), "gun", "아이템 잡으면 gun 단계")
 	check(gun.auto_input, "중력총 켜짐")
+	check(gun.equipped, "아이템 잡으면 총 장착")
 	await tree.process_frame
 	var target: OrbitPlatform = flow.roles.get("gun_target")
 	events.beam_started.emit(target, &"attract", true)

@@ -211,6 +211,7 @@ func catch_item() -> void:
 		return
 	item_caught = true
 	item.visible = false
+	EventBus.item_picked.emit(&"gravity_gun")
 	_set_gun_enabled(true)
 	if step < Step.GUN:
 		_enter(Step.GUN)
@@ -356,6 +357,8 @@ func _set_gun_enabled(on: bool) -> void:
 		gun.auto_input = on
 	if "show_reticle" in gun:
 		gun.show_reticle = on
+	if "equipped" in gun:
+		gun.equipped = on
 
 func _player_r() -> float:
 	return float(player.get(&"r")) if "r" in player else player.global_position.length() / WorldScale.px_per_unit

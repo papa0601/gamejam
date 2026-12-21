@@ -6,8 +6,8 @@ func run() -> void:
 	var data := GameDataLoader.load_from("res://data")
 	check(data.is_valid(), "데이터 검사 오류 없음: %s" % [data.errors])
 	var g := data.gravity
-	check_eq(g.r_event_horizon, 540.0, "R_EH")
-	check_eq(g.r_ergo, 1080.0, "R_ERGO")
+	check_eq(g.r_event_horizon, 1012.8, "R_EH")
+	check_eq(g.r_ergo, 1552.8, "R_ERGO")
 	# R_TARGET 값은 physics 소유(GDD §9-1 상향). 여기서는 구조만 본다: 상층부 위, R_MAX 아래, 엔딩 중심 = R_TARGET
 	check(g.r_target > g.r_middle_band_end and g.r_target < g.r_max, "R_TARGET이 중층부 끝과 R_MAX 사이(%s)" % g.r_target)
 	check_eq(g.r_target, 10000.0, "R_TARGET 10000 (GDD §9-1 개정)")
@@ -23,8 +23,8 @@ func run() -> void:
 	check_eq(data.audio.beam_duck_db, -3.2, "빔 덕킹 −3.2 dB")
 	check_eq(data.audio.bgm_crossfade_seconds, 1.8, "BGM 크로스페이드 1.8s")
 	check(data.tutorial_course.size() >= 4, "튜토리얼 코스 행")
-	check_eq(g.r_lower_band_end, 1350.0, "하층부 끝")
-	check_eq(g.r_middle_band_end, 2250.0, "중층부 끝")
+	check_eq(g.r_lower_band_end, 1822.8, "하층부 끝")
+	check_eq(g.r_middle_band_end, 2722.8, "중층부 끝")
 	check_eq(data.jump.min_jump_efficiency, 0.68, "점프 하한 68%")
 	check_eq(data.jump.elastic_window, 0.25, "탄성 0.25s")
 	check_eq(data.beam.sticky_lock_time, 0.14, "락온 유예 0.14s")

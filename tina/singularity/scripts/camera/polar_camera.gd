@@ -1,34 +1,17 @@
 class_name PolarCamera
 extends Camera2D
 
-## 회전 극좌표 카메라 + 길이 수축 + Z 전술 줌 + 속도 줌. 담당: hl-physics-engineer(카메라).
-## 붙일 곳(hl-godot-architect 요청): scenes/main.tscn의 %Camera 스크립트. 붙으면 bootstrap 임시 추적은 꺼진다.
-## 두 층으로 나눈다(hl-spaghetti-shader 계약):
-##   1) 목표 시야(연속, 참고용): world_height_target = 길이수축(r) × 전술 배율 × 속도 배율 (camera_config.tres)
-##      target_view_scale = 480×270 기준 높이 / world_height_target. 신호 target_view_changed로만 알린다.
-##   2) 적용(양자화): ZoomSteps.requested_step → 정수 배율 사다리 단계(1080p: 270/360/540(기본)/1080(Z 전술) 높이) + layout(창 물리 해상도).
-##      Camera2D.zoom은 항상 1x로 고정. 실제 버퍼 전환은 architect의 WorldDisplay(%World)가 한다.
-##      EventBus.view_height_changed(실제 버퍼 높이, 1080p 270/360/540/1080)는 WorldDisplay가 있으면 bootstrap이 보내고,
-##      없을 때만(하네스 등) 이 카메라가 layout 결과로 보낸다(발신자 중복 방지).
-##      속도 줌(단계 임계값 앞당김)은 effective_zoom_radius()로 노출. WorldDisplay가 이 값을 쓰면 반영된다(architect 요청).
-## 단위(WorldScale): 위치·속도·시야 높이는 px. altitude_changed의 r과 effective_zoom_radius()는 GDD 고도 단위
-##   (render pixel_world_view.requested_size의 1290/1410이 GDD 반경이라 그대로 넘긴다).
-## 각도: +r가 항상 화면 위. cam_theta를 angular_damping으로 감쇠 추적. 플레이어는 화면 위에서 player_anchor_y 지점.
-
+## 회전 극좌표와 자동 수축. Camera2D는 1배로 유지하고 ZoomSteps가 정수 월드 버퍼를 선택한다.
 signal buffer_size_requested(requested_size: Vector2i, world_size: Vector2i)
-signal target_view_changed(world_height_target: float, target_view_scale: float)
 
 var data: GameDataSet
 var cfg: CameraConfig
 var steps: ZoomSteps
 var player: Node2D
 var cam_theta := 0.0
-var tactical := false
-var world_height_target := 270.0 ## 연속 목표 시야(월드 단위)
-var target_view_scale := 1.0
+var dive_framing := 0.0 ## 렌더 전용, DiveFx가 raw 시간으로 보간한다
 var requested_size := ZoomSteps.BASE_BUFFER
 var world_size := ZoomSteps.BASE_BUFFER ## layout 결과: 실제 보이는 월드 영역
-var _last_target := -1.0
 var _last_requested := Vector2i.ZERO
 var _last_world := Vector2i.ZERO
 var _shake_strength := 0.0
@@ -93,29 +76,6 @@ func _on_shake_requested(strength: float, duration: float) -> void:
 	_shake_strength = maxf(_shake_strength, strength)
 	_shake_left = maxf(_shake_left, duration)
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"tactical_zoom"):
-		set_tactical(not tactical)
-		get_viewport().set_input_as_handled()
-
-func set_tactical(on: bool) -> void:
-	if tactical == on:
-		return
-	tactical = on
-	EventBus.tactical_zoom_changed.emit(tactical)
-
-## 길이 수축: 낮을수록 좁다. r은 g와 같은 단위(런타임은 px g + px r).
-## R_EH → view_height_at_event_horizon, R_TARGET → view_height_at_target
-static func contracted_height(c: CameraConfig, g: GravityConfig, r: float) -> float:
-	var t := clampf((r - g.r_event_horizon) / (g.r_target - g.r_event_horizon), 0.0, 1.0)
-	return lerpf(c.view_height_at_event_horizon, c.view_height_at_target, pow(t, c.contraction_curve))
-
-static func speed_factor(speed: float) -> float:
-	return 1.0 + clampf(speed / PhysicsDefaults.SPEED_ZOOM_REFERENCE, 0.0, PhysicsDefaults.SPEED_ZOOM_MAX)
-
-static func target_world_height(c: CameraConfig, g: GravityConfig, r: float, is_tactical: bool, speed: float) -> float:
-	return contracted_height(c, g, r) * (c.tactical_view_multiplier if is_tactical else 1.0) * speed_factor(speed)
-
 func _process(delta: float) -> void:
 	if player == null or not is_instance_valid(player):
 		_find_player()
@@ -124,15 +84,8 @@ func _process(delta: float) -> void:
 	var speed := 0.0
 	if "velocity" in player:
 		speed = (player.velocity as Vector2).length()
-	# 1) 연속 목표 시야(참고값)
-	world_height_target = target_world_height(cfg, data.gravity, WorldScale.to_px(_r), tactical, speed)
-	target_view_scale = float(ZoomSteps.BASE_BUFFER.y) / world_height_target
-	if absf(world_height_target - _last_target) >= 0.5:
-		_last_target = world_height_target
-		target_view_changed.emit(world_height_target, target_view_scale)
-	# 2) 정수 단계(버퍼 크기). zoom은 1x 고정
 	var output := _physical_output()
-	requested_size = steps.requested_step(cfg, _r, speed, tactical, output)
+	requested_size = steps.requested_step(cfg, _r, speed, output)
 	world_size = ZoomSteps.layout(requested_size, output).world_size
 	var height_changed := world_size.y != _last_world.y
 	if requested_size != _last_requested or world_size != _last_world:
@@ -150,7 +103,8 @@ func _process(delta: float) -> void:
 	# 실제 뷰포트 높이를 쓴다(버퍼 전환이 아직 연결 안 됐어도 기준점이 맞게).
 	var visible_h := get_viewport().get_visible_rect().size.y
 	var up := Vector2(sin(cam_theta), -cos(cam_theta))
-	var center := player.global_position + up * (cfg.player_anchor_y - 0.5) * visible_h
+	var anchor := lerpf(cfg.player_anchor_y, 0.42, dive_framing)
+	var center := player.global_position + up * (anchor - 0.5) * visible_h
 	# 흔들림(정수 논리 px)
 	var shake := Vector2.ZERO
 	if _shake_left > 0.0:

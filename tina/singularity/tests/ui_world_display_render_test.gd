@@ -22,13 +22,12 @@ func run() -> void:
 	# 커서 원형 게이지는 HUD 논리 px 오버레이(루트 뷰포트)라 버퍼→창 비교에서 뺀다.
 	for gun in tree.get_nodes_in_group(&"hl_gravity_gun"):
 		gun.show_reticle = false
-	var cases := [[1200.0, false], [1200.0, true], [1500.0, true]]
-	for c in cases:
-		display.set_tactical(c[1])
-		display.on_altitude_changed(c[0], 0.0)
+	main.get_node("%Player").set_physics_process(false)
+	for r in [1100.0, 1650.0, 2600.0]:
+		display.on_altitude_changed(r, 0.0)
 		for i in 3:
 			await RenderingServer.frame_post_draw
-		var label := "r=%d tactical=%s 창 %s 출력 %s" % [c[0], c[1], root.size, display.physical_output_size()]
+		var label := "r=%d 창 %s 출력 %s" % [r, root.size, display.physical_output_size()]
 		var screen := root.get_texture().get_image()
 		var buffer := viewport.get_texture().get_image()
 		screen.convert(Image.FORMAT_RGBA8)
@@ -38,7 +37,7 @@ func run() -> void:
 		check_eq(buffer.get_size(), display.world_size, "%s 버퍼 이미지 크기" % label)
 		print("      %s → 버퍼 %s k=%d 사다리 %s" % [label, display.world_size, s, display.ladder()])
 		check(display.requested in display.ladder(), "%s 요청 = 사다리 단계" % label)
-		check_eq(display.world_size, display.physical_output_size() / s, "%s 버퍼 = 출력/k (k=%d)" % [label, s])
+		check_eq(rect.size, display.world_size * s, "%s px 버퍼를 정수 배율 k=%d로 표시" % [label, s])
 		check_eq(screen.get_size(), display.physical_output_size(), "%s 출력 = 루트 렌더 타깃" % label)
 		check(Rect2i(Vector2i.ZERO, screen.get_size()).encloses(rect), "%s 표시 사각형이 창 안" % label)
 		check_eq(hud.get_screen_transform(), hud_before, "%s HUD 화면 변환 불변" % label)

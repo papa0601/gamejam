@@ -26,20 +26,8 @@ func requires_gpu() -> bool:
 	return true
 
 func run() -> void:
-	var policy := ViewPolicy.new()
-	check_eq(policy.requested_size(1349, false), SPANS[0], "lower tier")
-	check_eq(policy.requested_size(1409, true), SPANS[1], "near tactical")
-	check_eq(policy.requested_size(1410, false), SPANS[1], "far crossing")
-	check_eq(policy.requested_size(1291, true), SPANS[2], "far tactical")
-	check_eq(policy.requested_size(1290, false), SPANS[0], "near crossing")
-	policy.configure_zoom_thresholds(843.75, 37.5)
-	check_eq(policy.requested_size(844.0, false), SPANS[1], "configured far boundary in runtime pixels")
-	check_eq(policy.requested_size(806.26, false), SPANS[1], "configured near crossing has hysteresis")
-	check_eq(policy.requested_size(806.25, true), SPANS[1], "configured near crossing with tactical zoom")
-	check_eq(policy.requested_size(881.24, false), SPANS[0], "configured far crossing has hysteresis")
-	check_eq(policy.requested_size(881.25, false), SPANS[1], "configured far crossing in runtime pixels")
-	check_eq(ViewPolicy.layout(SPANS[2], Vector2i(800, 450)).world_size, Vector2i(800, 450), "small output crops tactical span")
-	check_eq(ViewPolicy.layout(SPANS[1], Vector2i(2560, 1440)).rect, Rect2i(80, 45, 2400, 1350), "fractional scale letterboxes")
+	check_eq(ViewPolicy.layout(SPANS[2], Vector2i(800, 450)).world_size, Vector2i(800, 450), "small output crops oversized span")
+
 	var output := SubViewport.new()
 	output.size = Vector2i(960, 540)
 	output.disable_3d = true
@@ -177,6 +165,7 @@ func _check_starting_clearance() -> void:
 	check(player != null and field != null, "real startup initializes player and platform field")
 	if player == null or field == null:
 		main.queue_free()
+		await main.tree_exited
 		await tree.process_frame
 		return
 	player.set_physics_process(false)
@@ -189,11 +178,29 @@ func _check_starting_clearance() -> void:
 	if shelter != null:
 		clearance = shelter.shelter_clearance
 	var allowed := player.visible_height() <= clearance
+	check_eq(Vector2(player.data.jump.player_base_width, player.data.jump.player_base_height), Vector2(16, 25), "physics uses native player dimensions")
+	check_eq(player.position.length(), WorldScale.to_px(player.r), "startup position uses the configured world scale")
 	check_eq(visual._height, player.visible_height(), "startup visible height agrees with physics")
 	check_eq(main.can_enter_shelter, allowed, "bootstrap startup clearance agrees with physics")
 	check(not allowed, "start height exceeds current shelter clearance")
+	var outline_pixels := await _capture_clearance_outline(world, player, visual, Colors.CORAL, "render_main_start_clearance.png")
+	check(outline_pixels > 0, "startup outline is coral")
+	print("render start: r=", player.r, " base=", Vector2(player.data.jump.player_base_width, player.data.jump.player_base_height),
+		" world_scale=", WorldScale.px_per_unit, " stretch=", player.stretch, " height=", player.visible_height(),
+		" clearance=", clearance, " allowed=", allowed, " outline_pixels=", outline_pixels)
+	player.body_height = clearance
+	player._update_shelter_clearance()
+	check(main.can_enter_shelter, "physics permits entry at the exact clearance")
+	await _draw_frame()
+	outline_pixels = await _capture_clearance_outline(world, player, visual, Colors.CYAN, "render_main_cyan_clearance.png")
+	check(outline_pixels > 0, "outline turns cyan at the clearance boundary")
+	main.queue_free()
+	await main.tree_exited
+	await tree.process_frame
+
+func _capture_clearance_outline(world: SubViewport, player: PlayerBody, visual: Node2D, color: Color, capture: String) -> int:
 	var image := world.get_texture().get_image()
-	image.save_png(output_path("render_main_start_clearance.png"))
+	image.save_png(output_path(capture))
 	visual.hide()
 	await _draw_frame()
 	var without := world.get_texture().get_image()
@@ -202,14 +209,10 @@ func _check_starting_clearance() -> void:
 	var outline_pixels := 0
 	for y in range(roi.position.y, roi.end.y):
 		for x in range(roi.position.x, roi.end.x):
-			if _rgb_near(image.get_pixel(x, y), Colors.clearance_color(allowed)) and not _rgb_near(image.get_pixel(x, y), without.get_pixel(x, y)):
+			if _rgb_near(image.get_pixel(x, y), color) and not _rgb_near(image.get_pixel(x, y), without.get_pixel(x, y)):
 				outline_pixels += 1
-	check(outline_pixels > 0, "physics-selected outline appears on the real startup frame")
-	print("render start: r=", player.r, " base=", Vector2(player.data.jump.player_base_width, player.data.jump.player_base_height),
-		" world_scale=", WorldScale.px_per_unit, " stretch=", player.stretch, " height=", player.visible_height(),
-		" clearance=", clearance, " allowed=", allowed, " outline_pixels=", outline_pixels)
-	main.queue_free()
-	await tree.process_frame
+	visual.show()
+	return outline_pixels
 
 func _check_world_rendering() -> void:
 	var output := SubViewport.new()

@@ -6,13 +6,13 @@ extends Resource
 ## 월드 스케일(horizon-lead 결정 2026-12-19): 1 월드 단위 = world_px_per_unit 논리 px. physics가 로드 때 환산한다.
 
 @export_group("월드 스케일")
-@export var world_px_per_unit := 0.3125 ## GDD 월드 단위 → 논리 px (예: R_EH 540 → 168.75 px). 2026-12-19 시야 2배: 0.625 → 0.3125
+@export var world_px_per_unit := 0.3125 ## GDD 월드 단위 → 논리 px
 
 @export_group("반경 경계")
 @export var r_event_horizon := 540.0 ## R_EH, 즉사 경계
 @export var r_ergo := 1080.0 ## R_ERGO, 이 안이 작용권(펜로즈 효율 극대)
 @export var r_start := 1150.0 ## 시작 반경 (HTML R_START)
-@export var r_lower_band_end := 1350.0 ## 하층부 540~1350
+@export var r_lower_band_end := 1350.0 ## 하층부 상한
 @export var r_middle_band_end := 2250.0 ## 중층부 1350~2250
 @export var r_target := 2920.0 ## R_TARGET, 라그랑주 목표 궤도
 @export var r_max := 3380.0 ## 월드 바깥 경계 (HTML R_MAX)
@@ -50,7 +50,7 @@ func band_for_radius(r: float) -> StringName:
 func validate() -> PackedStringArray:
 	var errors := PackedStringArray()
 	if not (r_event_horizon > 0.0 and r_event_horizon < r_ergo and r_ergo < r_lower_band_end and r_lower_band_end < r_middle_band_end and r_middle_band_end < r_target and r_target < r_max):
-		errors.append("gravity_config: 반경 경계 순서가 R_EH < R_ERGO < 1350 < 2250 < R_TARGET < R_MAX 가 아닙니다")
+		errors.append("gravity_config: 반경 경계 순서가 R_EH < R_ERGO < lower < middle < R_TARGET < R_MAX 가 아닙니다")
 	if not (r_start > r_event_horizon and r_start < r_target):
 		errors.append("gravity_config: r_start가 R_EH와 R_TARGET 사이가 아닙니다")
 	if not (0.0 <= barren_theta_min_deg and barren_theta_min_deg < barren_theta_max_deg and barren_theta_max_deg <= 180.0):

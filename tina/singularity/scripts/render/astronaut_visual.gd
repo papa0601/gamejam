@@ -5,6 +5,10 @@ const Colors := preload("res://scripts/render/shelter_colors.gd")
 const Trajectory := preload("res://scripts/render/penrose_trajectory_visual.gd")
 const WARP := preload("res://shaders/astronaut_warp.gdshader")
 const COPY := preload("res://shaders/astronaut_source.gdshader")
+const GUN_IDLE := preload("res://assets/imported/papa0601/gravity_body.png")
+const GUN_ACTIVE := preload("res://assets/imported/papa0601/gravity_body_active.png")
+const GUN_GRIP := Vector2(4, 13)
+const GUN_MUZZLE := Vector2(25, 8)
 const BUFFER := Vector2i(64, 128)
 const FOOT := Vector2i(32, 128)
 const CHARGE := &"idle_charge"
@@ -18,6 +22,7 @@ var _art := Layers.new()
 var _source := Sprite2D.new()
 var _buffer := SubViewport.new()
 var _output := Sprite2D.new()
+var _gun := Sprite2D.new()
 var _material := ShaderMaterial.new()
 var _last_frame: Texture2D
 var _last_mask: Texture2D
@@ -60,10 +65,17 @@ func _ready() -> void:
 	_output.material = _material
 	_output.hide()
 	add_child(_output)
+	_gun.name = "MountedGun"
+	_gun.texture = GUN_IDLE
+	_gun.centered = false
+	_gun.hide()
+	add_child(_gun)
 	add_child(_trajectory)
 	set_clearance(true)
 	set_dimensions(16.0, 25.0, 1.0, 0.0)
-	EventBus.penrose_leap_fired.connect(_on_penrose_leap)
+	# The afterimage needs GPU readback from the viewport texture.
+	if DisplayServer.get_name() != "headless":
+		EventBus.penrose_leap_fired.connect(_on_penrose_leap)
 
 func _exit_tree() -> void:
 	if EventBus.penrose_leap_fired.is_connected(_on_penrose_leap):
@@ -210,6 +222,26 @@ func set_dimensions(width: float, height: float, stretch: float, bend: float, co
 
 func set_clearance(can_enter: bool) -> void:
 	_material.set_shader_parameter("outline_color", Colors.clearance_color(can_enter))
+
+## The grip follows the same feet-relative width, height and bend as the suit.
+func aim_gun(target: Vector2, equipped: bool, firing: bool) -> Vector2:
+	_gun.visible = equipped and _output.visible
+	_gun.texture = GUN_ACTIVE if firing else GUN_IDLE
+	var local_aim := to_local(target)
+	var hand_row := 0.46
+	var side := -1.0 if local_aim.x < 0.0 else 1.0
+	_gun.position = Vector2(roundf(_bend * hand_row * hand_row + side * _width * 0.25), -roundf(_height * hand_row))
+	var direction := local_aim - _gun.position
+	var angle := direction.angle()
+	_gun.flip_v = cos(angle) < 0.0
+	var grip := GUN_GRIP
+	var muzzle := GUN_MUZZLE
+	if _gun.flip_v:
+		grip.y = GUN_IDLE.get_height() - grip.y
+		muzzle.y = GUN_IDLE.get_height() - muzzle.y
+	_gun.offset = -grip
+	_gun.rotation = angle - asin(clampf((muzzle.y - grip.y) / maxf(direction.length(), 1.0), -1.0, 1.0))
+	return _gun.to_global(muzzle - grip).round()
 
 func _update_face() -> void:
 	if _layers.is_empty():

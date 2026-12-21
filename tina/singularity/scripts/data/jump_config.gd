@@ -9,7 +9,7 @@ extends Resource
 @export var elastic_efficiency_min := 0.90 ## 보정 2: 탄성 반환 추진력 하한
 @export var elastic_efficiency_max := 1.00 ## 보정 2: 탄성 반환 추진력 상한
 @export var fusion_min_relative_speed := 30.0 ## 보정 4: 경량 2개 합성 최소 상대 속도 (HTML: 겹침 + |Δv| > 30)
-@export var base_jump_speed := 530.0 ## HTML executeJump vBase 최대값
+@export var base_jump_speed := 572.4 ## 일반 완충 점프의 최대 속도(GDD 단위/초)
 @export var charge_full_time := 0.5 ## Space를 이만큼 누르면 차징 100% (HTML)
 @export var charge_ratio_min := 0.36 ## 탭 점프 비율 (HTML)
 @export var coyote_time := 0.09 ## (HTML COYOTE_TIME)

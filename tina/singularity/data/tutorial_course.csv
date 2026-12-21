@@ -1,9 +1,9 @@
 step_id,role,type_id,r,theta_deg,debris,prompt
-wake,wake,standard_medium,1180,0,,A D 이동
-step1,step,standard_medium,1240,3,,
-hold,hold_jump,anchor,1260,6,,SPACE 길게 눌러 높이 뛰기
-ledge,step,anchor,1440,9,,
-gun_item,gun_item,,1475,12.5,,
-gun_target,gun_target,standard_light,1440,19,,마우스 홀드: 왼쪽 밀기 / 오른쪽 당기기
-penrose,penrose,standard_medium,1440,24,light,잔해를 들고 떨어지다가 공중에서 SPACE
-finish,finish,anchor,1700,31,,
+wake,wake,standard_medium,1652.8,0,,A D 이동
+step1,step,standard_medium,1718.8,2.38,,
+hold,hold_jump,anchor,1740.8,4.77,,SPACE 길게 눌러 높이 뛰기
+ledge,step,anchor,1938.8,7.36,,
+gun_item,gun_item,,1977.3,10.26,,
+gun_target,gun_target,standard_light,1938.8,15.52,,마우스 홀드: 왼쪽 밀기 / 오른쪽 당기기
+penrose,penrose,standard_medium,1938.8,19.61,light,잔해에 접근해 줍기 / 낙하 중 SPACE
+finish,finish,anchor,2224.8,26.05,,

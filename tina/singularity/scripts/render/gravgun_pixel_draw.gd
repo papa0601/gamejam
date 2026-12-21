@@ -1,14 +1,13 @@
 extends RefCounted
 
-const CYAN := Color("#22d3ee")
-const CORAL := Color("#fb7185")
-const AMBER := Color("#fbbf24")
+const CYAN := GravgunGaugeSpec.GROUND
+const CORAL := GravgunGaugeSpec.UNAVAILABLE
+const BLUE := GravgunGaugeSpec.AIR_BEAM
 const SKY := Color("#38bdf8")
 const YELLOW := Color("#fde047")
-const RING_BG := Color(0.58, 0.64, 0.72, 0.35)
-const OUTLINE := Color(0.03, 0.04, 0.09, 0.85)
+const OUTLINE := GravgunGaugeSpec.OUTLINE
 const NEIGHBORS := [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
-const ENERGY_RADIUS := 9 ## 사거리 밖 표시 높이 기준
+const RANGE_HINT_Y := -10 ## 사거리 밖 표시 높이
 
 static var _rings := {}
 
@@ -20,19 +19,21 @@ static func draw_reticle(node: Node2D) -> void:
 	var pixels: Dictionary[Vector2i, Color] = {}
 	# 에너지 링은 gravgun_gauge.gd(셰이더, HUD 논리 px)가 그린다.
 	if node.grounded_style:
-		for distance in range(3, 8):
+		for distance in range(2, 7):
 			for side: Vector2i in NEIGHBORS:
 				pixels[side * distance] = CYAN
 	else:
-		var color := AMBER if gun.is_beaming() else CORAL
+		var color := BLUE if gun.is_beaming() else GravgunGaugeSpec.AIR
 		for y in range(-2, 3):
-			var x := 4 + (2 - absi(y)) * 2
+			var x := 3 + roundi((2 - absi(y)) * 1.5)
 			for side in [-1, 1]:
-				pixels[Vector2i(x * side, 2 * y)] = color
-				pixels[Vector2i(x * side, 2 * y + 1)] = color
+				var row := roundi(y * 1.5)
+				pixels[Vector2i(x * side, row)] = color
+				if y < 2:
+					pixels[Vector2i(x * side, row + 1)] = color
 	if gun.out_of_range_hint and not is_instance_valid(gun.hovered):
 		for x in range(-2, 3):
-			pixels[Vector2i(x, -ENERGY_RADIUS - 3)] = YELLOW
+			pixels[Vector2i(x, RANGE_HINT_Y)] = YELLOW
 	var border: Dictionary[Vector2i, bool] = {}
 	for pixel in pixels:
 		for side: Vector2i in NEIGHBORS:
@@ -57,12 +58,6 @@ static func draw_overlay(node: Node2D) -> void:
 		color = CORAL if gun.mode == gun.Mode.REPEL else CYAN
 	var pixels: Dictionary[Vector2i, Color] = {}
 	var center: Vector2 = gun.world_to_buffer(target.world_position())
-	if latched and (not is_instance_valid(gun.beam_visual) or not gun.beam_visual.visible):
-		var start: Vector2 = gun.world_to_buffer(gun.muzzle_position()).round()
-		var end := center.round()
-		var steps := roundi(maxf(absf(end.x - start.x), absf(end.y - start.y)))
-		for i in range(steps + 1):
-			pixels[Vector2i(start.lerp(end, float(i) / maxi(steps, 1)).round())] = color
 	var ghost: PackedVector2Array = gun.ghost_points()
 	var ghost_color := color if latched else Color(color, 0.45)
 	for i in range(1, ghost.size()):

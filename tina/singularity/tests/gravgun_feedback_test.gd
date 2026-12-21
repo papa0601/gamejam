@@ -72,21 +72,20 @@ func _gauge_palette() -> void:
 	gun.overheated = false
 	gun.energy = gun.settings.energy_max
 	check(not gun.is_player_grounded(), "공중 배치")
-	check_eq(gun.gauge_state().palette, Spec.Palette.AIR_IDLE, "공중 = 산호")
-	check_eq(gun.gauge_state().color, Spec.AIR, "공중 색 #fb7185")
+	check_eq(gun.gauge_state().palette, Spec.Palette.AIR_IDLE, "대상 없는 공중에서도 발사 가능 색")
+	check_eq(gun.gauge_state().color, Color("#38bdf8"), "공중 대기 파랑")
 	gun.energy = gun.settings.energy_max * 0.2
-	var st := gun.gauge_state()
-	check_eq(st.palette, Spec.Palette.WARN, "공중 25% 미만 = 경고")
-	var phases := {}
-	for i in 12:
-		gun.gauge_clock = i / 60.0
-		phases[gun.gauge_state().warn_on] = true
-	check(phases.size() == 2, "경고 깜빡임이 켜짐·꺼짐을 오간다")
+	check_eq(gun.gauge_state().palette, Spec.Palette.AIR_IDLE, "20% 잔량으로 발사 가능하면 파랑")
+	gun.energy = gun.settings.energy_min_to_fire
+	check_eq(gun.gauge_state().palette, Spec.Palette.UNAVAILABLE, "재발사 최소치에서는 발사 불가")
+	gun.energy = 0.0
+	check_eq(gun.gauge_state().palette, Spec.Palette.UNAVAILABLE, "완전 고갈")
+	gun.energy = gun.settings.energy_max
 	gun.overheated = true
-	check_eq(gun.gauge_state().palette, Spec.Palette.OVERHEAT, "과열 우선")
+	check_eq(gun.gauge_state().palette, Spec.Palette.UNAVAILABLE, "과열 우선")
 	gun.overheated = false
-	check_eq(Spec.color_for(Spec.Palette.GROUND_IDLE), Spec.GROUND, "접지 = 시안")
-	check_eq(Spec.color_for(Spec.Palette.AIR_BEAM), Spec.AIR_BEAM, "공중 빔 = 호박")
+	check_eq(Spec.color_for(Spec.Palette.GROUND_IDLE), Spec.GROUND, "접지 시안")
+	check_eq(Spec.color_for(Spec.Palette.AIR_BEAM), Color("#60a5fa"), "공중 빔 파랑")
 
 func _gauge_refill() -> void:
 	_float()

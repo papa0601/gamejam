@@ -5,11 +5,11 @@
 [resource]
 script = ExtResource("1_script")
 world_px_per_unit = 0.3125
-r_event_horizon = 540.0
-r_ergo = 1080.0
-r_start = 1150.0
-r_lower_band_end = 1350.0
-r_middle_band_end = 2250.0
+r_event_horizon = 1012.8
+r_ergo = 1552.8
+r_start = 1622.8
+r_lower_band_end = 1822.8
+r_middle_band_end = 2722.8
 r_target = 10000.0
 r_max = 10460.0
 barren_theta_min_deg = 85.0
@@ -17,3 +17,4 @@ barren_theta_max_deg = 155.0
 eclipse_theta_deg = 100.0
 l3_reveal_theta_deg = 130.0
 base_gravity = 525.0
+gravity_reference_r = 1652.8

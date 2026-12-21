@@ -2,7 +2,7 @@ class_name AudioConfig
 extends Resource
 
 ## 오디오 버스·BGM·DSP 상수 (GDD §9-6). 스키마·값 = godot-architect. 구역·상태별 필터 표는 data/audio_dsp_states.csv.
-## 사운드는 BGM 1곡과 중력총 합성음 2가지뿐이다. 이 Resource는 그 둘의 버스·처리 값만 담는다.
+## 사운드는 BGM 1곡, 중력총 합성음 2가지, 효과음 WAV(AudioManager.SFX_FILES)다.
 ## 시간 값은 모두 실시간(raw_delta) 초. 반경은 GDD 월드 단위.
 
 @export_group("BGM 파일")
@@ -10,10 +10,14 @@ extends Resource
 @export var bgm_path := "res://assets/audio/bgm_keyframe_audio_think.mp3"
 @export var bgm_crossfade_seconds := 1.8 ## 끝나기 이만큼 전에 두 번째 플레이어로 크로스페이드(심리스 루프)
 
+@export_group("효과음 파일")
+## 효과음 WAV 폴더(원본 2026-12-19 Downloads, 이름은 용도별로 정리). 파일이 없으면 그 소리만 무음.
+@export var sfx_dir := "res://assets/audio/"
+@export var sfx_volume_db := -3.0 ## Sfx 버스로 가는 효과음 플레이어 기본 볼륨
+@export var dive_riser_volume_db := -6.0
+
 @export_group("버스 레벨")
 @export var master_ceiling_db := -0.5 ## Master 리미터 천장
-@export var bgm_headroom_db := -10.0 ## BGM 버스 기본 볼륨 (2026-12-19 -6.5 → -10, 중력총 SFX 헤드룸)
-@export var gravgun_bus_db := 3.0 ## 2026-12-19 0 → +3 (마스터 리미터가 상한)
 @export var gravgun_hpf_hz := 500.0 ## 중력총 HUD 대역 버스
 @export var gravgun_lpf_hz := 3000.0
 

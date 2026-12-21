@@ -9,15 +9,15 @@ func run() -> void:
 	var k := WorldScale.px_per_unit
 	check(WorldScale.is_px(data) and not WorldScale.is_px(gdd), "px 묶음 표시")
 	check(WorldScale.px_data(data) == data, "두 번 환산하지 않음")
-	check_eq(gdd.gravity.r_ergo, 1080.0, "데이터 원본은 GDD 그대로")
-	check_eq(data.gravity.r_ergo, 1080.0 * k, "R_ERGO px = 1080k")
+	check_eq(gdd.gravity.r_ergo, 1552.8, "데이터 원본은 GDD 그대로")
+	check_eq(data.gravity.r_ergo, 1552.8 * k, "R_ERGO px = 1552.8k")
 	check_eq(data.jump.player_base_height, 25.0, "플레이어 충돌 키 25px(가시 1:1)")
 	check_eq(data.jump.player_base_width, 16.0, "플레이어 충돌 폭 16px")
-	# 단위 불변: 각속도는 §9-1 공전 배율(1.5)만 곱해지고, 접선 속도·중력은 ×k
+	# 단위 불변: 각속도에는 §9-1 공전 배율이 적용되고, 접선 속도·중력에는 길이 환산 ×k가 적용된다.
 	var orbit_scale := PhysicsTuning.current().orbit_speed_scale
-	check_eq(orbit_scale, 1.5, "§9-1 전체 공전 각속도 1.5배(데이터 초기값)")
-	check(absf(OrbitalPhysics.kepler_omega(data.gravity, 1500.0 * k) - OrbitalPhysics.kepler_omega(gdd.gravity, 1500.0) * orbit_scale) < 1e-6, "케플러 각속도 px = GDD × 1.5")
-	check(absf(OrbitalPhysics.orbit_speed(data.gravity, 1500.0 * k) - OrbitalPhysics.orbit_speed(gdd.gravity, 1500.0) * k * orbit_scale) < 1e-3, "공전 속도 ×k ×1.5")
+	check_eq(orbit_scale, 3.0, "§9-1 전체 공전 각속도 3배(데이터 초기값)")
+	check(absf(OrbitalPhysics.kepler_omega(data.gravity, 1500.0 * k) - OrbitalPhysics.kepler_omega(gdd.gravity, 1500.0) * orbit_scale) < 1e-6, "케플러 각속도 px = GDD × orbit_speed_scale")
+	check(absf(OrbitalPhysics.orbit_speed(data.gravity, 1500.0 * k) - OrbitalPhysics.orbit_speed(gdd.gravity, 1500.0) * k * orbit_scale) < 1e-3, "공전 속도 ×k ×orbit_speed_scale")
 	var ratio_in := OrbitalPhysics.kepler_omega(data.gravity, 700.0 * k) / OrbitalPhysics.kepler_omega(data.gravity, 5000.0 * k)
 	var ratio_gdd := OrbitalPhysics.kepler_omega(gdd.gravity, 700.0) / OrbitalPhysics.kepler_omega(gdd.gravity, 5000.0)
 	check(absf(ratio_in - ratio_gdd) < 1e-4 and ratio_in > 1.0, "케플러 차등(안쪽이 빠름) 비율 유지")
@@ -29,11 +29,11 @@ func run() -> void:
 	var j := data.jump
 
 	# 거리별 중력: 안쪽일수록 강하다(단조 감소), 클램프 범위 안
-	var radii := [g.r_event_horizon, WorldScale.to_px(700.0), g.r_ergo, g.r_start, WorldScale.to_px(1800.0), g.r_middle_band_end, g.r_target, g.r_max]
+	var radii := [g.r_event_horizon, g.r_event_horizon + WorldScale.to_px(160.0), g.r_ergo, g.r_start, g.r_lower_band_end + WorldScale.to_px(450.0), g.r_middle_band_end, g.r_target, g.r_max]
 	for i in range(1, radii.size()):
 		check(OrbitalPhysics.gravity_accel(g, radii[i - 1]) >= OrbitalPhysics.gravity_accel(g, radii[i]), "중력 단조 감소 r=%s→%s" % [radii[i - 1], radii[i]])
 	check(OrbitalPhysics.gravity_accel(g, WorldScale.to_px(600.0)) > OrbitalPhysics.gravity_accel(g, WorldScale.to_px(2900.0)) * 1.5, "중력 감쇠 폭: 하층 > 상층 x1.5")
-	check_eq(OrbitalPhysics.gravity_accel(g, WorldScale.to_px(1180.0)), g.base_gravity, "기준 반경 1180에서 BASE_G")
+	check_eq(OrbitalPhysics.gravity_accel(g, g.gravity_reference_r), g.base_gravity, "데이터 기준 반경에서 BASE_G")
 	check(OrbitalPhysics.gravity_factor(g, WorldScale.to_px(100.0)) <= g.gravity_factor_max, "중력 계수 상한")
 
 	# 케플러 차등 공전: 안쪽일수록 각속도 큼, 전부 순행(+)

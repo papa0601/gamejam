@@ -64,6 +64,7 @@ extends Resource
 @export var shake_ms_min := 120.0
 @export var shake_ms_per_power := 180.0
 ## 캐릭터 척도 값(hover, pickup_distance)은 반경 배율(2.4) 대신 이 배율로 환산한다(physics 보고 "주의"). 기본 1.0.
+@export var carry_side := 30.0 ## papa 캐릭터 기준 접선 오프셋(px)
 @export var character_scale := 1.0
 
 func validate() -> PackedStringArray:

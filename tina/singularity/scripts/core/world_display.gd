@@ -4,8 +4,8 @@ extends CanvasLayer
 ## 월드 표시 계층(scenes/main.tscn의 `World`, CanvasLayer 0). 담당: hl-godot-architect.
 ## 규칙(hl-spaghetti-shader 계약, scripts/render/README.md "줌과 GPU 확인"):
 ##   - 월드 버퍼(%WorldViewport) 크기는 자동 stretch가 아니라 여기서 직접 정한다: 정수 배율 사다리(DEV_RULES §2).
-##     단계 = 정수 출력 배율 k, 버퍼 = 물리 출력 / k. 1080p: 135/180/270/360/540, 1440p: 144/180/288/360/480.
-##     요청 크기 = ZoomSteps.requested_step(camera_config, r, 0, tactical, physical_output_size()).
+##     단계 = 정수 출력 배율 k, 버퍼 = 물리 출력 / k. 최대 논리 높이를 넘으면 가운데 정렬한다.
+##     요청 크기 = ZoomSteps.requested_step(camera_config, r, 0, physical_output_size()).
 ##     r은 bootstrap이 넘기는 유효 반경(카메라 effective_zoom_radius = 고도 + 속도 앞당김, GDD 단위).
 ##     버퍼 단계의 권위는 여기다(카메라 requested_buffer_size()는 같은 계산의 참고값).
 ##     창 크기가 바뀌면(size_changed → relayout) 새 사다리로 다시 계산한다(가장 가까운 단계로 즉시 맞춤).
@@ -30,12 +30,12 @@ const DEFAULT_SIZE := ZoomSteps.BASE_BUFFER ## 카메라 설정이 없을 때만
 
 var steps := ZoomSteps.new() ## 사다리 단계 + 히스테리시스 상태
 var camera_config: CameraConfig ## 사다리 필드는 GDD 고도·논리 px 단위(GameData 원본 그대로)
-var tactical := false
 var radius := -1.0 ## 유효 반경(GDD). 아직 받지 못했으면 음수 → 기준 단계(비율 1)
 var requested := DEFAULT_SIZE
 var world_size := DEFAULT_SIZE
 var output_scale := 1
 var display_rect := Rect2i()
+var _dive_zoom_step := 0
 ## 0이 아니면 창 크기 대신 이 물리 출력 크기로 배치한다(테스트·캡처용).
 var output_override := Vector2i.ZERO
 
@@ -52,10 +52,6 @@ func on_altitude_changed(r: float, _theta: float) -> void:
 	radius = r
 	_update_requested()
 
-func set_tactical(on: bool) -> void:
-	tactical = on
-	_update_requested()
-
 func set_output_override(size: Vector2i) -> void:
 	output_override = size
 	relayout()
@@ -63,12 +59,22 @@ func set_output_override(size: Vector2i) -> void:
 func _update_requested() -> void:
 	relayout()
 
+func set_dive_zoom_step(step: int) -> void:
+	if step != _dive_zoom_step:
+		_dive_zoom_step = step
+		relayout()
+
 ## 이 물리 출력에서의 요청 버퍼(사다리 단계). 고도를 아직 모르면 기준 비율 1이 되는 반경(zoom_contraction_r_far)을 쓴다.
 func _requested_for(output: Vector2i) -> Vector2i:
 	if camera_config == null:
 		return DEFAULT_SIZE
 	var r := radius if radius >= 0.0 else camera_config.zoom_contraction_r_far
-	return steps.requested_step(camera_config, r, 0.0, tactical, output)
+	var normal := steps.requested_step(camera_config, r, 0.0, output)
+	if _dive_zoom_step == 0:
+		return normal
+	var scale_factor: int = ZoomSteps.layout(normal, output).scale
+	scale_factor += _dive_zoom_step * maxi(1, roundi(scale_factor / 4.0))
+	return Vector2i(maxi(1, output.x / scale_factor), maxi(1, output.y / scale_factor))
 
 ## 이 창의 사다리(버퍼 크기, 높이 오름차순). 테스트·디버그용
 func ladder() -> Array[Vector2i]:

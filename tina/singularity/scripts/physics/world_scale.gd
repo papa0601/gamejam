@@ -20,8 +20,8 @@ extends RefCounted
 
 ## 데이터를 못 읽을 때만 쓰는 기본값. 근거: 우주인 25px = 40 GDD, 당시(stage2b) 기본 시야 480×270px = 768×432 GDD.
 ## 점프 정점(최대 266 GDD = 166px)이 가장 좁은 시야 발 위 178px(0.66×270) 안에 들어오는 상한이 k ≈ 0.66. (보고서 stage2b)
-## 2026-12-19 사다리 개정 후 270은 기본이 아니라 가장 좁은 단계(1080p 270/360/540 기본/1080 전술)다.
-## 그래서 이 근거는 "가장 좁은 시야에서도 정점이 보인다"로 그대로 성립한다(기본 540이면 발 위 356px로 여유가 더 크다).
+## 1080p 자동 사다리 최저 단계는 높이 360px이다.
+## 높이 360px에서도 발 위로 약 238px가 보인다.
 ## 2026-12-19 오너 피드백 "시야 2배": 1080p 정수 배율은 1 아래로 못 내리므로(원칙 3) 버퍼 사다리 대신 k를 0.625 → 0.3125로 절반.
 ## 같은 버퍼에 월드(GDD)가 2배 들어온다. 스프라이트·캐릭터 척도 px(플레이어 16×25, 쉘터 H, 발판 그림 폭)는 그대로라
 ## 월드 대비 캐릭터·발판이 2배 커 보인다(우주인 25px = 80 GDD). 점프 정점 266 GDD = 83px.
@@ -170,12 +170,9 @@ static func beam_px(b: BeamSettings, kk: float) -> BeamSettings:
 	o.aim_min_projection = b.aim_min_projection * kk
 	return o
 
-## 길이 수축 참고 시야 높이(GDD 단위로 보이는 월드 높이) ×k → px. 220/420 → 137.5/262.5. 참고 신호 전용(옛 135/270 사다리 기준값, 실제 시야와 무관).
 ## 속도 줌 기준 속도와 단계 앞당김 ×k(px/s, px). shake_decay는 화면 px라 그대로.
 static func camera_px(c: CameraConfig, kk: float) -> CameraConfig:
 	var o: CameraConfig = c.duplicate()
-	o.view_height_at_event_horizon = c.view_height_at_event_horizon * kk
-	o.view_height_at_target = c.view_height_at_target * kk
 	o.speed_zoom_reference = c.speed_zoom_reference * kk
 	o.speed_threshold_shift = c.speed_threshold_shift * kk
 	return o

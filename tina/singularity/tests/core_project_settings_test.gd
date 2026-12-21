@@ -37,7 +37,7 @@ func run() -> void:
 	check_eq(_key_of(&"jump"), KEY_SPACE, "jump = Space (공중 펜로즈 겸용)")
 	check_eq(_mouse_of(&"beam_repel"), MOUSE_BUTTON_LEFT, "beam_repel = LMB")
 	check_eq(_mouse_of(&"beam_attract"), MOUSE_BUTTON_RIGHT, "beam_attract = RMB")
-	check_eq(_key_of(&"tactical_zoom"), KEY_Z, "tactical_zoom = Z")
+	check(not InputMap.has_action(&"tactical_zoom"), "Z 전술 토글 제거")
 	check_eq(_key_of(&"restart"), KEY_R, "restart = R")
 	for removed in [&"mass_drop", &"grapple"]:
 		check(not InputMap.has_action(removed), "%s 액션 없음(슬라이스 결정)" % removed)

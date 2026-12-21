@@ -40,6 +40,19 @@ const ART_FOR_TYPE := {
 	&"anchor": 5, # bridge 80
 }
 
+# new_platforms_only.zip fixed sheet: each opaque landing edge is on row 2.
+const VARIANT_SHEET := preload("res://assets/platform_variants/new_fixed_platforms_sheet.png")
+const VARIANT_COLUMNS := 3
+const VARIANT_WIDTH := [36, 40, 60, 64, 80, 86]
+const VARIANT_DEPTH := [14, 17, 15, 16, 18, 18]
+const VARIANTS_FOR_TYPE := {
+	&"planetesimal": [0, 1], # cargo case, battery stack
+	&"standard_light": [2], # pressure manifold
+	&"satellite": [3], # avionics rack
+	&"standard_medium": [4], # charred heatshield
+	&"anchor": [5], # capsule hull pane
+}
+
 static var _art_texture: Texture2D
 
 var def: PlatformTypeDef
@@ -64,6 +77,8 @@ var crack_timer := 0.0
 var flash := 0.0
 var rider: Node = null
 var art_index := -1
+var variant_index := -1
+var _art_roll := 1.0
 var removed := false
 var ground_beam_pending := false
 var tutorial := false ## 튜토리얼 발판(swallow_tutorial_platforms 대상)
@@ -82,6 +97,9 @@ func setup(type_def: PlatformTypeDef, gravity_config: GravityConfig, r: float, t
 	orbit_r = r
 	orbit_theta = PolarMath.wrap_angle(theta)
 	_rng.seed = seed_value
+	var art_rng := RandomNumberGenerator.new()
+	art_rng.seed = seed_value ^ 0x41B337
+	_art_roll = art_rng.randf()
 	_apply_type(type_def)
 	if gimmick == PlatformTypeDef.Gimmick.SATELLITE:
 		sat_speed = (-1.0 if _rng.randf() > 0.4 else 1.0) * _rng.randf_range(def.satellite_speed_min, def.satellite_speed_max)
@@ -105,7 +123,15 @@ func _apply_type(type_def: PlatformTypeDef) -> void:
 	shelter_clearance = type_def.shelter_clearance
 	roof_thickness = type_def.roof_thickness
 	art_index = ART_FOR_TYPE.get(type_id, -1)
-	if art_index >= 0:
+	var variants: Array = VARIANTS_FOR_TYPE.get(type_id, [])
+	variant_index = -1
+	var chance := PhysicsTuning.current().platform_variant_chance
+	if _art_roll < chance and not variants.is_empty():
+		variant_index = variants[mini(variants.size() - 1, floori(_art_roll / chance * variants.size()))]
+	if variant_index >= 0:
+		surface_width = float(VARIANT_WIDTH[variant_index])
+		thickness = float(VARIANT_DEPTH[variant_index])
+	elif art_index >= 0:
 		var span: Vector2i = ART_SURFACE[art_index]
 		surface_width = float(span.y - span.x)
 		thickness = float(ART_SIZE[art_index].y)
@@ -134,19 +160,14 @@ func _build_children() -> void:
 		collider.shape = shape
 		collider.position = rect.get_center()
 		add_child(collider)
-	if art_index >= 0:
+	if variant_index >= 0:
+		_add_platform_sprite(VARIANT_SHEET, variant_index, VARIANT_COLUMNS, ART_CELL.x * 0.5)
+	elif art_index >= 0:
 		if _art_texture == null and ResourceLoader.exists(ART_SHEET_PATH):
 			_art_texture = load(ART_SHEET_PATH)
 		if _art_texture != null:
-			var sprite := Sprite2D.new()
-			sprite.texture = _art_texture
-			sprite.region_enabled = true
-			sprite.region_rect = Rect2(Vector2((art_index % ART_COLUMNS) * ART_CELL.x, (art_index / ART_COLUMNS) * ART_CELL.y), Vector2(ART_CELL))
-			sprite.centered = false
 			var span: Vector2i = ART_SURFACE[art_index]
-			sprite.offset = Vector2(-(span.x + span.y) / 2, -ART_SURFACE_Y)
-			sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			add_child(sprite)
+			_add_platform_sprite(_art_texture, art_index, ART_COLUMNS, (span.x + span.y) * 0.5)
 	if is_shelter():
 		var art := ShelterAssembly.new()
 		art.name = "ShelterArt"
@@ -155,6 +176,16 @@ func _build_children() -> void:
 		art.clearance = int(shelter_clearance)
 		add_child(art)
 	queue_redraw()
+
+func _add_platform_sprite(texture: Texture2D, index: int, columns: int, center_x: float) -> void:
+	var sprite := Sprite2D.new()
+	sprite.texture = texture
+	sprite.region_enabled = true
+	sprite.region_rect = Rect2(Vector2((index % columns) * ART_CELL.x, (index / columns) * ART_CELL.y), Vector2(ART_CELL))
+	sprite.centered = false
+	sprite.offset = Vector2(-center_x, -ART_SURFACE_Y)
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(sprite)
 
 func solid_sections() -> Array[Rect2]:
 	var left := -floorf(surface_width / 2.0) if is_shelter() else -surface_width * 0.5
@@ -194,7 +225,7 @@ func step_orbit(dt: float) -> void:
 	if swallowing:
 		swallow_speed += swallow_accel * gf * dt
 	_last_radial_speed = vr - (0.0 if held else infall_drift * gf) - swallow_speed
-	orbit_theta = PolarMath.wrap_angle(orbit_theta + tangent / maxf(orbit_r, PhysicsDefaults.PLATFORM_MIN_THETA_R) * dt)
+	orbit_theta = PolarMath.wrap_angle(orbit_theta + tangent / maxf(orbit_r, gravity.r_event_horizon) * dt)
 	orbit_r += _last_radial_speed * dt
 	vr *= pow(PhysicsDefaults.PLATFORM_VR_DAMP, dt)
 	vt *= pow(PhysicsDefaults.PLATFORM_VT_DAMP, dt)
@@ -303,7 +334,7 @@ func arc_offset_of(theta: float) -> float:
 
 func _draw() -> void:
 	# 그림이 없는 종류만 임시 사각형. 정수 좌표만.
-	if art_index >= 0 and _art_texture != null:
+	if variant_index >= 0 or (art_index >= 0 and _art_texture != null):
 		return
 	if is_shelter() and has_node(^"ShelterArt") and (get_node(^"ShelterArt") as ShelterAssembly).is_ready_to_draw():
 		return

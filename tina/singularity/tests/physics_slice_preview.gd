@@ -9,7 +9,7 @@ extends Node
 ##   --shots=1.0@C:/tmp/a.png;2.0@C:/tmp/b.png --quit-after=3.0
 ##   --penrose-demo=1 : 잔해를 든 채 아래가 빈 곳에서 떨어뜨림. --press-jump-at=1.3 : 그 시각에 Space
 ##   --hold=0.6 : Space 누르는 시간(기본 0.05). --crouch-at=1.0 : 그 시각부터 Space 홀드(공중 웅크림)
-##   --tactical=1 : 시작하자마자 Z. --k=0.625 : world_px_per_unit 시험값
+##   --k=0.625 : world_px_per_unit 시험값
 
 const MAIN := preload("res://scenes/main.tscn")
 
@@ -65,8 +65,6 @@ func _ready() -> void:
 		for p in field.platforms:
 			if p.orbit_r < player.position.length() and absf(PolarMath.wrap_angle(p.orbit_theta - player.theta)) < 0.21:
 				p.shatter()
-	if args.get("tactical", "") == "1":
-		main.get_node("%Camera").set_tactical(true)
 	for item in String(args.get("shots", "")).split(";", false):
 		var parts := item.split("@", true, 1)
 		_shots.append([float(parts[0]), parts[1]])
