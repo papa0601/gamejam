@@ -74,11 +74,13 @@ func _init(game_scene: Node, ui_parent: Node) -> void:
 	prompt = KeyPrompt.new(assets, ui_parent, "E")
 	prompt_label = _label(ui_parent, 15, true)
 	prompt_label.size = Vector2(320.0, 24.0)
+	prompt_label.grow_horizontal = Control.GROW_DIRECTION_BOTH # 긴 문구(영어)도 E 키 위 가운데에 남게
 
 	for hub_name in Act2Map.HUBS.keys():
 		var info: Dictionary = Act2Map.HUBS[hub_name]
 		var tag: Label = _label(ui_parent, 14, true)
 		tag.size = Vector2(220.0, 22.0)
+		tag.grow_horizontal = Control.GROW_DIRECTION_BOTH
 		tag.text = String(info["name"])
 		tag.add_theme_color_override("font_color", Easing.hex_color(int(info["color"])))
 		tags[hub_name] = tag
@@ -135,7 +137,7 @@ func hide_all() -> void:
 
 # ---------------------------------------------------------------- 기록창
 func say(title: String, lines: Array) -> void:
-	log_queue.append({"title": title, "text": "\n".join(PackedStringArray(lines))})
+	log_queue.append({"title": title, "text": "\n".join(PackedStringArray(lines.map(func(l: String) -> String: return Lang.t(l))))})
 	if log_left <= 0.0:
 		_next_log()
 
@@ -147,7 +149,7 @@ func _next_log() -> void:
 	log_title.text = String(item["title"])
 	log_text = String(item["text"])
 	log_shown = 0.0
-	log_left = float(log_text.length()) / LOG_TYPE_SPEED + LOG_HOLD
+	log_left = float(log_text.length()) * Lang.letter_pace() / LOG_TYPE_SPEED + LOG_HOLD
 	scene.sound.play_tone("square", 0.05, 1200.0, 1200.0, 0.025)
 
 
@@ -155,7 +157,7 @@ func _draw_log(dt: float) -> void:
 	if log_left <= 0.0 and not log_queue.is_empty():
 		_next_log()
 	log_left = maxf(0.0, log_left - dt)
-	log_shown = minf(float(log_text.length()), log_shown + dt * LOG_TYPE_SPEED)
+	log_shown = minf(float(log_text.length()), log_shown + dt * LOG_TYPE_SPEED / Lang.letter_pace())
 	var a: float = clampf(log_left / 0.4, 0.0, 1.0)
 	var on: bool = a > 0.0
 	log_bg.visible = on
@@ -179,24 +181,24 @@ func draw_status(act2: Act2) -> void:
 		cores_txt += ("■" if got else "□") + String(Act2Map.CORES[id]["name"]).left(1) + " "
 	var relay_txt: String = ""
 	for rid in Act2Map.RELAYS.keys():
-		relay_txt += ("■" if act2.relay_on(String(rid)) else "□") + ("동 " if String(rid) == "east" else "서 ")
+		relay_txt += ("■" if act2.relay_on(String(rid)) else "□") + Lang.t("동 " if String(rid) == "east" else "서 ")
 	var goal: String
 	var goal_col: int = 0xf4f8ff
 	if act2.finale != "":
 		var fin: Dictionary = Act2Map.FINALES[act2.finale]
 		var top: GamePlatform = scene.rings.find_platform(String(fin["top"]))
-		goal = "%s — 꼭대기까지 %dm   ·   블랙홀과의 거리 %dm" % [String(fin["name"]), maxi(0, int((top.radius - scene.player.radius) / 10.0)), maxi(0, int((scene.player.radius - float(scene.hole.size) - Act2Map.SWALLOW_MARGIN) / 10.0))]
+		goal = Lang.f("%s — 꼭대기까지 %dm   ·   블랙홀과의 거리 %dm", [String(fin["name"]), maxi(0, int((top.radius - scene.player.radius) / 10.0)), maxi(0, int((scene.player.radius - float(scene.hole.size) - Act2Map.SWALLOW_MARGIN) / 10.0))])
 		goal_col = int(fin["color"])
 	elif act2.launch_ready():
-		goal = "목표  발사탑 기단(링 반대편)에서 코어 직결   ·   코어 %s  중계소 %s" % [cores_txt, relay_txt]
+		goal = Lang.f("목표  발사탑 기단(링 반대편)에서 코어 직결   ·   코어 %s  중계소 %s", [cores_txt, relay_txt])
 		goal_col = 0x7dffb0
 	elif act2.authority and have >= need:
-		goal = "목표  안정탑 기단(착지 갑판 왼쪽 위)에서 안정장치 재기동   ·   코어 %s" % cores_txt
+		goal = Lang.f("목표  안정탑 기단(착지 갑판 왼쪽 위)에서 안정장치 재기동   ·   코어 %s", [cores_txt])
 		goal_col = 0xffc46b
 	elif act2.authority:
-		goal = "목표  코어 %d/%d %s → 안정탑(착지 갑판 왼쪽 위)" % [have, need, cores_txt]
+		goal = Lang.f("목표  코어 %d/%d %s → 안정탑(착지 갑판 왼쪽 위)", [have, need, cores_txt])
 	else:
-		goal = "목표  코어 %d/%d %s  ·  중계소 회로 %d/%d %s → 발사탑" % [have, need, cores_txt, act2.relay_count, Act2Map.RELAYS_NEEDED, relay_txt]
+		goal = Lang.f("목표  코어 %d/%d %s  ·  중계소 회로 %d/%d %s → 발사탑", [have, need, cores_txt, act2.relay_count, Act2Map.RELAYS_NEEDED, relay_txt])
 	status_labels[0].text = goal
 	status_labels[0].add_theme_color_override("font_color", Easing.hex_color(goal_col))
 	var p_txt: String = "꺼짐"
@@ -208,8 +210,8 @@ func draw_status(act2: Act2) -> void:
 		p_txt = "중력파 발생기 가동 (서쪽 β 길)"
 		p_col = 0x82f6f4
 	if act2.authority:
-		p_txt += "      ◆ 관리자 권한"
-	status_labels[1].text = "전력  " + p_txt
+		p_txt = Lang.f("%s      ◆ 관리자 권한", [p_txt])
+	status_labels[1].text = Lang.f("전력  %s", [p_txt])
 	status_labels[1].add_theme_color_override("font_color", Easing.hex_color(p_col))
 	var next: Variant = act2.next_surge()
 	var c_txt: String
@@ -218,13 +220,13 @@ func draw_status(act2: Act2) -> void:
 		c_txt = "⚠ 블랙홀이 탑을 따라 올라옵니다"
 		c_col = 0xff6a5a
 	elif act2.surge_pending():
-		c_txt ="⚠ %s 진행 중" % String(Act2Map.SURGES[act2.stage]["name"]) if act2.stage < Act2Map.SURGES.size() else "⚠ 붕괴 진행 중"
+		c_txt =Lang.f("⚠ %s 진행 중", [String(Act2Map.SURGES[act2.stage]["name"])]) if act2.stage < Act2Map.SURGES.size() else "⚠ 붕괴 진행 중"
 		c_col = 0xff6a5a
 	elif next == null:
-		c_txt = "붕괴 %d단계 — 더 부풀지 않는다" % act2.stage
+		c_txt = Lang.f("붕괴 %d단계 — 더 부풀지 않는다", [act2.stage])
 	else:
 		var left: float = maxf(0.0, float(next["at"]) - float(next["warn"]) - act2.time)
-		c_txt = "붕괴 %d단계 · 다음 붕괴까지 %s" % [act2.stage, Ending.clock_text(left)]
+		c_txt = Lang.f("붕괴 %d단계 · 다음 붕괴까지 %s", [act2.stage, Ending.clock_text(left)])
 		if left < 20.0:
 			c_col = 0xffb45c
 	status_labels[2].text = c_txt

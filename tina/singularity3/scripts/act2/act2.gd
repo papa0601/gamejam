@@ -389,8 +389,8 @@ func swallow_check(p: GamePlatform) -> void:
 		return
 	swallowed[p.name] = true
 	if Act2Map.HUBS.has(p.name):
-		scene.captions.show_caption({"name": String(Act2Map.HUBS[p.name]["name"]) + " 추락", "line": "지평선으로 떨어졌습니다. 이 길은 더 이상 쓸 수 없습니다", "color": 0xff6a5a})
-		hud.say("붕괴 경보", ["[경보] %s — 지평선으로 추락." % String(Act2Map.HUBS[p.name]["name"])])
+		scene.captions.show_caption({"name": Lang.f("%s 추락", [String(Act2Map.HUBS[p.name]["name"])]), "line": "지평선으로 떨어졌습니다. 이 길은 더 이상 쓸 수 없습니다", "color": 0xff6a5a})
+		hud.say("붕괴 경보", [Lang.f("[경보] %s — 지평선으로 추락.", [String(Act2Map.HUBS[p.name]["name"])])])
 
 
 # ---------------------------------------------------------------- 매 스텝
@@ -467,7 +467,7 @@ func _step_surges(dt: float) -> void:
 		surging = stage
 		hole.surge(float(next["size"]), float(next["warn"]), float(next["swell"]))
 		scene.captions.show_caption({"name": String(next["name"]), "line": String(next["line"]), "color": 0xff6a5a})
-		hud.say("붕괴 경보", ["[경보] %s. %d초 뒤 블랙홀이 팽창합니다." % [String(next["name"]), int(next["warn"])], "[경보] 붉게 깜빡이는 발판에서 벗어나십시오."])
+		hud.say("붕괴 경보", [Lang.f("[경보] %s. %d초 뒤 블랙홀이 팽창합니다.", [String(next["name"]), int(next["warn"])]), "[경보] 붉게 깜빡이는 발판에서 벗어나십시오."])
 
 
 func _step_finale(dt: float, player: Player) -> void:
@@ -533,16 +533,16 @@ func device_text(dev: Dictionary) -> String:
 			return "전력 분배 → 궤도 고리 가동"
 		"core":
 			var id: String = dev["id"]
-			return ("%s (비어 있음)" if bool(cores.get(id, false)) else "%s 분리하기") % String(Act2Map.CORES[id]["name"])
+			return Lang.f("%s (비어 있음)" if bool(cores.get(id, false)) else "%s 분리하기", [String(Act2Map.CORES[id]["name"])])
 		"sling":
 			return "중력 투석기 탑승" if sling_ready() else "중력 투석기 (정지됨)"
 		"relay":
 			var rid: String = dev["id"]
-			return "%s 회로 정상" % String(Act2Map.RELAYS[rid]["name"]) if relay_on(rid) else "코일 재배치 (처음 자리로)"
+			return Lang.f("%s 회로 정상", [String(Act2Map.RELAYS[rid]["name"])]) if relay_on(rid) else "코일 재배치 (처음 자리로)"
 		"launch_base":
 			if finale == "launch":
 				return "발사 시퀀스 진행 중 — 위로!"
-			return "코어 직결 (코어 %d/%d · 중계소 %d/%d)" % [core_count, Act2Map.CORES_NEEDED, relay_count, Act2Map.RELAYS_NEEDED]
+			return Lang.f("코어 직결 (코어 %d/%d · 중계소 %d/%d)", [core_count, Act2Map.CORES_NEEDED, relay_count, Act2Map.RELAYS_NEEDED])
 		"shuttle":
 			return "셔틀 점화" if finale == "launch" else "셔틀 (발사 시퀀스 대기)"
 		"anchor_base":
@@ -550,7 +550,7 @@ func device_text(dev: Dictionary) -> String:
 				return "안정탑 제어반 (관리자 권한 없음)"
 			if finale == "anchor":
 				return "재기동 진행 중 — 위로!"
-			return "안정장치 재기동 (코어 %d/%d)" % [core_count, Act2Map.CORES_NEEDED]
+			return Lang.f("안정장치 재기동 (코어 %d/%d)", [core_count, Act2Map.CORES_NEEDED])
 		"anchor":
 			return "닻 내리기" if finale == "anchor" else "천정 제어반 (잠김)"
 		"blackbox":
@@ -648,12 +648,12 @@ func _use(dev: Dictionary) -> void:
 				var lb: Dictionary = Act2Map.LOGS["launch_base"]
 				var missing: Array = []
 				if core_count < Act2Map.CORES_NEEDED:
-					missing.append("코어 %d/%d" % [core_count, Act2Map.CORES_NEEDED])
+					missing.append(Lang.f("코어 %d/%d", [core_count, Act2Map.CORES_NEEDED]))
 				for rid in Act2Map.RELAYS.keys():
 					if not relay_on(String(rid)):
-						missing.append(String(Act2Map.RELAYS[rid]["name"]) + " 회로")
-				_deny(String(lb["title"]), lb["lines"] + ["[발사탑] 부족: " + ", ".join(PackedStringArray(missing))],
-					{"name": "직결 불가", "line": "부족: " + ", ".join(PackedStringArray(missing)), "color": 0xff9a4a})
+						missing.append(Lang.f("%s 회로", [String(Act2Map.RELAYS[rid]["name"])]))
+				_deny(String(lb["title"]), lb["lines"] + [Lang.f("[발사탑] 부족: %s", [", ".join(PackedStringArray(missing))])],
+					{"name": "직결 불가", "line": Lang.f("부족: %s", [", ".join(PackedStringArray(missing))]), "color": 0xff9a4a})
 				return
 			_start_finale("launch")
 		"shuttle":
@@ -670,7 +670,7 @@ func _use(dev: Dictionary) -> void:
 				return
 			if core_count < Act2Map.CORES_NEEDED:
 				var ab: Dictionary = Act2Map.LOGS["anchor_base"]
-				_deny(String(ab["title"]), ab["lines"] + ["[안정탑] 현재 코어 %d/%d." % [core_count, Act2Map.CORES_NEEDED]])
+				_deny(String(ab["title"]), ab["lines"] + [Lang.f("[안정탑] 현재 코어 %d/%d.", [core_count, Act2Map.CORES_NEEDED])])
 				return
 			_start_finale("anchor")
 		"anchor":
@@ -701,7 +701,7 @@ func _core_taken(id: String) -> void:
 	var line: String = "코어 하나 더"
 	if core_count >= Act2Map.CORES_NEEDED:
 		line = "코어는 충분합니다. 착지 갑판 왼쪽 위, 안정탑으로!" if authority else "코어는 충분합니다. 중계소 회로를 살리고 발사탑으로!" if relay_count < Act2Map.RELAYS_NEEDED else "발사탑 기단에서 직결할 수 있습니다!"
-	scene.captions.show_caption({"name": "%s 확보 (%d/%d)" % [String(info["name"]), core_count, Act2Map.CORES_NEEDED], "line": line, "color": int(info["color"])})
+	scene.captions.show_caption({"name": Lang.f("%s 확보 (%d/%d)", [String(info["name"]), core_count, Act2Map.CORES_NEEDED]), "line": line, "color": int(info["color"])})
 	var lg: Dictionary = Act2Map.LOGS[id]
 	hud.say(String(lg["title"]), lg["lines"])
 	if id == "alpha":
@@ -724,7 +724,7 @@ func _socket_done(cfg: Dictionary) -> void:
 	scene.shake_camera(0.35, 0.003)
 	var line: String = String(cfg["line"])
 	if cfg.has("relay") and relay_count >= Act2Map.RELAYS_NEEDED:
-		line = "두 중계소 모두 연결! 발사탑 전력 복구 — " + ("코어를 직결하세요" if core_count >= Act2Map.CORES_NEEDED else "이제 코어를 모으세요")
+		line = Lang.f("두 중계소 모두 연결! 발사탑 전력 복구 — %s", ["코어를 직결하세요" if core_count >= Act2Map.CORES_NEEDED else "이제 코어를 모으세요"])
 	scene.captions.show_caption({"name": String(cfg["name"]), "line": line, "color": 0x8ff3c8})
 	if cfg.has("relay"):
 		var done: Dictionary = Act2Map.LOGS["relay_done"]
@@ -737,7 +737,7 @@ func _start_finale(kind: String) -> void:
 	surging = -1
 	scene.hole.surge(float(scene.hole.size) + 90.0, 1.4, 1.6)
 	scene.captions.show_caption({"name": String(info["name"]), "line": String(info["line"]), "color": int(info["color"])})
-	hud.say(String(info["name"]), ["[%s] 코어 직결. 링에 남은 중력이 풀린다." % String(info["name"]), "[경보] 블랙홀이 탑을 따라 올라온다. 멈추지 마라."])
+	hud.say(String(info["name"]), [Lang.f("[%s] 코어 직결. 링에 남은 중력이 풀린다.", [String(info["name"])]), "[경보] 블랙홀이 탑을 따라 올라온다. 멈추지 마라."])
 	_chime([262.0, 330.0, 392.0, 523.0])
 	scene.sound.play_tone("sawtooth", 2.4, 50.0, 180.0, 0.12)
 	scene.shake_camera(1.6, 0.007)
@@ -759,14 +759,14 @@ func _launch(key: String) -> void:
 func _finish(key: String) -> void:
 	launching = -1.0
 	var end: Dictionary = Act2Map.ENDINGS[key]
-	var lines: String = String(end["lines"])
+	var lines: String = Lang.t(String(end["lines"]))
 	if blackbox and key != "fail":
-		lines += "\n" + (Act2Map.ANCHOR_BLACKBOX_LINE if key == "anchor" else Act2Map.BLACKBOX_LINE)
+		lines += "\n" + Lang.t(Act2Map.ANCHOR_BLACKBOX_LINE if key == "anchor" else Act2Map.BLACKBOX_LINE)
 	if key == "anchor":
 		scene.ending.seen[ANCHORED] = true
-	var record: String = "%s   ·   빨려 들어간 횟수 %d   ·   코어 %d/3" % [
+	var record: String = Lang.f("%s   ·   빨려 들어간 횟수 %d   ·   코어 %d/3", [
 		Ending.clock_text(scene.ending.time_elapsed), scene.ending.deaths, core_count,
-	]
+	])
 	scene.ending.finish_custom(String(end["title"]), String(end["name"]), int(end["color"]), lines, record, "Space  에르고 링에서 다시      R  처음부터 다시")
 
 

@@ -19,6 +19,7 @@ const DEFAULT_OPTIONS := {
 	"screen_shake": true,
 	"show_trajectory": true,
 	"fullscreen": false,
+	"language": "", ## "ko" / "en". 비어 있으면 시스템 언어를 따른다
 }
 const LEGACY_AUDIO_DEFAULTS := {"sfx_volume": 1.0, "music_volume": 0.8}
 

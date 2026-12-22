@@ -2,7 +2,7 @@ class_name SettingsMenu
 extends CanvasLayer
 
 ## [singularity3] 설정창. 메인 화면(타이틀)의 "설정" 버튼이나 게임 중 Esc로 연다.
-## 항목: 전체 화면 토글(웹은 브라우저 전체 화면), 마스터·BGM·SFX 볼륨, 메인 화면으로, 닫기.
+## 항목: 언어(한국어·English), 전체 화면 토글(웹은 브라우저 전체 화면), 마스터·BGM·SFX 볼륨, 메인 화면으로, 닫기.
 ## - 열려 있는 동안 트리를 일시정지한다. 이 노드는 PROCESS_MODE_ALWAYS라 정지 중에도 입력을 받는다.
 ##   (Main.tscn의 World·WorldView·WorldViewport도 ALWAYS, GameScene은 PAUSABLE — 입력이 SubViewport까지 오게 하려고)
 ## - 볼륨은 AudioSettings(오토로드)로만 바꾼다. 저장은 AudioSettings → SaveService가 한다.
@@ -13,7 +13,7 @@ signal opened
 signal closed
 
 const VIEW := Vector2(960.0, 540.0)
-const PANEL_SIZE := Vector2(440.0, 318.0)
+const PANEL_SIZE := Vector2(440.0, 358.0)
 ## AudioSettings 카테고리(오토로드 상수와 같은 값). 오토로드는 이름 대신 경로로 찾는다 —
 ## 테스트처럼 오토로드 등록 전에 이 스크립트가 컴파일돼도 깨지지 않게.
 const MASTER := &"Master"
@@ -28,6 +28,7 @@ var from_title := false
 var dim: ColorRect
 var panel: PixelUi.Hatch
 var fullscreen_button: Button
+var language_buttons: Dictionary = {} ## 언어("ko"/"en") → Button
 var main_button: Button
 var close_button: Button
 var title_button: Button
@@ -133,7 +134,21 @@ func _sync() -> void:
 		var slider: HSlider = sliders[category]
 		slider.set_value_no_signal(_audio().get_volume(category) * 100.0)
 		_show_value(category, slider.value)
+	_sync_language()
 	_sync_fullscreen()
+
+
+func _sync_language() -> void:
+	var now: String = get_node(^"/root/LanguageSettings").current()
+	for language in language_buttons:
+		var btn: Button = language_buttons[language]
+		btn.set_pressed_no_signal(language == now)
+		btn.icon = PixelUi.lamp(language == now)
+
+
+func _choose_language(language: String) -> void:
+	get_node(^"/root/LanguageSettings").choose(language)
+	_sync_language()
 
 
 func _sync_fullscreen() -> void:
@@ -214,6 +229,18 @@ func _build_panel() -> void:
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0.0, 6.0)
 	col.add_child(gap)
+
+	var language_row := HBoxContainer.new() # 단추끼리만 붙이고 줄의 시작 위치는 다른 줄과 맞춘다
+	language_row.add_theme_constant_override("separation", 8)
+	_row(col, "언어").add_child(language_row)
+	for entry in [["ko", "한국어"], ["en", "English"]]: # 언어 이름은 번역하지 않는다
+		var btn := _button(entry[1], 16)
+		btn.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		btn.toggle_mode = true
+		btn.custom_minimum_size = Vector2(96.0, 28.0)
+		btn.pressed.connect(_choose_language.bind(entry[0]))
+		language_row.add_child(btn)
+		language_buttons[entry[0]] = btn
 
 	var fs_row := _row(col, "전체 화면")
 	fullscreen_button = _button("꺼짐", 16)

@@ -25,6 +25,7 @@ driver/output_latency.web=100
 EventBus="*res://scripts/core/event_bus.gd"
 GameData="*res://scripts/data/game_data.gd"
 SaveService="*res://scripts/core/save_service.gd"
+LanguageSettings="*res://scripts/core/language_settings.gd"
 AudioSettings="*res://scripts/core/audio_settings.gd"
 AudioManager="*res://scripts/core/audio_manager.gd"
 
@@ -59,6 +60,10 @@ font_data_dynamic={
 "oversampling": 1.0,
 "subpixel_positioning": 0
 }
+
+[internationalization]
+
+locale/fallback="ko"
 
 [rendering]
 

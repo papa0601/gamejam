@@ -53,7 +53,7 @@ func draw_alarm(dt: float, lying: bool) -> void:
 	var alpha: float = minf(1.0, left / FADE)
 	label.modulate.a = alpha
 	label.text = TEXT
-	label.visible_characters = int(clock / PER_LETTER)
+	label.visible_characters = int(clock / (PER_LETTER * Lang.letter_pace()))
 	var a: float = (0.5 - 0.5 * cos(clock / PULSE * TAU)) * 0.5 * alpha
 	edges.fill_gradient_rect(0.0, 540.0 - EDGE, 960.0, EDGE, RED, 0.0, 0.0, a, a)
 	edges.fill_gradient_rect(0.0, 0.0, 960.0, EDGE, RED, a, a, 0.0, 0.0)

@@ -128,10 +128,10 @@ func finish(ending: Dictionary) -> void:
 	name_label.text = String(ending["name"])
 	name_label.add_theme_color_override("font_color", Easing.hex_color(int(ending["color"])))
 	# 관측실의 기록을 찾았으면 결말에 한 줄이 더 붙는다
-	story_label.text = String(ending["lines"]) + ("\n" + String(ending["record"]) if scene.lab.found and ending.has("record") else "")
-	record_label.text = "%s   ·   빨려 들어간 횟수 %d   ·   통신 기록 %d/%d   ·   결말 %d/%d" % [
+	story_label.text = Lang.t(String(ending["lines"])) + ("\n" + Lang.t(String(ending["record"])) if scene.lab.found and ending.has("record") else "")
+	record_label.text = Lang.f("%s   ·   빨려 들어간 횟수 %d   ·   통신 기록 %d/%d   ·   결말 %d/%d", [
 		clock_text(time_elapsed), deaths, scene.logs.found, scene.logs.logs.size(), seen.size(), EndingsData.ENDINGS.size() + int(seen.has(Act2.ANCHORED))
-	]
+	])
 	keys_label.text = "Space  하늘로 돌아가기      R  처음부터 다시"
 
 

@@ -66,9 +66,9 @@ func say(entry: Dictionary) -> void:
 	if left > 0.0:
 		waiting.append(entry)
 		return
-	who_label.text = "[ %s ]" % entry["who"]
-	line_label.text = String(entry["line"])
-	length = LINGER + PER_LETTER * float(line_label.text.length())
+	who_label.text = "[ %s ]" % Lang.t(String(entry["who"]))
+	line_label.text = Lang.t(String(entry["line"]))
+	length = LINGER + PER_LETTER * Lang.letter_pace() * float(line_label.text.length())
 	left = length
 	scene.sound.play_tone("square", 0.07, 880.0, 880.0, 0.04)
 

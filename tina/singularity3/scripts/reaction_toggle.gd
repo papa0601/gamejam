@@ -23,7 +23,7 @@ func _init(game_scene: Node, parent_node: Node) -> void:
 
 func toggle() -> void:
 	GamePlatform.reaction_mode = "bounce" if GamePlatform.reaction_mode == "drift" else "drift"
-	label.text = "[T] 가벼운 발판: %s" % NAMES[GamePlatform.reaction_mode]
+	label.text = Lang.f("[T] 가벼운 발판: %s", [NAMES[GamePlatform.reaction_mode]])
 	label.modulate.a = 1.0
 	if _tween != null and _tween.is_valid():
 		_tween.kill()

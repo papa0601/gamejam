@@ -42,9 +42,15 @@ Godot 4.7.2, gl_compatibility. 구조 설명은 singularity2와 같고(papa 게�
 
 ### 설정창 (`scripts/ui/settings_menu.gd`, SettingsMenu)
 - 여는 곳: 타이틀의 **설정** 버튼, 게임 중 **Esc**. 열려 있는 동안 트리를 일시정지한다.
-- 항목: 전체 화면 토글(웹은 브라우저 전체 화면 — 버튼 눌림 중에 요청), 마스터·BGM·SFX 볼륨, 메인 화면(씬 다시 불러 타이틀로), 닫기.
+- 항목: 언어(한국어 / English — 누르면 바로 바뀐다), 전체 화면 토글(웹은 브라우저 전체 화면 — 버튼 눌림 중에 요청), 마스터·BGM·SFX 볼륨, 메인 화면(씬 다시 불러 타이틀로), 닫기.
 - 정지 구조: `Main.tscn`의 World는 `PROCESS_MODE_ALWAYS`(입력이 SubViewport까지 오게), GameScene은 `PAUSABLE`, SettingsMenu는 `ALWAYS`.
 - 타이틀의 "아무 키나 시작"은 `_unhandled_input`으로 옮겼다(설정 버튼 클릭이 시작으로 새지 않게).
+
+### 언어 (`scripts/core/lang.gd`, `scripts/core/language_settings.gd`, `data/i18n/en.json`)
+- 코드에 적은 한국어 문구가 곧 번역 키다. 영어는 `data/i18n/en.json`에 `"한국어": "English"`로 적는다. **문구를 고치거나 더하면 en.json도 함께 고친다**(`language_test.gd`가 빠진 것과 남은 것을 잡는다).
+- Label·Button에 그대로 넣는 문구는 Godot이 자동으로 번역한다. 값을 끼우는 문장은 `Lang.f("%s 확보", [이름])`, 한 글자씩 찍거나 잘라 쓰는 문구는 `Lang.t(문구)`를 쓴다.
+- 영어는 글자 수가 많아 타자 효과와 표시 시간을 `Lang.letter_pace()`로 맞춘다.
+- 저장: SaveService.options `language`. 고른 적이 없으면 시스템(웹은 브라우저) 언어가 한국어일 때 한국어, 아니면 영어.
 
 ### 오디오 볼륨 구조 (`scripts/core/audio_settings.gd`, 오토로드 AudioSettings)
 사용자 볼륨 단과 연출(DSP) 단을 나눴다. 사용자 볼륨은 카테고리 버스에만 건다.
@@ -66,8 +72,9 @@ Master  ← master_volume
 
 ## 테스트 (헤드리스, `--fixed-fps 60 --path tina/singularity3 -s res://tests/<이름>.gd`)
 - `settings_menu_test.gd` — 버스 구조·볼륨 반영·저장, 설정창 열고 닫기·정지·메인 화면 복귀, 발판 배치 노드
+- `language_test.gd` — 영어 번역 누락·남는 항목·글꼴, 설정에서 바꾸기와 저장, 2막 문구가 틀에 들어가는지
 - `merge_smoke_test.gd`, `chase_trigger_test.gd`, `act2_flow_test.gd`, `reach_test.gd` — 기존 흐름
 - `node_census.gd` — 소유자별 노드 수
 - `render_bench.gd` — 실제 렌더링 프레임 시간·드로우콜(헤드리스 불가)
 - `perf_probe.gd` — 노드 수·프레임 시간
-- `capture_settings.gd` — 창 모드 캡처(타이틀·설정창 PNG를 user://에 저장, 헤드리스 불가)
+- `capture_settings.gd` — 창 모드 캡처(타이틀·설정창 PNG를 user://에 저장, 헤드리스 불가). 영어 화면은 `capture_english.gd`
