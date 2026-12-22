@@ -1,0 +1,8 @@
+Fly me from the Singularity
+
+Astronaut character art: Njuk.Wedang (Godofnjuk) - https://godofnjuk.itch.io/pixel-art-astronaut
+Beam VFX: mrgolddevk4 - https://mrgolddevk4.itch.io
+Platform, debris, background and effect art: papa0601
+Shelter and light debris art: Horizon Leap team
+Font: Mona10x12, Copyright (c) 2025 Monad ABXY - SIL Open Font License 1.1 (see OFL.txt) - https://monadabxy.com/
+Engine: Godot Engine - MIT License - https://godotengine.org/license

@@ -21,6 +21,9 @@ Godot 4.7.2, gl_compatibility. 구조 설명은 singularity2와 같고(papa 게�
 - 버튼·슬라이더·표시등·창 틀을 발판과 같은 재질로 코드에서 그린다. 색은 발판·쉼터 그림에서 뽑은 저채도 색, 주황은 표시등·게이지에만.
 - 새 버튼은 `PixelUi.dress_button`, 슬라이더는 `dress_slider`(폭은 8의 배수), 창은 `PixelUi.Hatch`를 쓴다.
 
+### 크레딧 화면 (`scripts/ui/credits_screen.gd`)
+- 타이틀의 **크레딧** 버튼(설정 아래)으로 연다. 타이틀 장면을 `gray_blur` 셰이더로 회색으로 흐리게 하고 왼쪽에 이름을 적는다. **메인 화면** 버튼이나 Esc로 돌아간다.
+
 ### 웹 빌드 수정
 - **화면 채우기**(`FixedWorldDisplay.fill`, 웹만): 브라우저 창에 꽉 차게 비정수 배율로 키우고, `world_fill` 셰이더로 픽셀 굵기를 고르게 한다. 정수 배율이 맞으면 전과 같다. 16:9가 아닌 창의 양옆(위아래) 여백은 남는다.
 - **소리**: 웹 기본 재생 방식(Sample)은 실행 중에 만든 버스·효과를 지원하지 않아 무음이었다. `audio/general/default_playback_type.web=0`(Stream)을 유지할 것.
@@ -57,6 +60,7 @@ Master  ← master_volume
 ## 빌드
 - Windows: `gamejam_builds/singularity3/FlyMeFromTheSingularity.exe` (프리셋 "Windows Desktop")
 - Web: `gamejam_builds/singularity3_web/index.html` (프리셋 "Web", 스레드 없음 → itch.io 등에서 COOP/COEP 헤더 불필요)
+- **배포할 때**: 두 프리셋을 내보낸 뒤 `python tools/package_release.py <gamejam_builds>`. 크레딧·글꼴 라이선스(`tools/release/`)를 넣고 `singularity3_windows.zip`, `singularity3_web_upload.zip`(itch.io), `fly-me-from-the-singularity/`(Vercel: 그 폴더에서 `npx vercel --prod`)를 만든다(아래 web_offline 포함).
 - **Web으로 내보낼 때마다** `python tools/web_offline.py <웹 빌드 폴더>`를 실행한다. `index.html`을 더블클릭(`file://`)하면 브라우저가 fetch를 막아 "Failed to fetch"가 나는데, 이 후처리를 거치면 그대로 실행된다.
   - `index.offline.js`는 더블클릭 실행용이라 서버 업로드에는 필요 없다. 업로드는 함께 만들어지는 `singularity3_web_upload.zip`을 쓴다.
 

@@ -96,6 +96,25 @@ func _run() -> void:
 	await _frames(2)
 	_check(not menu.is_open and game.title.shown, "닫기 closes, title stays")
 
+	# ── 타이틀: 크레딧 ──
+	var credits = game.credits
+	await _frames(2)
+	_check(credits.title_button.visible and credits.title_button.position.y >= menu.title_button.position.y + menu.title_button.size.y, "크레딧 button sits below 설정")
+	credits.title_button.pressed.emit()
+	await _frames(2)
+	_check(credits.is_open and paused and not game.title.name_label.visible, "크레딧 opens, pauses and hides title text")
+	var words: Array = credits.list.get_children().map(func(l: Label) -> String: return l.text)
+	_check(words == ["커 블랙홀 - 탈출", "skyblue_papa", "먼 궤도 - 360도 맵", "PLaTiNa", "에르고 링 - 스토리", "ddakddaguri27"], "credits text %s" % [words])
+	credits.back_button.pressed.emit()
+	await _frames(3)
+	_check(not credits.is_open and not paused and game.title.shown and game.title.name_label.visible and menu.title_button.visible, "메인 화면 returns to title")
+	credits.open()
+	await _key(KEY_ESCAPE)
+	_check(not credits.is_open and not menu.is_open and game.title.shown, "Esc closes credits only")
+	await _key(KEY_ESCAPE)
+	_check(menu.is_open and not credits.title_button.visible, "크레딧 button hidden while settings open")
+	await _key(KEY_ESCAPE)
+
 	# ── 게임 중: Esc → 메인 화면 ──
 	await _key(KEY_D)
 	_check(not game.title.shown, "any key starts the game")

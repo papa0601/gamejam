@@ -90,10 +90,14 @@ func frame(dt: float, view: Dictionary) -> void:
 	line_label.modulate.a = a_line
 	hint_label.modulate.a = a_hint
 	var any_vis: bool = away > 0.0 or a_name > 0.0 or a_line > 0.0 or a_hint > 0.0
-	name_label.visible = any_vis
-	title_glow.visible = any_vis
-	line_label.visible = any_vis
-	hint_label.visible = any_vis
+	set_text_visible(any_vis)
+
+
+func set_text_visible(on: bool) -> void:
+	name_label.visible = on
+	title_glow.visible = on
+	line_label.visible = on
+	hint_label.visible = on
 
 
 func _appear(from_t: float) -> float:

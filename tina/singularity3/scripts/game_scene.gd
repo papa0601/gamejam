@@ -84,6 +84,7 @@ var logs: Logs
 var wake_alarm: WakeAlarm
 var ending: Ending
 var title: TitleScreen
+var credits: CreditsScreen  ## [singularity3] 크레딧 화면(타이틀 "크레딧" 버튼)
 var settings: SettingsMenu  ## [singularity3] 설정창(타이틀 "설정" 버튼 / 게임 중 Esc)
 var act2: Act2
 
@@ -342,6 +343,8 @@ func _ready() -> void:
 	title = TitleScreen.new(self, self)
 	settings = SettingsMenu.new(self)
 	add_child(settings)
+	credits = CreditsScreen.new(self)
+	add_child(credits)
 
 	# 20. 2막(에르고 링 붕괴)
 	act2 = Act2.new(self, world, self)
@@ -506,6 +509,7 @@ func _process(delta: float) -> void:
 	act2.draw_act2(delta, player, float(view["zoom"]), project_cb)
 	ending.draw_ending(delta)
 	settings.follow_title(title.line_label.modulate.a, title.shown)
+	credits.follow_title(title.line_label.modulate.a, title.shown)
 	_update_shaders()
 
 
