@@ -24,6 +24,7 @@ Godot 4.7.2, gl_compatibility. 구조 설명은 singularity2와 같고(papa 게�
 ### 웹 빌드 수정
 - **화면 채우기**(`FixedWorldDisplay.fill`, 웹만): 브라우저 창에 꽉 차게 비정수 배율로 키우고, `world_fill` 셰이더로 픽셀 굵기를 고르게 한다. 정수 배율이 맞으면 전과 같다. 16:9가 아닌 창의 양옆(위아래) 여백은 남는다.
 - **소리**: 웹 기본 재생 방식(Sample)은 실행 중에 만든 버스·효과를 지원하지 않아 무음이었다. `audio/general/default_playback_type.web=0`(Stream)을 유지할 것.
+- **소리 끊김**: 스레드 없는 웹 빌드는 게임과 같은 스레드에서 소리를 섞어, 프레임이 버퍼보다 길면 소리가 빈다. `audio/driver/output_latency.web=100`(실제 약 85ms)을 유지하고, 0.9초 이상인 합성음은 `SoundSynth.LONG_TONES`에 넣어 로딩 때 미리 만든다.
 - **블랙홀 유입 파티클**은 CPUParticles2D다. GPU 파티클은 웹 첫 실행에서 셰이더 컴파일로 약 4~5초를 더 쓴다.
 
 ## 2026-12-21 변경

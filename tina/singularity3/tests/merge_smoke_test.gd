@@ -37,6 +37,11 @@ func _run() -> void:
 	_check(ProjectSettings.get_setting("audio/general/default_playback_type.web") == 0, "web audio uses Stream playback (Sample ignores runtime buses)")
 	_check(game.has_node("TinaVisualLink"), "tina visual link attached")
 	_check(root.get_node("AudioManager").sfx_streams.size() == 11, "AudioManager loaded %d SFX keys" % root.get_node("AudioManager").sfx_streams.size())
+	game.sound.prewarm()
+	_check(SoundSynth._warm.size() == SoundSynth.LONG_TONES.size() + 3 and game.sound._cache.is_empty(), "long tones prewarmed (%d)" % SoundSynth._warm.size())
+	game.sound.play_tone("sawtooth", ChaseTuning.SWELL_TIME, 38.0, 90.0, 0.16)
+	game.sound.play_alarm(ChaseTuning.WARN_TIME)
+	_check(game.sound._cache.is_empty(), "long tones reuse prewarmed audio")
 	# 타이틀 → 아무 키: 입력이 월드 SubViewport로 전달되어 오프닝(튜토리얼)이 시작되어야 한다
 	var key := InputEventKey.new()
 	key.keycode = KEY_D

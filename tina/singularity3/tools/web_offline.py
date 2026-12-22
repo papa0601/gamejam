@@ -3,6 +3,7 @@
 브라우저는 file://에서 fetch를 막아 "Failed to fetch"가 난다. 그래서 필요한 파일을 gzip+base64로
 index.offline.js에 담고, file://로 열었을 때만 그것을 읽어 fetch와 addModule에 넘긴다.
 http(s)로 열면 index.offline.js를 받지 않고 원래대로 동작한다.
+소리 버퍼가 빌 때 뚝 끊기는 잡음이 나지 않게 오디오 워클릿도 고친다(smooth_underruns).
 업로드용 zip(index.offline.js 제외)도 만든다. Web으로 내보낼 때마다 다시 실행한다.
 
 사용: python tools/web_offline.py <웹 빌드 폴더>
@@ -58,6 +59,36 @@ if (window.OFFLINE_FILES) {
 		"""
 
 
+def smooth_underruns(path: Path) -> None:
+    """버퍼가 비면 마지막 소리를 약 2.7ms(128샘플) 동안 줄이고, 다시 차면 같은 길이로 키운다."""
+    js = path.read_text(encoding="utf-8")
+    if "this.starved" in js:
+        return
+    write = "GodotProcessor.write_output(output, this.output_buffer);"
+    skip = "// this.port.postMessage('Output buffer has not enough frames! Skipping output frame.'); // Uncomment this line to debug output buffer."
+    if js.count(write) != 1 or js.count(skip) != 1:
+        sys.exit("오디오 워클릿 모양이 바뀌었다. smooth_underruns를 새 Godot에 맞게 고칠 것")
+    js = js.replace(write, write + """
+				for (const ch of output) {
+					if (this.starved) {
+						for (let i = 0; i < ch.length; i++) {
+							ch[i] *= (i + 1) / ch.length;
+						}
+					}
+				}
+				this.starved = false;
+				this.last = output.map((ch) => ch[ch.length - 1]);""")
+    js = js.replace(skip, """if (!this.starved && this.last) {
+					output.forEach((ch, c) => {
+						for (let i = 0; i < ch.length; i++) {
+							ch[i] = (this.last[c] || 0) * (1 - (i + 1) / ch.length);
+						}
+					});
+				}
+				this.starved = true;""")
+    path.write_text(js, encoding="utf-8", newline="\n")
+
+
 def main() -> None:
     folder = Path(sys.argv[1])
     page = folder / "index.html"
@@ -67,6 +98,7 @@ def main() -> None:
             sys.exit("index.html에서 엔진 스크립트 태그를 찾지 못했다")
         page.write_text(html.replace(ENGINE_TAG, LOADER + ENGINE_TAG), encoding="utf-8", newline="\n")
 
+    smooth_underruns(folder / "index.audio.worklet.js")
     packed = {n: base64.b64encode(gzip.compress((folder / n).read_bytes(), 9)).decode() for n in FILES}
     offline = folder / "index.offline.js"
     offline.write_text("window.OFFLINE_FILES = " + json.dumps(packed) + ";\n", encoding="ascii")

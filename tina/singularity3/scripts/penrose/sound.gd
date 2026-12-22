@@ -3,11 +3,24 @@ extends Node
 
 const SAMPLE_RATE: int = 22050
 const POOL_SIZE: int = 20
+## [singularity3] 웹은 소리를 게임과 같은 스레드에서 섞는다. 긴 신호음을 그 자리에서 합성하면 프레임이 멈춰 소리가 끊긴다.
+## → 0.9초 이상인 play_tone은 로딩 때 미리 만든다. 부르는 쪽 값을 바꾸면 여기도 바꾼다(다르면 그 자리에서 합성될 뿐 소리는 난다).
+const LONG_TONES: Array = [
+	["sawtooth", 1.3, 70.0, 520.0, 0.08], ["triangle", 0.9, 1200.0, 300.0, 0.07], # act2: 캡슐
+	["sawtooth", 1.2, 90.0, 30.0, 0.1], ["sawtooth", 2.0, 120.0, 30.0, 0.12],
+	["sawtooth", 2.4, 50.0, 180.0, 0.12],
+	["triangle", 3.0, 880.0, 110.0, 0.08], ["sawtooth", 3.0, 60.0, 900.0, 0.08], # act2: 결말
+	["sawtooth", 1.6, 90.0, 520.0, 0.07], ["sine", 2.4, 520.0, 80.0, 0.05], # act2: 슬링
+	["sawtooth", ChaseTuning.SWELL_TIME, 38.0, 90.0, 0.16], # 추격
+	["sawtooth", 1.1, 64.0, 30.0, 0.1], # 중력 물결
+]
 
 var muted: bool = false
 var _players: Array[AudioStreamPlayer] = []
 var _next_player: int = 0
 var _cache: Dictionary = {}
+static var _warm: Dictionary = {} ## 미리 만든 소리(비우지 않고, 씬을 다시 불러도 남는다)
+var _warming: bool = false
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -18,14 +31,28 @@ func _ready() -> void:
 		p.bus = &"Effects"  # [singularity3] SFX 볼륨(AudioSettings 카테고리)을 따른다
 		add_child(p)
 		_players.append(p)
+	if OS.has_feature("web"):
+		prewarm()
 
 
-func _play_stream(stream: AudioStreamWAV) -> void:
-	if muted or stream == null or _players.is_empty():
+## 긴 소리를 재생 없이 만들어 둔다
+func prewarm() -> void:
+	_warming = true
+	for t in LONG_TONES:
+		play_tone(t[0], t[1], t[2], t[3], t[4])
+	play_alarm(ChaseTuning.WARN_TIME)
+	play_alarm(3.0)
+	play_swallow()
+	_warming = false
+
+
+func _play_stream(stream: AudioStreamWAV, loudness: float = 1.0) -> void:
+	if _warming or muted or stream == null or _players.is_empty():
 		return
 	var p: AudioStreamPlayer = _players[_next_player]
 	_next_player = (_next_player + 1) % _players.size()
 	p.stream = stream
+	p.volume_db = linear_to_db(maxf(0.0001, loudness))
 	p.play()
 
 
@@ -111,16 +138,21 @@ func _add_wind(buf: PackedFloat32Array, start_sec: float, length: float, from_hz
 
 
 func _get_cached(key: String, builder: Callable) -> AudioStreamWAV:
+	if _warm.has(key):
+		return _warm[key]
 	if _cache.has(key):
 		return _cache[key]
 	if _cache.size() > 160:
 		_cache.clear()
 	var wav: AudioStreamWAV = builder.call()
-	_cache[key] = wav
+	if _warming:
+		_warm[key] = wav
+	else:
+		_cache[key] = wav
 	return wav
 
 
-func play_tone(wave_type: String, length: float, from_hz: float, to_hz: float, volume: float) -> void:
+func play_tone(wave_type: String, length: float, from_hz: float, to_hz: float, volume: float, loudness: float = 1.0) -> void:
 	if muted:
 		return
 	var k: String = "t:%s:%d:%d:%d:%d" % [
@@ -135,7 +167,7 @@ func play_tone(wave_type: String, length: float, from_hz: float, to_hz: float, v
 		_add_tone(buf, wave_type, 0.0, length, from_hz, to_hz, volume)
 		return _samples_to_wav(buf)
 	)
-	_play_stream(wav)
+	_play_stream(wav, loudness)
 
 
 func play_pop(power: float) -> void:

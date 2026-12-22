@@ -71,7 +71,7 @@ func play(boost: Dictionary, player: Player) -> void:
 			"delay": rng.randf_range(0.0, 0.3),
 			"color": COLORS[i % COLORS.size()],
 		})
-	scene.sound.play_tone("sawtooth", 1.1, 64.0, 30.0, 0.1 * strength)
+	scene.sound.play_tone("sawtooth", 1.1, 64.0, 30.0, 0.1, strength)
 
 
 func draw_quake(dt: float, player: Player, project: Callable) -> void:
