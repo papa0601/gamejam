@@ -25,6 +25,10 @@ var debris: Array[Dictionary] = []
 var sparks: ParticleSystem
 var streaks: ParticleSystem
 var hud: Graphics2D
+## [singularity3] 잔해마다 스프라이트 2개(빛·조각)를 만들던 것을 배치 노드 2개로 그린다
+var glows: SpriteBatch
+var chunks: SpriteBatch
+var _glow: Dictionary
 
 var held: Variant = null
 var act: int = 1
@@ -44,24 +48,21 @@ func _init(assets: AssetsData, world: Node2D, hud_node: Graphics2D, options: Dic
 	dive_time = PenroseRules.DiveTime.new()
 	hud = hud_node
 
+	glows = SpriteBatch.create(world, "DebrisGlowBatch", assets.add_material)
+	chunks = SpriteBatch.create(world, "DebrisBatch")
+	_glow = assets.frame_quad("glow")
 	var spots: Array = options["spots"]
 	for i in range(spots.size()):
 		var spot: Dictionary = spots[i]
 		var kind: Dictionary = HEAVY if bool(spot.get("heavy", false)) else LIGHT
-		var glow: Sprite2D = assets.make_sprite("glow", 0, Vector2(0.5, 0.5), true)
-		glow.modulate = Easing.hex_color(ERGO_LIGHT)
 		var f_list: Array = kind["frames"]
-		var chunk: Sprite2D = assets.make_sprite("debris", int(f_list[i % f_list.size()]), Vector2(0.5, 0.5))
-		world.add_child(glow)
-		world.add_child(chunk)
 		debris.append({
 			"kind": kind,
 			"act": int(spot.get("act", 1)),
 			"floor": spot.get("floor", null),
 			"home_angle": float(spot["angle"]),
 			"home_radius": float(spot["radius"]) + PenroseTuning.HOVER,
-			"glow": glow,
-			"chunk": chunk,
+			"quad": assets.frame_quad("debris", int(f_list[i % f_list.size()])),
 			"state": "floating",
 			"angle": 0.0,
 			"radius": 0.0,
@@ -71,7 +72,7 @@ func _init(assets: AssetsData, world: Node2D, hud_node: Graphics2D, options: Dic
 		})
 
 	for i in range(Flight.BELT_COUNT):
-		_add_belt_piece(assets, world, i)
+		_add_belt_piece(assets, i)
 
 	sparks = ParticleSystem.new()
 	sparks.setup_sheet(assets.textures["penrose-particles"], 16, 16, SPARK_FRAMES, false)
@@ -83,16 +84,11 @@ func _init(assets: AssetsData, world: Node2D, hud_node: Graphics2D, options: Dic
 
 
 ## 비행 구간에서 블랙홀 바로 위를 도는 파편
-func _add_belt_piece(assets: AssetsData, world: Node2D, i: int) -> void:
-	var glow: Sprite2D = assets.make_sprite("glow", 0, Vector2(0.5, 0.5), true)
-	glow.modulate = Easing.hex_color(ERGO_LIGHT)
+func _add_belt_piece(assets: AssetsData, i: int) -> void:
 	var f_list: Array = LIGHT["frames"]
-	var chunk: Sprite2D = assets.make_sprite("debris", int(f_list[i % f_list.size()]), Vector2(0.5, 0.5))
-	world.add_child(glow)
-	world.add_child(chunk)
 	debris.append({
 		"kind": LIGHT, "floor": null, "act": 1, "belt": i, "home_angle": float(i), "home_radius": 1.0,
-		"glow": glow, "chunk": chunk, "state": "floating",
+		"quad": assets.frame_quad("debris", int(f_list[i % f_list.size()])), "state": "floating",
 		"angle": 0.0, "radius": 0.0, "speed": 0.0, "turn": 0.0, "return_in": 0.0,
 	})
 
@@ -291,39 +287,40 @@ func _emit_at(emitter: ParticleSystem, angle: float, r: float, count: int) -> vo
 	emitter.emit_at(sin(angle) * r, -cos(angle) * r, count, angle + STREAK_LEAN)
 
 
-func draw_visuals(assets: AssetsData, player: Player, zoom: float, project: Callable) -> void:
+func draw_visuals(player: Player, zoom: float, project: Callable) -> void:
 	var player_heat: float = heat(player)
+	glows.begin()
+	chunks.begin()
 	for item in debris:
-		var seen: bool = scene_sees.call(float(item["angle"]), float(item["radius"]))
-		(item["chunk"] as Sprite2D).visible = seen
-		(item["glow"] as Sprite2D).visible = seen
-		if not seen:
-			continue
-		var st: String = item["state"]
-		var bob: float = sin(time_elapsed * 2.4 + float(item["home_angle"]) * 5.0) * 4.0 if st == "floating" else 0.0
-		var r: float = float(item["radius"]) + bob
-		var x: float = sin(float(item["angle"])) * r
-		var y: float = -cos(float(item["angle"])) * r
-		var alpha: float = 0.0 if st == "gone" else clampf((r - hole_size + 60.0) / 60.0, 0.0, 1.0)
-		var fl: GamePlatform = item["floor"]
-		if int(item["act"]) != act or (int(item["act"]) == 2 and st == "floating" and fl != null and (fl.radius == INF or fl.collapsing > 0.0)):
-			alpha = 0.0
-		var h: float = player_heat if st == "held" else 0.0
-		var size: float = float(item["kind"]["glow"]) * (1.0 + 2.0 * h)
-		var chunk: Sprite2D = item["chunk"]
-		var glow: Sprite2D = item["glow"]
-		chunk.position = Vector2(x, y)
-		chunk.rotation = float(item["angle"]) + float(item["turn"])
-		chunk.modulate.a = alpha
-		glow.position = Vector2(x, y)
-		assets.set_glow_size(glow, size, size)
-		glow.modulate.a = (0.6 + 0.4 * h) * alpha
+		_draw_debris(item, player_heat)
+	glows.commit()
+	chunks.commit()
 
 	hud.clear()
 	if preview != null:
 		_draw_preview(player, zoom, project)
 	if mode(player) == "push" and usable(player):
 		_draw_arrow(project)
+
+
+func _draw_debris(item: Dictionary, player_heat: float) -> void:
+	var st: String = item["state"]
+	if st == "gone" or int(item["act"]) != act:
+		return
+	var angle: float = float(item["angle"])
+	var h: float = player_heat if st == "held" else 0.0
+	var size: float = float(item["kind"]["glow"]) * (1.0 + 2.0 * h)
+	var bob: float = sin(time_elapsed * 2.4 + float(item["home_angle"]) * 5.0) * 4.0 if st == "floating" else 0.0
+	var r: float = float(item["radius"]) + bob
+	var at: Vector2 = Vector2(sin(angle), -cos(angle)) * r
+	if not glows.sees(at, size) or not bool(scene_sees.call(angle, float(item["radius"]))):
+		return
+	var fl: GamePlatform = item["floor"]
+	if act == 2 and st == "floating" and fl != null and (fl.radius == INF or fl.collapsing > 0.0):
+		return
+	var alpha: float = clampf((r - hole_size + 60.0) / 60.0, 0.0, 1.0)
+	glows.add_sized(_glow, at, size, size, Easing.hex_color(ERGO_LIGHT, (0.6 + 0.4 * h) * alpha))
+	chunks.add(item["quad"], Transform2D(angle + float(item["turn"]), at), Color(1.0, 1.0, 1.0, alpha))
 
 
 func _draw_preview(player: Player, zoom: float, project: Callable) -> void:

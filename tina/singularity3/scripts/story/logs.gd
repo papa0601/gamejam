@@ -11,6 +11,7 @@ const PER_LETTER: float = 0.075
 
 var scene: Node
 var art: Graphics2D
+var glows: SpriteBatch
 var logs: Array[Dictionary] = []
 var who_label: Label
 var line_label: Label
@@ -23,11 +24,9 @@ var length: float = 0.0
 func _init(game_scene: Node, world: Node2D, rings: Rings) -> void:
 	scene = game_scene
 	art = Graphics2D.new()
+	glows = SpriteBatch.create(world, "LogGlowBatch", scene.assets.add_material)
 	for entry in LogData.LOGS:
-		var glow: Sprite2D = scene.assets.make_sprite("glow", 0, Vector2(0.5, 0.5), true)
-		glow.modulate = Easing.hex_color(COLOR)
-		world.add_child(glow)
-		logs.append({"data": entry, "floor": rings.find_platform(String(entry["at"])), "glow": glow, "found": false})
+		logs.append({"data": entry, "floor": rings.find_platform(String(entry["at"])), "found": false})
 	world.add_child(art)
 
 
@@ -119,20 +118,20 @@ func _find(item: Dictionary) -> void:
 
 func draw_logs(dt: float, time_v: float) -> void:
 	art.clear()
+	glows.begin()
 	for i in range(logs.size()):
 		var item: Dictionary = logs[i]
 		var floor_p: GamePlatform = item["floor"]
-		var glow: Sprite2D = item["glow"]
-		glow.visible = floor_p.radius != INF and not item["found"]
-		if floor_p.radius == INF:
+		if floor_p.radius == INF or not glows.sees(Vector2(sin(floor_p.angle), -cos(floor_p.angle)) * floor_p.radius, floor_p.length + 110.0):
 			continue
 		var at: Dictionary = spot(item)
 		var blink: float = 0.5 + 0.5 * sin(time_v * 5.0 + float(i))
 		_draw_terminal(float(at["angle"]), floor_p.radius, 0.25 if item["found"] else 1.0, blink)
 		var r: float = floor_p.radius + 18.0
-		glow.position = Vector2(sin(float(at["angle"])), -cos(float(at["angle"]))) * r
-		scene.assets.set_glow_size(glow, 90.0 + 20.0 * blink, 90.0 + 20.0 * blink)
-		glow.modulate.a = 0.45 + 0.3 * blink
+		if not item["found"]:
+			var size: float = 90.0 + 20.0 * blink
+			glows.add_sized(scene.assets.frame_quad("glow"), Vector2(sin(float(at["angle"])), -cos(float(at["angle"]))) * r, size, size, Easing.hex_color(COLOR, 0.45 + 0.3 * blink))
+	glows.commit()
 
 	left = maxf(0.0, left - dt)
 	if left == 0.0 and not waiting.is_empty():

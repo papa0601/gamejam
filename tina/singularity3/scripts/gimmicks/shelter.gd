@@ -77,6 +77,7 @@ class ShelterItem extends RefCounted:
 	var roof_p: GamePlatform
 	var glow: Graphics2D
 	var tunnel: Array[Dictionary] = []
+	var tunnel_batch: SpriteBatch
 	var art: Graphics2D
 
 	var press: float = 0.0
@@ -91,13 +92,14 @@ class ShelterItem extends RefCounted:
 		glow = Graphics2D.new()
 		parent_node.add_child(glow)
 		var count: int = int(TUNNEL_WIDTH / TUNNEL_SLICE)
+		tunnel_batch = SpriteBatch.create(parent_node, "ShelterTunnel_%s" % floor_p.name)
 		for i in range(count):
-			var sp: Sprite2D = Sprite2D.new()
-			sp.texture = scene.assets.shelter_slices[i]
-			sp.centered = false
-			sp.offset = Vector2(-TUNNEL_SLICE * 0.5, -TUNNEL_HEIGHT)
-			parent_node.add_child(sp)
-			tunnel.append({"image": sp, "x": (float(i) + 0.5) * TUNNEL_SLICE - TUNNEL_WIDTH * 0.5})
+			var quad: Dictionary = {
+				"tex": scene.assets.textures["shelter-tunnel"],
+				"src": Rect2(float(i) * TUNNEL_SLICE, 0.0, TUNNEL_SLICE, TUNNEL_HEIGHT),
+				"dst": Rect2(-TUNNEL_SLICE * 0.5, -TUNNEL_HEIGHT, TUNNEL_SLICE, TUNNEL_HEIGHT),
+			}
+			tunnel.append({"quad": quad, "x": (float(i) + 0.5) * TUNNEL_SLICE - TUNNEL_WIDTH * 0.5})
 		art = Graphics2D.new()
 		parent_node.add_child(art)
 		reset()
@@ -171,9 +173,9 @@ class ShelterItem extends RefCounted:
 		art.clear()
 		glow.clear()
 		var shown: bool = floor_p.radius != INF and floor_p.collapsing == 0.0
-		for seg in tunnel:
-			(seg["image"] as Sprite2D).visible = shown
+		tunnel_batch.begin()
 		if not shown:
+			tunnel_batch.commit()
 			return
 
 		var now: float = scene.wall_time
@@ -198,10 +200,8 @@ class ShelterItem extends RefCounted:
 
 		for seg in tunnel:
 			var spot: Dictionary = point_cb.call((left + right) * 0.5 + float(seg["x"]), 0.0)
-			var img: Sprite2D = seg["image"]
-			img.position = Vector2(float(spot["x"]), float(spot["y"]))
-			img.rotation = float(spot["lean"])
-			img.scale = Vector2(zoom * 1.03, zoom)
+			tunnel_batch.add(seg["quad"], Transform2D(float(spot["lean"]), Vector2(zoom * 1.03, zoom), 0.0, Vector2(float(spot["x"]), float(spot["y"]))))
+		tunnel_batch.commit()
 
 		var g_press: float = press * (0.75 + 0.25 * sin(now * 20.0))
 		if g_press > 0.0:

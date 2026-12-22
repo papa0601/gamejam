@@ -15,6 +15,10 @@ run/main_scene="res://scenes/Main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 
+[audio]
+
+general/default_playback_type.web=0
+
 [autoload]
 
 EventBus="*res://scripts/core/event_bus.gd"
@@ -27,17 +31,17 @@ AudioManager="*res://scripts/core/audio_manager.gd"
 
 window/size/viewport_width=960
 window/size/viewport_height=540
+window/size/mode=3
 window/size/window_width_override=1920
 window/size/window_height_override=1080
-window/size/mode=3
 window/stretch/mode="canvas_items"
 
 [gui]
 
-theme/custom="res://assets/fonts/ui_theme.tres"
 theme/default_font_antialiasing=0
 theme/default_font_hinting=0
 theme/default_font_subpixel_positioning=0
+theme/custom="res://assets/fonts/ui_theme.tres"
 
 [importer_defaults]
 
@@ -58,9 +62,9 @@ font_data_dynamic={
 [rendering]
 
 textures/canvas_textures/default_texture_filter=0
-textures/default_filters/anisotropic_filtering_level=0
-2d/snap/snap_2d_transforms_to_pixel=true
-2d/snap/snap_2d_vertices_to_pixel=true
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+textures/default_filters/anisotropic_filtering_level=0
 environment/defaults/default_clear_color=Color(0.0431373, 0.054902, 0.101961, 1)
+2d/snap/snap_2d_transforms_to_pixel=true
+2d/snap/snap_2d_vertices_to_pixel=true

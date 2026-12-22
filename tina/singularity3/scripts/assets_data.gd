@@ -55,7 +55,6 @@ const GUN_PALETTES: Dictionary = {
 var textures: Dictionary = {}
 var sheet_meta: Dictionary = {}
 var beam_frames: Dictionary = {}
-var shelter_slices: Array[AtlasTexture] = []
 var add_material: CanvasItemMaterial
 var font_sans: Font
 var font_sans_bold: Font
@@ -72,7 +71,6 @@ func _init() -> void:
 	_load_textures()
 	_build_glow_texture()
 	_build_gun_palettes()
-	_build_shelter_slices()
 	_build_layouts()
 
 
@@ -179,17 +177,6 @@ func _extract_horizontal_frames(img: Image, count: int) -> Array[ImageTexture]:
 		var sub: Image = img.get_region(Rect2i(i * fw, 0, fw, fh))
 		frames.append(ImageTexture.create_from_image(sub))
 	return frames
-
-
-func _build_shelter_slices() -> void:
-	var tex: Texture2D = textures["shelter-tunnel"]
-	var slice_w: int = 20
-	var count: int = int(200 / slice_w)
-	for i in range(count):
-		var atlas: AtlasTexture = AtlasTexture.new()
-		atlas.atlas = tex
-		atlas.region = Rect2(i * slice_w, 0, slice_w, 62)
-		shelter_slices.append(atlas)
 
 
 func make_sprite(key: String, frame_idx: int = 0, origin: Vector2 = Vector2(0.5, 0.5), additive: bool = false) -> Sprite2D:

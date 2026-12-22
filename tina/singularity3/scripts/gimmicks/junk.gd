@@ -38,9 +38,7 @@ func _init(game_scene: Node, world: Node2D, platforms: Array[GamePlatform]) -> v
 	scene = game_scene
 	rng = RandomNumberGenerator.new()
 	rng.seed = hash("junk")
-	batch = SpriteBatch.new()
-	batch.name = "JunkBatch"
-	world.add_child(batch)
+	batch = SpriteBatch.create(world, "JunkBatch")
 	for i in range(platforms.size()):
 		clumps.append(_build(platforms[i], i))
 	edge = Graphics2D.new()
@@ -141,7 +139,7 @@ func draw_junk(clock: float, zoom: float) -> void:
 		var radius: float = platform.radius
 		var shown: bool = radius != INF and scene.sees(angle, radius)
 		clump["shown"] = shown
-		if not shown:
+		if not shown or not batch.sees(Vector2(sin(angle), -cos(angle)) * radius, platform.length * 0.5 + BURST * 2.0):
 			continue
 		var sp: Dictionary = _spread(clump)
 		var gap_v: float = float(sp["gap"])

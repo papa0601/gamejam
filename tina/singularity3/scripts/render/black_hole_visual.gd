@@ -1,7 +1,7 @@
 extends Node2D
 
 ## 원점 블랙홀(GDD §9-5). 오너 제공 코어 시트를 논리 픽셀 크기로 재표본화(배율 1·Nearest·Unshaded),
-## 코드로 만든 부드러운 원형 광원(넓은 주변광 + 광자 고리, GradientTexture2D, 가산), 나선 흡입 GPUParticles2D 하나,
+## 코드로 만든 부드러운 원형 광원(넓은 주변광 + 광자 고리, GradientTexture2D, 가산), 나선 흡입 CPUParticles2D 하나,
 ## θ에 따른 CanvasModulate. 오너 결정(2026-12-19): 계단형 대신 랜턴처럼 넓고 부드럽게 퍼지는 광원.
 ## 다이빙(dive_state_changed)이면 광원을 키운다. 모든 연출 시간은 raw_delta.
 
@@ -44,7 +44,7 @@ var horizon_px := 0.0
 var core := AnimatedSprite2D.new()
 var glow := Sprite2D.new() ## 넓은 주변광
 var ring := Sprite2D.new() ## 광자 고리
-var particles := GPUParticles2D.new()
+var particles := CPUParticles2D.new() ## GPU 파티클은 웹 첫 실행에서 셰이더 컴파일로 몇 초 멈춘다
 var tint := CanvasModulate.new()
 var dive_fx: CanvasLayer
 var _dive_charge := 0.0
@@ -133,38 +133,30 @@ func _build_glow() -> void:
 func _build_particles() -> void:
 	var dot := Image.create(1, 1, false, Image.FORMAT_RGBA8)
 	dot.fill(Color.WHITE)
-	var process := ParticleProcessMaterial.new()
-	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
-	process.emission_ring_axis = Vector3(0, 0, 1)
-	process.emission_ring_radius = core_radius() * 2.6
-	process.emission_ring_inner_radius = core_radius() * 1.5
-	process.emission_ring_height = 0.0
-	process.gravity = Vector3.ZERO
-	process.direction = Vector3(0, 0, 0)
-	process.spread = 0.0
-	process.initial_velocity_min = 0.0
-	process.initial_velocity_max = 0.0
-	process.radial_accel_min = -90.0
-	process.radial_accel_max = -60.0
-	process.tangential_accel_min = 40.0
-	process.tangential_accel_max = 70.0
-	process.particle_flag_disable_z = true
+	particles.name = "Inflow"
+	particles.emission_shape = CPUParticles2D.EMISSION_SHAPE_RING
+	particles.emission_ring_radius = core_radius() * 2.6
+	particles.emission_ring_inner_radius = core_radius() * 1.5
+	particles.gravity = Vector2.ZERO
+	particles.direction = Vector2.ZERO
+	particles.spread = 0.0
+	particles.initial_velocity_min = 0.0
+	particles.initial_velocity_max = 0.0
+	particles.radial_accel_min = -90.0
+	particles.radial_accel_max = -60.0
+	particles.tangential_accel_min = 40.0
+	particles.tangential_accel_max = 70.0
 	var ramp := Gradient.new()
 	ramp.set_color(0, Color(1.0, 0.75, 0.42, 0.0))
 	ramp.set_color(1, Color(1.0, 0.62, 0.3, 0.0))
 	ramp.add_point(0.25, Color(1.0, 0.82, 0.5, 0.9))
 	ramp.add_point(0.8, Color(0.72, 0.45, 0.95, 0.7))
-	var ramp_texture := GradientTexture1D.new()
-	ramp_texture.gradient = ramp
-	process.color_ramp = ramp_texture
-	particles.name = "Inflow"
-	particles.process_material = process
+	particles.color_ramp = ramp
 	particles.texture = ImageTexture.create_from_image(dot)
 	particles.texture_filter = TEXTURE_FILTER_NEAREST
 	particles.amount = 220
 	particles.lifetime = 4.0
 	particles.preprocess = 4.0
-	particles.visibility_rect = Rect2(-core_radius() * 2.8, -core_radius() * 2.8, core_radius() * 5.6, core_radius() * 5.6)
 	add_child(particles)
 
 func set_theta(theta: float) -> void:

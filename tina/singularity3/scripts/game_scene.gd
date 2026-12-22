@@ -255,9 +255,7 @@ func _ready() -> void:
 	orbits = Orbits.new(world, rings.orbits)
 	sky_orbits = SkyOrbits.new(self, world, rings.platforms)
 
-	platform_batch = SpriteBatch.new()
-	platform_batch.name = "PlatformBatch"
-	world.add_child(platform_batch)
+	platform_batch = SpriteBatch.create(world, "PlatformBatch")
 	var weight_counts: Dictionary = {}
 	var junk_platforms: Array[GamePlatform] = []
 	for p in rings.platforms:
@@ -682,7 +680,7 @@ func _place_world(dt: float) -> void:
 	player_glow.position = Vector2(float(middle["x"]), float(middle["y"]))
 	player_glow.modulate = Easing.hex_color(DANGER_LIGHT if danger > 0.0 else COOL_LIGHT, 0.45 * player.modulate.a)
 	assets.set_glow_size(player_glow, glow_size, glow_size)
-	booster.draw_visuals(assets, player, vz, Callable(self, "project"))
+	booster.draw_visuals(player, vz, Callable(self, "project"))
 
 
 ## 화면(카메라 줌·흔들림 포함) 밖 발판은 배치를 건너뛴다. 보이는 발판만 platform_batch에 넣어 한 번에 그린다

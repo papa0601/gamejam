@@ -6,6 +6,7 @@ extends CanvasLayer
 ## - 열려 있는 동안 트리를 일시정지한다. 이 노드는 PROCESS_MODE_ALWAYS라 정지 중에도 입력을 받는다.
 ##   (Main.tscn의 World·WorldView·WorldViewport도 ALWAYS, GameScene은 PAUSABLE — 입력이 SubViewport까지 오게 하려고)
 ## - 볼륨은 AudioSettings(오토로드)로만 바꾼다. 저장은 AudioSettings → SaveService가 한다.
+## - 모양·색은 PixelUi(발판과 같은 금속 재질, 논리 1px 격자)가 맡고 여기서는 배치만 한다.
 ## - 좌표는 월드 버퍼 960×540 논리 px. 글꼴은 Mona10x12 정수 크기(AssetsData.px_font_size).
 
 signal opened
@@ -13,11 +14,6 @@ signal closed
 
 const VIEW := Vector2(960.0, 540.0)
 const PANEL_SIZE := Vector2(440.0, 318.0)
-const TEXT := Color("e6ecfa")
-const DIM_TEXT := Color("8f9bbd")
-const ACCENT := Color("a9d4ff")
-const WARM := Color("ff8a3c")
-const PANEL_BG := Color(0.043, 0.055, 0.102, 0.94)
 ## AudioSettings 카테고리(오토로드 상수와 같은 값). 오토로드는 이름 대신 경로로 찾는다 —
 ## 테스트처럼 오토로드 등록 전에 이 스크립트가 컴파일돼도 깨지지 않게.
 const MASTER := &"Master"
@@ -30,7 +26,7 @@ var is_open := false
 var from_title := false
 
 var dim: ColorRect
-var panel: PanelContainer
+var panel: PixelUi.Hatch
 var fullscreen_button: Button
 var main_button: Button
 var close_button: Button
@@ -50,6 +46,8 @@ func _init(game_scene: GameScene) -> void:
 
 
 func _ready() -> void:
+	# 웹 전체 화면은 늦게 바뀌고 브라우저 Esc로도 풀린다. 화면 크기가 바뀔 때 표시를 맞춘다
+	get_tree().root.size_changed.connect(_sync_fullscreen, CONNECT_DEFERRED)
 	_build_title_button()
 	_build_panel()
 	_preview = AudioStreamPlayer.new()
@@ -141,6 +139,7 @@ func _sync() -> void:
 func _sync_fullscreen() -> void:
 	fullscreen_button.set_pressed_no_signal(is_fullscreen())
 	fullscreen_button.text = "켜짐" if fullscreen_button.button_pressed else "꺼짐"
+	fullscreen_button.icon = PixelUi.lamp(fullscreen_button.button_pressed)
 
 
 static func is_fullscreen() -> bool:
@@ -193,19 +192,12 @@ func _build_title_button() -> void:
 
 func _build_panel() -> void:
 	dim = ColorRect.new()
-	dim.color = Color(0.0, 0.0, 0.0, 0.55)
+	dim.color = Color(PixelUi.INK, 0.62)
 	dim.size = VIEW
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(dim)
 
-	panel = PanelContainer.new()
-	var box := StyleBoxFlat.new()
-	box.bg_color = PANEL_BG
-	box.border_color = Color(ACCENT, 0.55)
-	box.set_border_width_all(2)
-	box.set_content_margin_all(20.0)
-	box.anti_aliasing = false
-	panel.add_theme_stylebox_override("panel", box)
+	panel = PixelUi.Hatch.new()
 	panel.size = PANEL_SIZE
 	panel.position = ((VIEW - PANEL_SIZE) * 0.5).floor()
 	add_child(panel)
@@ -214,9 +206,14 @@ func _build_panel() -> void:
 	col.add_theme_constant_override("separation", 12)
 	panel.add_child(col)
 
-	var heading := _label("설정", 24, TEXT)
+	# 제목은 덮개판에 새긴 글자
+	var heading := _label("설정", 24, PixelUi.HULL_WARM)
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.custom_minimum_size = Vector2(0.0, 26.0)
 	col.add_child(heading)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0.0, 6.0)
+	col.add_child(gap)
 
 	var fs_row := _row(col, "전체 화면")
 	fullscreen_button = _button("꺼짐", 16)
@@ -246,7 +243,7 @@ func _build_panel() -> void:
 	close_button.pressed.connect(close)
 	buttons.add_child(close_button)
 
-	var hint := _label("Esc  닫기", 12, DIM_TEXT)
+	var hint := _label("Esc  닫기", 12, PixelUi.TEXT_DIM)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(hint)
 
@@ -255,7 +252,7 @@ func _row(parent: Control, caption: String) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	parent.add_child(row)
-	var lbl := _label(caption, 16, TEXT)
+	var lbl := _label(caption, 16, PixelUi.TEXT)
 	lbl.custom_minimum_size = Vector2(150.0, 0.0)
 	row.add_child(lbl)
 	return row
@@ -267,13 +264,13 @@ func _volume_row(parent: Control, caption: String, category: StringName) -> void
 	slider.min_value = 0.0
 	slider.max_value = 100.0
 	slider.step = 5.0
-	slider.custom_minimum_size = Vector2(170.0, 24.0)
+	slider.custom_minimum_size = Vector2(160.0, 24.0) # 8px × 20칸, 한 칸 = 5%
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	slider.focus_mode = Control.FOCUS_NONE
+	PixelUi.dress_slider(slider)
 	slider.value_changed.connect(_on_volume.bind(category))
 	slider.drag_ended.connect(_on_volume_released.bind(category))
 	row.add_child(slider)
-	var value := _label("100%", 16, ACCENT)
+	var value := _label("100%", 16, PixelUi.PLATE_EDGE)
 	value.custom_minimum_size = Vector2(48.0, 0.0)
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(value)
@@ -294,21 +291,5 @@ func _label(content: String, size: int, color: Color) -> Label:
 func _button(content: String, size: int) -> Button:
 	var btn := Button.new()
 	btn.text = content
-	btn.focus_mode = Control.FOCUS_NONE # 키 입력(Space 등)이 버튼으로 새지 않게
-	btn.add_theme_font_override("font", assets.font_serif)
-	btn.add_theme_font_size_override("font_size", AssetsData.px_font_size(size))
-	btn.add_theme_color_override("font_color", TEXT)
-	btn.add_theme_color_override("font_hover_color", WARM)
-	btn.add_theme_color_override("font_pressed_color", ACCENT)
-	btn.add_theme_color_override("font_disabled_color", DIM_TEXT)
-	for state in ["normal", "hover", "pressed", "disabled"]:
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.09, 0.11, 0.19, 0.9) if state != "hover" else Color(0.16, 0.13, 0.12, 0.95)
-		sb.border_color = Color(ACCENT, 0.6) if state != "hover" else Color(WARM, 0.85)
-		if state == "disabled":
-			sb.border_color = Color(DIM_TEXT, 0.35)
-		sb.set_border_width_all(1)
-		sb.set_content_margin_all(4.0)
-		sb.anti_aliasing = false
-		btn.add_theme_stylebox_override(state, sb)
+	PixelUi.dress_button(btn, assets.font_serif, AssetsData.px_font_size(size))
 	return btn

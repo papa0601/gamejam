@@ -9,17 +9,17 @@ const CAPTION: Dictionary = {"name": "쉼터", "line": "떨어져도 여기서 �
 
 var scene: Node
 var lines: Graphics2D
+var glows: SpriteBatch
 var rests: Array[Dictionary] = []
 
 
 func _init(game_scene: Node, world: Node2D, platforms: Array[GamePlatform]) -> void:
 	scene = game_scene
+	glows = SpriteBatch.create(world, "RestGlowBatch", scene.assets.add_material)
 	for platform in platforms:
 		if not platform.name.begins_with(Flight.REST):
 			continue
-		var glow: Sprite2D = scene.assets.make_sprite("glow", 0, Vector2(0.5, 0.5), true)
-		world.add_child(glow)
-		rests.append({"platform": platform, "glow": glow})
+		rests.append({"platform": platform})
 	lines = Graphics2D.new()
 	world.add_child(lines)
 
@@ -43,25 +43,22 @@ func step(player: Player) -> void:
 
 func draw_rests(time_v: float) -> void:
 	lines.clear()
+	glows.begin()
 	for item in rests:
 		var platform: GamePlatform = item["platform"]
-		var glow: Sprite2D = item["glow"]
-		glow.visible = platform.radius != INF
-		if not glow.visible:
+		if platform.radius == INF or not glows.sees(_at(platform.angle, platform.radius), platform.length + 170.0):
 			continue
 		var color: int = LIT if platform == Flight.rest else COLOR
 		var r: float = platform.radius
 		var pulse: float = 0.5 + 0.5 * sin(time_v * 2.2)
-		glow.modulate = Easing.hex_color(color, 0.35 + 0.15 * pulse)
-		glow.position = _at(platform.angle, r + 40.0)
-		glow.rotation = platform.angle
-		scene.assets.set_glow_size(glow, platform.length * 1.7, 260.0)
+		glows.add_sized(scene.assets.frame_quad("glow"), _at(platform.angle, r + 40.0), platform.length * 1.7, 260.0, Easing.hex_color(color, 0.35 + 0.15 * pulse), platform.angle)
 		for side in [-1.0, 1.0]:
 			var a: float = platform.angle + side * (platform.length * 0.5 - 14.0) / r
 			var foot: Vector2 = _at(a, r)
 			var top: Vector2 = _at(a, r + 44.0)
 			lines.line_style(4.0, 0x5c6a85).line_between(foot.x, foot.y, top.x, top.y)
 			lines.fill_style(color, 0.6 + 0.4 * pulse).fill_circle(top.x, top.y, 6.0)
+	glows.commit()
 
 
 func _at(angle: float, radius: float) -> Vector2:

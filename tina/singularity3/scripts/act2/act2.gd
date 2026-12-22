@@ -54,6 +54,7 @@ var failed: bool = false
 var exit_info: Dictionary = {}
 var deaths_before: int = 0
 var near: Variant = null
+var glows: SpriteBatch  ## [singularity3] 장치 빛(장치마다 스프라이트 하나 → 배치 노드 1개)
 
 
 func _init(game_scene: Node, world_node: Node2D, ui_parent: Node) -> void:
@@ -65,13 +66,10 @@ func _init(game_scene: Node, world_node: Node2D, ui_parent: Node) -> void:
 	sling = Sling.new(scene, world, ui_parent)
 	sockets = Act2Sockets.new(scene)
 	hud = Act2Hud.new(scene, ui_parent)
+	glows = SpriteBatch.create(world, "Act2GlowBatch", scene.assets.add_material)
 	for d in Act2Map.DEVICES:
 		var dev: Dictionary = d.duplicate()
 		dev["platform"] = scene.rings.find_platform(String(d["on"]))
-		var glow: Sprite2D = scene.assets.make_sprite("glow", 0, Vector2(0.5, 0.5), true)
-		glow.visible = false
-		world.add_child(glow)
-		dev["glow"] = glow
 		devices.append(dev)
 	scene.orbits.halted_cb = func(orbit: Dictionary) -> bool:
 		return active and int(orbit.get("act", 1)) == 2 and String(orbit.get("power", "")) != "" and String(orbit["power"]) != power
@@ -308,8 +306,8 @@ func leave() -> void:
 	sockets.reset_all()
 	hud.hide_all()
 	art.clear()
-	for dev in devices:
-		(dev["glow"] as Sprite2D).visible = false
+	glows.begin()
+	glows.commit()
 
 
 func restart_act() -> void:
@@ -906,11 +904,13 @@ func _draw_marks(t: float) -> void:
 					art.line_style(1.5, 0x8ff3c8, 0.22).line_between(q0.x, q0.y, q1.x, q1.y)
 
 
+func _glow(at: Vector2, width: float, height: float, color: Color) -> void:
+	glows.add_sized(scene.assets.frame_quad("glow"), at, width, height, color)
+
+
 func _draw_device(dev: Dictionary, t: float) -> void:
 	var p: GamePlatform = dev["platform"]
-	var glow: Sprite2D = dev["glow"]
 	var shown: bool = p.radius != INF and p.collapsing == 0.0
-	glow.visible = false
 	if not shown:
 		return
 	var x: float = float(dev["x"])
@@ -936,10 +936,7 @@ func _draw_device(dev: Dictionary, t: float) -> void:
 			var lamp: Vector2 = _at(p, x, 100.0)
 			art.fill_style(0x8ff3c8 if on else 0xff6a5a, 1.0).fill_circle(lamp.x, lamp.y, 7.0)
 			if on:
-				glow.visible = true
-				glow.position = lamp
-				glow.modulate = Easing.hex_color(0x8ff3c8, 0.7)
-				scene.assets.set_glow_size(glow, 140.0, 140.0)
+				_glow(lamp, 140.0, 140.0, Easing.hex_color(0x8ff3c8, 0.7))
 		"launch_base", "anchor_base":
 			art.fill_style(0x2a3550, 1.0).fill_points(_panel(p, x - 30.0, 0.0, 60.0, 30.0))
 			art.fill_style(0x0d1424, 1.0).fill_points(_panel(p, x - 34.0, 28.0, 68.0, 36.0))
@@ -957,10 +954,7 @@ func _draw_device(dev: Dictionary, t: float) -> void:
 				var lp: Vector2 = _at(p, x + float(lm[1]), 74.0)
 				art.fill_style(int(lm[0]), 1.0).fill_circle(lp.x, lp.y, 5.0)
 			if (kind == "launch_base" and finale == "launch") or (kind == "anchor_base" and finale == "anchor"):
-				glow.visible = true
-				glow.position = _at(p, x, 46.0)
-				glow.modulate = Easing.hex_color(col, 0.8)
-				scene.assets.set_glow_size(glow, 220.0 + 60.0 * pulse, 220.0 + 60.0 * pulse)
+				_glow(_at(p, x, 46.0), 220.0 + 60.0 * pulse, 220.0 + 60.0 * pulse, Easing.hex_color(col, 0.8))
 		"anchor":
 			# 천정 제어실의 닻: 큰 고리와 세 개의 갈고리
 			var c0: Vector2 = _at(p, x, 70.0)
@@ -974,20 +968,14 @@ func _draw_device(dev: Dictionary, t: float) -> void:
 			art.line_style(4.0, 0xb9a79a, 1.0).line_between(f1.x, f1.y, c0.x, c0.y)
 			art.line_between(f2.x, f2.y, c0.x, c0.y)
 			if finale == "anchor" or launching >= 0.0:
-				glow.visible = true
-				glow.position = c0
-				glow.modulate = Easing.hex_color(col, 0.8)
-				scene.assets.set_glow_size(glow, 200.0 + 80.0 * pulse, 200.0 + 80.0 * pulse)
+				_glow(c0, 200.0 + 80.0 * pulse, 200.0 + 80.0 * pulse, Easing.hex_color(col, 0.8))
 		"core":
 			var taken: bool = bool(cores.get(String(dev["id"]), false))
 			art.fill_style(0x33415e, 1.0).fill_points(_panel(p, x - 18.0, 0.0, 36.0, 22.0))
 			art.fill_style(0x8a94ab, 1.0).fill_points(_panel(p, x - 22.0, 20.0, 44.0, 5.0))
 			var orb: Vector2 = _at(p, x, 52.0 + 5.0 * sin(t * 2.2))
 			if not taken:
-				glow.visible = true
-				glow.position = orb
-				glow.modulate = Easing.hex_color(col, 0.8)
-				scene.assets.set_glow_size(glow, 150.0 + 40.0 * pulse, 150.0 + 40.0 * pulse)
+				_glow(orb, 150.0 + 40.0 * pulse, 150.0 + 40.0 * pulse, Easing.hex_color(col, 0.8))
 				art.fill_style(col, 1.0).fill_circle(orb.x, orb.y, 11.0)
 				art.fill_style(0xffffff, 0.9).fill_circle(orb.x, orb.y, 4.5)
 				art.line_style(2.0, col, 0.7 * (1.0 - pulse)).stroke_circle(orb.x, orb.y, 18.0 + 22.0 * pulse)
@@ -1006,10 +994,7 @@ func _draw_device(dev: Dictionary, t: float) -> void:
 			art.line_style(4.0, 0xb9a79a, 1.0).line_between(foot1.x, foot1.y, c.x, c.y)
 			art.line_between(foot2.x, foot2.y, c.x, c.y)
 			if ready_now:
-				glow.visible = true
-				glow.position = c
-				glow.modulate = Easing.hex_color(col, 0.5)
-				scene.assets.set_glow_size(glow, 160.0, 160.0)
+				_glow(c, 160.0, 160.0, Easing.hex_color(col, 0.5))
 		"shuttle":
 			var armed: bool = finale == "launch"
 			var lift: float = 0.0 if launching < 0.0 else pow(launching, 2.2) * 160.0
@@ -1030,11 +1015,8 @@ func _draw_device(dev: Dictionary, t: float) -> void:
 				art.fill_style(0x7dffb0 if i < core_count else 0x3a4a6a, 1.0).fill_circle(lamp2.x, lamp2.y, 4.5)
 			if armed or launching >= 0.0:
 				var flame: Vector2 = _at(p, x, lift - 6.0)
-				glow.visible = true
-				glow.position = flame
 				var big: float = 120.0 + (420.0 * minf(1.0, launching) if launching >= 0.0 else 30.0 * pulse)
-				glow.modulate = Easing.hex_color(0x7dffb0 if launching < 0.0 else 0xffd8a0, 0.8)
-				scene.assets.set_glow_size(glow, big, big * 1.6)
+				_glow(flame, big, big * 1.6, Easing.hex_color(0x7dffb0 if launching < 0.0 else 0xffd8a0, 0.8))
 		"blackbox":
 			if blackbox:
 				return
@@ -1042,10 +1024,7 @@ func _draw_device(dev: Dictionary, t: float) -> void:
 			art.fill_style(0x1a1208, 1.0).fill_circle(bx.x, bx.y, 13.0)
 			art.fill_style(col, 1.0).fill_circle(bx.x, bx.y, 9.0)
 			art.line_style(2.0, col, 0.8 * (1.0 - pulse)).stroke_circle(bx.x, bx.y, 20.0 + 24.0 * pulse)
-			glow.visible = true
-			glow.position = bx
-			glow.modulate = Easing.hex_color(col, 0.7)
-			scene.assets.set_glow_size(glow, 150.0, 150.0)
+			_glow(bx, 150.0, 150.0, Easing.hex_color(col, 0.7))
 
 
 func _draw_doomed(t: float) -> void:
@@ -1153,11 +1132,11 @@ func draw_act2(dt: float, player: Player, zoom: float, project: Callable) -> voi
 			_draw_shield(p2, view_angle)
 	sockets.draw_sockets(art, t)
 	_draw_marks(t)
+	glows.begin()
 	for dev in devices:
 		if _on_screen(dev["platform"]):
 			_draw_device(dev, t)
-		else:
-			(dev["glow"] as Sprite2D).visible = false
+	glows.commit()
 	_draw_halted(t)
 	_draw_doomed(t)
 	sling.draw_sling(player, zoom, project)

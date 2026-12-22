@@ -34,7 +34,7 @@ const EFFECTS: Dictionary = {
 
 var assets: AssetsData
 var rng: RandomNumberGenerator
-var layer: Node2D
+var layer: SpriteBatch  ## [singularity3] 떠다니는 조각·불꽃을 모두 그리는 노드 1개
 var floating: Array[Dictionary] = []
 
 
@@ -42,8 +42,7 @@ func _init(assets_ref: AssetsData, parent_node: Node) -> void:
 	assets = assets_ref
 	rng = RandomNumberGenerator.new()
 	rng.seed = hash("debris")
-	layer = Node2D.new()
-	parent_node.add_child(layer)
+	layer = SpriteBatch.create(parent_node, "BackgroundDebrisBatch")
 
 	var crumbs: Array[Dictionary] = []
 	for i in range(CRUMB_COUNT):
@@ -68,30 +67,21 @@ func _init(assets_ref: AssetsData, parent_node: Node) -> void:
 
 	floating = crumbs + pieces
 	floating.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["near"]) < float(b["near"]))
-	for item in floating:
-		layer.add_child(item["body"])
 
 
 func _scatter(index: int, count: int, size_min: float, size_max: float, tex_key: String, frame_idx: int, effect: Variant) -> Dictionary:
 	var near: float = rng.randf()
-	var body: Node2D = Node2D.new()
-	var image: Sprite2D = assets.make_sprite(tex_key, frame_idx, Vector2(0.5, 0.5))
-	image.modulate = _shade(near)
-	body.add_child(image)
-
-	var glow: Sprite2D = null
+	var flames: Array[Dictionary] = []
 	if effect != null:
-		glow = assets.make_sprite(String(effect["texture"]), 0, effect["origin"])
-		glow.position = Vector2(float(effect["x"]), float(effect["y"]))
-		glow.rotation = float(effect["rotation"])
-		glow.modulate.a = EFFECT_ALPHA * lerpf(0.6, 1.0, near)
-		body.add_child(glow)
+		for f in range(EFFECT_FRAMES):
+			flames.append(assets.frame_quad(String(effect["texture"]), f, effect["origin"]))
 
 	var s_drift: float = -1.0 if rng.randi() % 2 == 0 else 1.0
 	var s_spin: float = -1.0 if rng.randi() % 2 == 0 else 1.0
 	return {
-		"body": body,
-		"glow": glow,
+		"quad": assets.frame_quad(tex_key, frame_idx),
+		"shade": _shade(near),
+		"flames": flames,
 		"effect": effect,
 		"near": near,
 		"angle": ((float(index) + rng.randf_range(0.1, 0.9)) / float(count)) * TAU,
@@ -109,31 +99,32 @@ func draw_debris(time_v: float, view: Dictionary, items: Array[Dictionary]) -> v
 	var vy: float = float(view["y"])
 	var va: float = float(view["angle"])
 	var vz: float = float(view["zoom"])
+	layer.begin()
 	for d in floating:
 		var at: float = Easing.wrap_angle(float(d["angle"]) + float(d["drift"]) * time_v - va * float(d["parallax"]))
-		var body: Node2D = d["body"]
-		body.visible = absf(at) < PI * 0.5
-		if not body.visible:
+		if absf(at) >= PI * 0.5:
 			continue
 		var dist: float = float(d["radius"]) * vz
-		var bx: float = vx + sin(at) * dist
-		var by: float = vy - cos(at) * dist
-		body.position = Vector2(bx, by)
-		body.rotation = at + float(d["lean"]) + float(d["spin"]) * time_v
+		var spot: Vector2 = Vector2(vx + sin(at) * dist, vy - cos(at) * dist)
 		var sc: float = float(d["size"]) * vz
-		body.scale = Vector2(sc, sc)
-
+		if not layer.sees(spot, 64.0 * sc):
+			continue
 		var min_gap: float = INF
 		for it in items:
-			var dx: float = float(it["x"]) - bx
-			var dy: float = float(it["y"]) - by
-			min_gap = minf(min_gap, sqrt(dx * dx + dy * dy))
-		var gap: float = min_gap / vz
-		body.modulate.a = clampf((gap - CLEAR_MIN) / (CLEAR_MAX - CLEAR_MIN), 0.0, 1.0)
-		var glow: Sprite2D = d["glow"]
-		if glow != null:
+			min_gap = minf(min_gap, spot.distance_to(Vector2(float(it["x"]), float(it["y"]))))
+		var alpha: float = clampf((min_gap / vz - CLEAR_MIN) / (CLEAR_MAX - CLEAR_MIN), 0.0, 1.0)
+		if alpha <= 0.0:
+			continue
+		var body: Transform2D = Transform2D(at + float(d["lean"]) + float(d["spin"]) * time_v, Vector2(sc, sc), 0.0, spot)
+		var shade: Color = d["shade"]
+		layer.add(d["quad"], body, Color(shade, alpha))
+		var flames: Array = d["flames"]
+		if not flames.is_empty():
 			var eff: Dictionary = d["effect"]
-			glow.frame = int(floor(time_v / float(eff["frame_time"]))) % EFFECT_FRAMES
+			var flame: Dictionary = flames[int(floor(time_v / float(eff["frame_time"]))) % EFFECT_FRAMES]
+			var local: Transform2D = Transform2D(float(eff["rotation"]), Vector2(float(eff["x"]), float(eff["y"])))
+			layer.add(flame, body * local, Color(1.0, 1.0, 1.0, alpha * EFFECT_ALPHA * lerpf(0.6, 1.0, float(d["near"]))))
+	layer.commit()
 
 
 static func _shade(near: float) -> Color:
